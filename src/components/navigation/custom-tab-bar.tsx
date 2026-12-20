@@ -1,6 +1,6 @@
 import { View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/theme-provider";
 import { FloatingActionButton } from "./floating-action-button";
@@ -13,7 +13,8 @@ const TAB_ITEMS = [
 
 export function CustomTabBar({
   state,
-  navigation,
+  emitter,
+  navigateToTab,
 }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -48,14 +49,14 @@ export function CustomTabBar({
               key={item.name}
               onPress={() => {
                 const route = state.routes[routeIndex];
-                const event = navigation.emit({
+                const event = emitter.emit({
                   type: "tabPress",
                   target: route.key,
                   canPreventDefault: true,
                 });
 
                 if (!focused && !event.defaultPrevented) {
-                  navigation.navigate(route.name);
+                  navigateToTab(route.key);
                 }
               }}
               accessibilityRole="button"
