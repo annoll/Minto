@@ -36,9 +36,7 @@ Reanimated · AsyncStorage (theme preference) · Jest (`jest-expo`).
 ├── AGENTS.md · PROJECT_CONTEXT.md
 ```
 
-Note: `App.tsx`, `index.ts`, and the root-level `app/index.tsx` are leftovers from the Expo template and are
-**not used**. `package.json` sets `main` to `expo-router/entry`, and Expo Router uses `src/app/` and ignores a root `app/`
-when both exist.
+The app entry point is `expo-router/entry` (set as `main` in `package.json`); there is no custom `App.tsx` or `index.ts`.
 
 ## Navigation (Expo Router)
 
