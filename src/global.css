@@ -1,0 +1,58 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+
+@import "nativewind/theme";
+
+@theme {
+  --color-background: #F8FAF9;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F0F3F1;
+
+  --color-text-primary: #151B17;
+  --color-text-secondary: #566159;
+  --color-text-tertiary: #748078;
+  --color-text-inverse: #FFFFFF;
+
+  --color-primary: #16A36A;
+  --color-primary-pressed: #128457;
+  --color-primary-subtle: #E8F6EF;
+  --color-on-primary: #FFFFFF;
+
+  --color-border: #E1E7E3;
+  --color-border-strong: #C8D1CB;
+
+  --color-income: #128457;
+  --color-expense: #DC5555;
+  --color-success: #128457;
+  --color-warning: #E99A3C;
+  --color-info: #5288D9;
+
+  --spacing-18: 4.5rem;
+  --spacing-22: 5.5rem;
+}
+
+:root {
+  --color-background: #F8FAF9;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F0F3F1;
+
+  --color-text-primary: #151B17;
+  --color-text-secondary: #566159;
+  --color-text-tertiary: #748078;
+  --color-text-inverse: #FFFFFF;
+
+  --color-primary: #16A36A;
+  --color-primary-pressed: #128457;
+  --color-primary-subtle: #E8F6EF;
+  --color-on-primary: #FFFFFF;
+
+  --color-border: #E1E7E3;
+  --color-border-strong: #C8D1CB;
+
+  --color-income: #128457;
+  --color-expense: #DC5555;
+  --color-success: #128457;
+  --color-warning: #E99A3C;
+  --color-info: #5288D9;
+}

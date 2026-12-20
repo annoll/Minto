@@ -1,0 +1,66 @@
+import { useState } from "react";
+import {
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
+
+type InputProps = TextInputProps & {
+  label?: string;
+  error?: string;
+  helperText?: string;
+};
+
+export function Input({
+  label,
+  error,
+  helperText,
+  className,
+  onFocus,
+  onBlur,
+  ...props
+}: InputProps) {
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View className="gap-2">
+      {label ? (
+        <Text className="text-sm font-medium text-text-primary">
+          {label}
+        </Text>
+      ) : null}
+
+      <TextInput
+        {...props}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        placeholderTextColor="#748078"
+        className={[
+          "min-h-12 rounded-xl border bg-surface px-4 py-3",
+          "text-base text-text-primary",
+          error
+            ? "border-expense"
+            : focused
+              ? "border-primary"
+              : "border-border",
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      />
+
+      {error ? (
+        <Text className="text-xs text-expense">{error}</Text>
+      ) : helperText ? (
+        <Text className="text-xs text-text-tertiary">{helperText}</Text>
+      ) : null}
+    </View>
+  );
+}

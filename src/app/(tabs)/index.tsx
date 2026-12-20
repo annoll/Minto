@@ -1,0 +1,71 @@
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../../theme/theme-provider";
+
+export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { colors } = useTheme();
+  const [userName] = useState("Elo");
+
+  const now = new Date();
+  const date = new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(now);
+
+  const hour = now.getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  return (
+    <View
+      className="flex-1 bg-background px-5"
+      style={{ paddingTop: insets.top + 12 }}
+    >
+      <View className="flex-row items-center justify-between">
+        <View className="flex-1">
+          <Text className="text-sm font-medium text-text-secondary">
+            {date}
+          </Text>
+
+          <Text className="mt-1 text-2xl font-bold text-text-primary">
+            {greeting}, {userName}
+          </Text>
+        </View>
+
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
+            className="h-11 w-11 items-center justify-center rounded-full bg-surface"
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={21}
+              color={colors.textSecondary}
+            />
+            <View className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary" />
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push("/settings")}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            className="h-11 w-11 items-center justify-center rounded-full bg-surface"
+          >
+            <Ionicons
+              name="settings-outline"
+              size={21}
+              color={colors.textSecondary}
+            />
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}

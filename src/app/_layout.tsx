@@ -1,0 +1,60 @@
+import "../global.css";
+
+import { Stack } from "expo-router";
+import { Text, View } from "react-native";
+import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
+
+import { db } from "../db/client";
+import migrations from "../../drizzle/migrations";
+import { ThemeProvider } from "../theme/theme-provider";
+
+export default function RootLayout() {
+  const { success, error } = useMigrations(db, migrations);
+
+  if (error) {
+    return (
+      <View className="flex-1 items-center justify-center bg-white p-6">
+        <Text className="text-lg font-bold text-red-600">
+          Database initialization failed
+        </Text>
+        <Text className="mt-2 text-center text-sm text-gray-600">
+          {error.message}
+        </Text>
+      </View>
+    );
+  }
+
+  if (!success) {
+    return (
+      <View className="flex-1 items-center justify-center bg-white">
+        <Text className="text-base font-semibold text-green-800">
+          Preparing Minto...
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <ThemeProvider>
+      <Stack>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="add"
+          options={{
+            headerShown: false,
+            presentation: "modal",
+            animation: "slide_from_bottom",
+          }}
+        />
+        <Stack.Screen
+        name="settings"
+        options={{
+          headerShown: false,
+          animation: "slide_from_right",
+        }}
+      />
+    </Stack>
+    </ThemeProvider>
+  );
+}

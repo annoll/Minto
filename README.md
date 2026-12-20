@@ -1,2 +1,0 @@
-# Minto
-Personal expense tracker 
