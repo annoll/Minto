@@ -2,6 +2,7 @@ import "../global.css";
 
 import { Stack } from "expo-router";
 import { Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 
 import { db } from "../db/client";
@@ -35,6 +36,7 @@ export default function RootLayout() {
   }
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <ThemeProvider>
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -56,5 +58,6 @@ export default function RootLayout() {
       />
     </Stack>
     </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -1,0 +1,207 @@
+import { useEffect } from "react";
+import { Pressable, View } from "react-native";
+import Animated, {
+  Easing,
+  interpolateColor,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import { scheduleOnRN } from "react-native-worklets";
+import { useTheme } from "../../../theme/theme-provider";
+import { WALLET_TYPE_LABELS } from "../data/wallet-types";
+import type { Wallet } from "../types";
+import {
+  ARC_HEIGHT,
+  ARC_ITEM_SPACING,
+  ARC_WIDTH,
+  CARD_HEIGHT,
+  CARD_WIDTH,
+  clampIndex,
+  getArcPlacement,
+  getSettleIndex,
+} from "../utils/arc-layout";
+
+/** How many cards on each side of the selected one are kept on screen. */
+const VISIBLE_RANGE = 3;
+
+function settleTo(position: SharedValue<number>, target: number) {
+  "worklet";
+
+  position.value = withTiming(target, {
+    duration: 260,
+    easing: Easing.out(Easing.cubic),
+  });
+}
+
+type ArcCardProps = {
+  wallet: Wallet;
+  index: number;
+  selected: boolean;
+  position: SharedValue<number>;
+  onPress: () => void;
+};
+
+function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
+  const { colors } = useTheme();
+  const activeColor = wallet.styleColor ?? colors.primary;
+  const idleColor = colors.borderStrong;
+  const idleTextColor = colors.textSecondary;
+
+  const cardStyle = useAnimatedStyle(() => {
+    const offset = index - position.value;
+    const placement = getArcPlacement(offset);
+    const distance = Math.min(Math.abs(offset), 1);
+
+    return {
+      opacity: placement.opacity,
+      zIndex: Math.round(10 - Math.abs(offset)),
+      backgroundColor: interpolateColor(
+        distance,
+        [0, 1],
+        [activeColor, idleColor],
+      ),
+      transform: [
+        { translateX: placement.x },
+        { translateY: placement.y },
+        { rotate: `${placement.rotate}deg` },
+        { scale: placement.scale },
+      ],
+    };
+  });
+
+  const textStyle = useAnimatedStyle(() => {
+    const distance = Math.min(Math.abs(index - position.value), 1);
+
+    return {
+      color: interpolateColor(distance, [0, 1], ["#FFFFFF", idleTextColor]),
+    };
+  });
+
+  return (
+    <Animated.View
+      style={[
+        {
+          position: "absolute",
+          left: 0,
+          top: (ARC_HEIGHT - CARD_HEIGHT) / 2,
+          width: CARD_WIDTH,
+          height: CARD_HEIGHT,
+          borderRadius: 16,
+        },
+        cardStyle,
+      ]}
+    >
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${wallet.name} wallet`}
+        accessibilityState={{ selected }}
+        style={{ flex: 1, padding: 10, justifyContent: "space-between" }}
+      >
+        <View
+          style={{
+            width: 20,
+            height: 14,
+            borderRadius: 4,
+            backgroundColor: "rgba(255,255,255,0.4)",
+          }}
+        />
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+          }}
+        >
+          <Animated.Text
+            numberOfLines={1}
+            style={[{ flexShrink: 1, fontSize: 12, fontWeight: "600" }, textStyle]}
+          >
+            {wallet.name}
+          </Animated.Text>
+
+          <Animated.Text
+            numberOfLines={1}
+            style={[{ marginLeft: 6, fontSize: 10 }, textStyle]}
+          >
+            {WALLET_TYPE_LABELS[wallet.type]}
+          </Animated.Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+type WalletCardArcProps = {
+  wallets: Wallet[];
+  selectedIndex: number;
+  onSelectedIndexChange: (index: number) => void;
+};
+
+export function WalletCardArc({
+  wallets,
+  selectedIndex,
+  onSelectedIndexChange,
+}: WalletCardArcProps) {
+  const position = useSharedValue(selectedIndex);
+  const startPosition = useSharedValue(0);
+  const lastIndex = Math.max(wallets.length - 1, 0);
+
+  // If wallets disappear (for example one is archived), pull the arc back.
+  useEffect(() => {
+    if (position.value > lastIndex) {
+      settleTo(position, lastIndex);
+    }
+  }, [lastIndex, position]);
+
+  // Keep the React state in sync with whichever card is nearest the center.
+  useAnimatedReaction(
+    () => Math.round(position.value),
+    (current, previous) => {
+      if (current !== previous) {
+        scheduleOnRN(onSelectedIndexChange, current);
+      }
+    },
+  );
+
+  const pan = usePanGesture({
+    activeOffsetY: [-8, 8],
+    failOffsetX: [-24, 24],
+    onActivate: () => {
+      startPosition.value = position.value;
+    },
+    onUpdate: (event) => {
+      position.value = clampIndex(
+        startPosition.value - event.translationY / ARC_ITEM_SPACING,
+        lastIndex,
+      );
+    },
+    onDeactivate: (event) => {
+      settleTo(position, getSettleIndex(position.value, event.velocityY, lastIndex));
+    },
+  });
+
+  return (
+    <GestureDetector gesture={pan}>
+      <View collapsable={false} style={{ width: ARC_WIDTH, height: ARC_HEIGHT }}>
+        {wallets.map((wallet, index) =>
+          Math.abs(index - selectedIndex) <= VISIBLE_RANGE ? (
+            <ArcCard
+              key={wallet.id}
+              wallet={wallet}
+              index={index}
+              selected={index === selectedIndex}
+              position={position}
+              onPress={() => settleTo(position, index)}
+            />
+          ) : null,
+        )}
+      </View>
+    </GestureDetector>
+  );
+}
