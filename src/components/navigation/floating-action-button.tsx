@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { useRouter } from "expo-router";
@@ -18,6 +18,23 @@ const ACTIONS = [
   { type: "transfer", label: "Transfer", icon: "swap-horizontal-outline" },
 ] as const;
 
+// Matches the 62px height of the tab bar so the button is centered on it.
+const FAB_SIZE = 62;
+const SHEET_WIDTH = 248;
+const SHEET_HEIGHT = 186;
+const SHEET_RADIUS = 24;
+// Tab bar height (62) + gap (12): the open sheet sits above the tab bar.
+const SHEET_RISE = 74;
+
+const OPEN_ANIMATION = {
+  duration: 280,
+  easing: Easing.bezier(0.22, 1, 0.36, 1),
+};
+const CLOSE_ANIMATION = {
+  duration: 220,
+  easing: Easing.bezier(0.4, 0, 0.2, 1),
+};
+
 export function FloatingActionButton() {
   const router = useRouter();
   const { colors } = useTheme();
@@ -27,41 +44,70 @@ export function FloatingActionButton() {
   const toggleSheet = () => {
     const next = !isOpen;
     setIsOpen(next);
-    progress.value = withSpring(next ? 1 : 0, {
-      damping: 18,
-      stiffness: 180,
-      mass: 0.8,
-    });
+    progress.value = withTiming(
+      next ? 1 : 0,
+      next ? OPEN_ANIMATION : CLOSE_ANIMATION,
+    );
   };
 
   const closeSheet = () => {
     setIsOpen(false);
-    progress.value = withSpring(0, {
-      damping: 18,
-      stiffness: 180,
-    });
+    progress.value = withTiming(0, CLOSE_ANIMATION);
   };
 
-  const morphStyle = useAnimatedStyle(() => ({
-    width: interpolate(progress.value, [0, 1], [56, 248]),
-    height: interpolate(progress.value, [0, 1], [56, 204]),
-    borderRadius: interpolate(progress.value, [0, 1], [28, 24]),
+  const sheetStyle = useAnimatedStyle(() => ({
+    width: interpolate(
+      progress.value,
+      [0, 1],
+      [FAB_SIZE, SHEET_WIDTH],
+      Extrapolation.CLAMP,
+    ),
+    height: interpolate(
+      progress.value,
+      [0, 1],
+      [FAB_SIZE, SHEET_HEIGHT],
+      Extrapolation.CLAMP,
+    ),
+    bottom: interpolate(
+      progress.value,
+      [0, 1],
+      [0, SHEET_RISE],
+      Extrapolation.CLAMP,
+    ),
+    borderRadius: interpolate(
+      progress.value,
+      [0, 1],
+      [FAB_SIZE / 2, SHEET_RADIUS],
+      Extrapolation.CLAMP,
+    ),
   }));
 
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
-      { rotate: `${interpolate(progress.value, [0, 1], [0, 45])}deg` },
+      {
+        rotate: `${interpolate(
+          progress.value,
+          [0, 1],
+          [0, 45],
+          Extrapolation.CLAMP,
+        )}deg`,
+      },
     ],
   }));
 
   const contentStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
+    opacity: interpolate(
+      progress.value,
+      [0.3, 1],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
     transform: [
       {
         translateY: interpolate(
           progress.value,
-          [0, 1],
-          [14, 0],
+          [0.3, 1],
+          [8, 0],
           Extrapolation.CLAMP,
         ),
       },
@@ -69,7 +115,7 @@ export function FloatingActionButton() {
   }));
 
   const overlayStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(progress.value, { duration: 180 }),
+    opacity: progress.value,
   }));
 
   const selectAction = (type: "expense" | "income" | "transfer") => {
@@ -104,75 +150,80 @@ export function FloatingActionButton() {
       </Animated.View>
 
       <Animated.View
+        pointerEvents={isOpen ? "auto" : "none"}
+        accessibilityElementsHidden={!isOpen}
+        importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
         style={[
           {
             position: "absolute",
             right: 0,
-            bottom: 0,
             backgroundColor: colors.primary,
             overflow: "hidden",
             zIndex: 20,
           },
-          morphStyle,
+          sheetStyle,
         ]}
       >
-        {isOpen && (
-          <Animated.View
-            style={[
-              {
-                paddingHorizontal: 18,
-                paddingTop: 18,
-                flex: 1,
-              },
-              contentStyle,
-            ]}
-          >
-            <View className="mb-3 flex-row items-center justify-between">
-              <Text className="text-base font-bold text-on-primary">
-                Quick add
-              </Text>
-              <Text className="text-xs text-on-primary opacity-70">
-                Choose an action
-              </Text>
-            </View>
-
-            {ACTIONS.map((action) => (
-              <Pressable
-                key={action.type}
-                onPress={() => selectAction(action.type)}
-                accessibilityRole="button"
-                className="mb-2 flex-row items-center rounded-2xl bg-white/15 px-3 py-3"
-              >
-                <Ionicons
-                  name={action.icon}
-                  size={22}
-                  color={colors.onPrimary}
-                />
-                <Text className="ml-3 text-sm font-semibold text-on-primary">
-                  {action.label}
-                </Text>
-                <View className="flex-1" />
-                <Ionicons
-                  name="chevron-forward"
-                  size={18}
-                  color={colors.onPrimary}
-                />
-              </Pressable>
-            ))}
-          </Animated.View>
-        )}
-
-        <Pressable
-          onPress={toggleSheet}
-          accessibilityRole="button"
-          accessibilityLabel={isOpen ? "Close quick actions" : "Add transaction"}
-          className="absolute bottom-0 right-0 h-14 w-14 items-center justify-center"
+        <Animated.View
+          style={[
+            {
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: SHEET_WIDTH,
+              paddingHorizontal: 16,
+              paddingTop: 16,
+            },
+            contentStyle,
+          ]}
         >
-          <Animated.View style={iconStyle}>
-            <Ionicons name="add" size={30} color={colors.onPrimary} />
-          </Animated.View>
-        </Pressable>
+          {ACTIONS.map((action) => (
+            <Pressable
+              key={action.type}
+              onPress={() => selectAction(action.type)}
+              accessibilityRole="button"
+              className="mb-2 flex-row items-center rounded-2xl bg-white/15 px-3 py-3"
+            >
+              <Ionicons
+                name={action.icon}
+                size={22}
+                color={colors.onPrimary}
+              />
+              <Text className="ml-3 text-sm font-semibold text-on-primary">
+                {action.label}
+              </Text>
+              <View className="flex-1" />
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={colors.onPrimary}
+              />
+            </Pressable>
+          ))}
+        </Animated.View>
       </Animated.View>
+
+      <Pressable
+        onPress={toggleSheet}
+        accessibilityRole="button"
+        accessibilityLabel={isOpen ? "Close quick actions" : "Add transaction"}
+        style={{
+          position: "absolute",
+          right: 0,
+          bottom: 0,
+          width: FAB_SIZE,
+          height: FAB_SIZE,
+          borderRadius: FAB_SIZE / 2,
+          backgroundColor: colors.primary,
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 30,
+        }}
+      >
+        <Animated.View style={iconStyle}>
+          <Ionicons name="add" size={30} color={colors.onPrimary} />
+        </Animated.View>
+      </Pressable>
     </>
   );
 }
