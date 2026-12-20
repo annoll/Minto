@@ -1,0 +1,132 @@
+# Minto — Architecture
+
+Minto is an offline-first personal expense tracker built with Expo, React Native, and TypeScript.
+This document describes the architecture **as it exists today**. Items marked **(Planned)** do not exist yet.
+
+## Tech Stack (installed)
+
+Expo SDK 58 · React Native 0.88 · Expo Router · NativeWind v5 (Tailwind 4) · expo-sqlite + Drizzle ORM ·
+Reanimated · AsyncStorage (theme preference) · Jest (`jest-expo`).
+`zustand`, `react-hook-form`, and `zod` are installed but not used in `src/` yet.
+
+## Project Structure
+
+```
+.
+├── src/
+│   ├── app/          Expo Router routes (navigation only)
+│   ├── components/   Shared, feature-agnostic components
+│   │   ├── ui/           Reusable UI primitives (exported via index.ts)
+│   │   ├── layout/       Screen-level layout pieces (screen-header)
+│   │   └── navigation/   Navigation chrome (custom-tab-bar, floating-action-button)
+│   ├── features/     Feature-owned logic and UI
+│   │   ├── goals/        services/, utils/ (+ __tests__/)
+│   │   └── settings/     components/, data/
+│   ├── db/           SQLite client and Drizzle schema
+│   │   ├── client.ts
+│   │   └── schema/       One file per table + index.ts barrel
+│   ├── theme/        Design tokens and ThemeProvider
+│   │   ├── tokens/       colors, semantic-colors, spacing, radius, typography, sizing, elevation, motion
+│   │   ├── theme.ts
+│   │   └── theme-provider.tsx
+│   └── global.css    NativeWind / Tailwind entry
+├── drizzle/          Generated SQL migrations + migrations.js (do not edit by hand)
+├── assets/           App icons and splash images
+├── app.json · babel.config.js · metro.config.js · drizzle.config.ts · jest.config.js · tsconfig.json
+├── AGENTS.md · PROJECT_CONTEXT.md
+```
+
+Note: `App.tsx`, `index.ts`, and the root-level `app/index.tsx` are leftovers from the Expo template and are
+**not used**. `package.json` sets `main` to `expo-router/entry`, and Expo Router uses `src/app/` and ignores a root `app/`
+when both exist.
+
+## Navigation (Expo Router)
+
+Routes live in `src/app/`. Route files stay thin: they compose components and read from features.
+
+```
+src/app/
+├── _layout.tsx        Root: runs DB migrations, wraps app in ThemeProvider, defines the Stack
+├── index.tsx          Redirects to /(tabs)
+├── (tabs)/
+│   ├── _layout.tsx    Tabs navigator using components/navigation/custom-tab-bar
+│   ├── index.tsx      Home
+│   ├── wallets.tsx
+│   └── history.tsx
+├── add.tsx            Modal (slides from bottom)
+└── settings.tsx       Pushed screen (slides from right)
+```
+
+Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error or loading
+state until migrations succeed, then renders `ThemeProvider` and the `Stack`.
+
+## Feature-Based Architecture
+
+Feature code lives in `src/features/<feature>/`. Folders are created only as needed. Currently used:
+
+| Folder        | Purpose                                      | Example                                  |
+| ------------- | -------------------------------------------- | ---------------------------------------- |
+| `components/` | UI used only by that feature                 | `settings/components/appearance-selector.tsx` |
+| `data/`       | Static, feature-specific constants           | `settings/data/appearance-options.ts`    |
+| `services/`   | Database operations (async, uses `db`)       | `goals/services/goal-contribution-service.ts` |
+| `utils/`      | Pure functions, no I/O                       | `goals/utils/goal-calculations.ts`       |
+| `__tests__/`  | Tests next to the code they cover            | `goals/services/__tests__/`              |
+
+Current ownership:
+- **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
+- **settings** — appearance selector, consumed by `src/app/settings.tsx`.
+
+## Shared Components vs Feature Components
+
+- `src/components/` is for anything reusable across features and independent of any one feature's data.
+  UI primitives are re-exported from `src/components/ui/index.ts`.
+- `src/features/<feature>/components/` is for UI that only makes sense inside that feature.
+- Rule of thumb: if a second feature needs it, move it to `src/components/`.
+
+## Database (offline-first)
+
+- SQLite via `expo-sqlite` (`minto.db`), accessed through Drizzle (`src/db/client.ts`).
+  `createDatabase(expoDb)` is a factory; services take an optional `database` argument so tests can inject a mock.
+- Schema in `src/db/schema/`: wallets, categories, transactions, budgets, goals, goal-contributions.
+  Every table is exported from `schema/index.ts`.
+- Migrations are generated into `drizzle/` and bundled into the app (`.sql` handled via Babel inline-import and Metro `sourceExts`).
+- Money is stored as **integer centavos**. Services validate amounts as positive safe integers
+  and use `database.transaction(...)` when several records must change together.
+- Business rules are also enforced in the schema with `check` constraints (e.g. transactions).
+
+## Theme
+
+- Tokens live in `src/theme/tokens/` (light and dark color sets plus spacing, radius, typography, sizing, elevation, motion).
+- `ThemeProvider` resolves `light | dark | system`, persists the choice in AsyncStorage,
+  and exposes semantic CSS variables to NativeWind (`bg-background`, `text-text-primary`, `bg-primary`, ...).
+- `useTheme()` gives `mode`, `preference`, `colors`, and setters.
+- Prefer NativeWind semantic classes; use `useTheme().colors` only where a raw color value is required (e.g. icons).
+- If you add a semantic color, keep the variable list in `theme-provider.tsx` and the `inlineVariables.exclude` list in `metro.config.js` in sync.
+
+## Where New Code Goes
+
+| I am adding...                          | Put it in                                             |
+| --------------------------------------- | ----------------------------------------------------- |
+| A new screen or route                   | `src/app/` (thin; logic stays in the feature)         |
+| Feature UI                              | `src/features/<feature>/components/`                  |
+| Feature database logic                  | `src/features/<feature>/services/`                    |
+| Feature pure calculations/helpers       | `src/features/<feature>/utils/`                       |
+| Feature constants / option lists        | `src/features/<feature>/data/`                        |
+| UI reused across features               | `src/components/ui/` (export from `index.ts`)         |
+| Screen header / layout pieces           | `src/components/layout/`                              |
+| Tab bar / navigation chrome             | `src/components/navigation/`                          |
+| A new table or column                   | `src/db/schema/` → export in `index.ts` → generate migration into `drizzle/` |
+| Design tokens                           | `src/theme/tokens/`                                   |
+| Tests                                   | `__tests__/` beside the code, named `*.test.ts`       |
+
+Conventions: relative imports (no path alias is configured), TypeScript strict mode, never edit `drizzle/` by hand.
+Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
+
+## Planned (not yet implemented)
+
+Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
+wallets, transactions, categories, budgets, insights.
+(The database schema for wallets, transactions, categories, and budgets already exists.)
+
+There is also no shared `hooks/`, `utils/`, or `stores/` directory yet. Until one is justified, keep hooks and helpers
+inside the feature that owns them. If something becomes truly cross-feature, discuss before creating a new top-level folder.
