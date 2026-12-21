@@ -3,6 +3,7 @@ export * from "./card";
 export * from "./divider";
 export * from "./input";
 export * from "./money-input";
+export * from "./segmented-control";
 export * from "./select";
 export * from "./empty-state";
 export * from "./loading-state";

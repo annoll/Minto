@@ -77,12 +77,14 @@ Current ownership:
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (`use-wallets.ts`).
+  Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors
+  are in `wallets/data/wallet-brands.ts`, the images in `wallet-brand-images.ts`).
   The form does not offer the Credit type yet; credit fields, edit, and archive/restore screens are not built.
 
 ## Shared Components vs Feature Components
 
 - `src/components/` is for anything reusable across features and independent of any one feature's data.
-  UI primitives (including `Divider` and `Select`) are re-exported from `src/components/ui/index.ts`.
+  UI primitives (including `Divider`, `Select` and `SegmentedControl`) are re-exported from `src/components/ui/index.ts`.
 - Text uses Rubik. Use `Text` from `src/components/ui/text.tsx` instead of react-native's `Text`; it picks the right Rubik weight
   from `font-medium`/`font-semibold`/`font-bold` or `fontWeight`. Fonts are loaded in `src/app/_layout.tsx`, and the family names live in
   `src/theme/tokens/typography.ts`. `Animated.Text` and `TextInput` set `fontFamily` directly.

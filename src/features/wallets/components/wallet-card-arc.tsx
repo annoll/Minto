@@ -15,7 +15,10 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useTheme } from "../../../theme/theme-provider";
 import { fontFamily } from "../../../theme/tokens";
 import { getWalletIconName } from "../data/wallet-appearance";
+import { isWalletBrandKey } from "../data/wallet-brands";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
+import { getReadableTextColor } from "../utils/readable-text-color";
+import { WalletBrandLogo } from "./wallet-brand-logo";
 import type { Wallet } from "../types";
 import {
   ARC_HEIGHT,
@@ -52,6 +55,7 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
   const { colors } = useTheme();
   const activeColor = wallet.styleColor ?? colors.primary;
   const idleColor = colors.borderStrong;
+  const onActiveColor = getReadableTextColor(activeColor);
   const idleTextColor = colors.textSecondary;
 
   const cardStyle = useAnimatedStyle(() => {
@@ -80,7 +84,7 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
     const distance = Math.min(Math.abs(index - position.value), 1);
 
     return {
-      color: interpolateColor(distance, [0, 1], ["#FFFFFF", idleTextColor]),
+      color: interpolateColor(distance, [0, 1], [onActiveColor, idleTextColor]),
     };
   });
 
@@ -116,15 +120,19 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
         accessibilityState={{ selected }}
         style={{ flex: 1, padding: 8, justifyContent: "space-between" }}
       >
-        <View style={{ width: 18, height: 18 }}>
-          <Animated.View style={[{ position: "absolute" }, selectedIconStyle]}>
-            <Ionicons name={iconName} size={18} color="#FFFFFF" />
-          </Animated.View>
+        {isWalletBrandKey(wallet.styleBrand) ? (
+          <WalletBrandLogo brand={wallet.styleBrand} size={22} radius={6} />
+        ) : (
+          <View style={{ width: 18, height: 18 }}>
+            <Animated.View style={[{ position: "absolute" }, selectedIconStyle]}>
+              <Ionicons name={iconName} size={18} color={onActiveColor} />
+            </Animated.View>
 
-          <Animated.View style={[{ position: "absolute" }, idleIconStyle]}>
-            <Ionicons name={iconName} size={18} color={idleTextColor} />
-          </Animated.View>
-        </View>
+            <Animated.View style={[{ position: "absolute" }, idleIconStyle]}>
+              <Ionicons name={iconName} size={18} color={idleTextColor} />
+            </Animated.View>
+          </View>
+        )}
 
         <View
           style={{

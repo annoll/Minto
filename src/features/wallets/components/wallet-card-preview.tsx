@@ -2,12 +2,16 @@ import { View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
 import { getWalletIconName } from "@/features/wallets/data/wallet-appearance";
+import { getReadableTextColor } from "@/features/wallets/utils/readable-text-color";
+import { WalletBrandLogo } from "./wallet-brand-logo";
 
 type WalletCardPreviewProps = {
   name: string;
   typeLabel: string;
   color: string;
   icon: string;
+  /** When set, the brand logo is shown instead of the icon. */
+  brand?: string | null;
 };
 
 /** A static look at the wallet card, so the choices show up as they are made. */
@@ -16,8 +20,10 @@ export function WalletCardPreview({
   typeLabel,
   color,
   icon,
+  brand,
 }: WalletCardPreviewProps) {
   const trimmed = name.trim();
+  const textColor = getReadableTextColor(color);
 
   return (
     <View
@@ -38,7 +44,11 @@ export function WalletCardPreview({
         elevation: 14,
       }}
     >
-      <Ionicons name={getWalletIconName(icon)} size={32} color="#FFFFFF" />
+      {brand ? (
+        <WalletBrandLogo brand={brand} size={44} radius={12} />
+      ) : (
+        <Ionicons name={getWalletIconName(icon)} size={32} color={textColor} />
+      )}
 
       <View
         style={{
@@ -53,7 +63,7 @@ export function WalletCardPreview({
             flexShrink: 1,
             fontSize: 20,
             fontWeight: "600",
-            color: "#FFFFFF",
+            color: textColor,
             opacity: trimmed ? 1 : 0.7,
           }}
         >
@@ -62,7 +72,7 @@ export function WalletCardPreview({
 
         <Text
           numberOfLines={1}
-          style={{ marginLeft: 8, fontSize: 13, color: "#FFFFFF", opacity: 0.85 }}
+          style={{ marginLeft: 8, fontSize: 13, color: textColor, opacity: 0.85 }}
         >
           {typeLabel}
         </Text>

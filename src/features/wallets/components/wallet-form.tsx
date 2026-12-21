@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { useTheme } from "@/theme/theme-provider";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
+import { getWalletBrand } from "@/features/wallets/data/wallet-brands";
 import {
   DEFAULT_WALLET_COLOR,
   DEFAULT_WALLET_ICON,
@@ -23,6 +24,7 @@ import { createWalletId } from "@/features/wallets/utils/create-wallet-id";
 import {
   FORM_WALLET_TYPES,
   validateWalletForm,
+  type FormAppearance,
   type FormWalletType,
   type WalletFormErrors,
 } from "@/features/wallets/utils/wallet-form-schema";
@@ -47,10 +49,16 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
   const [startingBalance, setStartingBalance] = useState("");
   const [color, setColor] = useState(DEFAULT_WALLET_COLOR);
   const [icon, setIcon] = useState<string>(DEFAULT_WALLET_ICON);
+  const [appearance, setAppearance] = useState<FormAppearance>("icon");
+  const [brand, setBrand] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<WalletFormErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  // In logo mode the card takes the brand's color.
+  const previewBrand = appearance === "logo" ? getWalletBrand(brand) : undefined;
+  const previewColor = previewBrand ? previewBrand.color : color;
 
   async function handleSave() {
     if (isSaving) return;
@@ -61,8 +69,10 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
       type,
       name,
       startingBalance,
+      appearance,
       color,
       icon,
+      brand,
     });
 
     if (!result.ok) {
@@ -81,6 +91,7 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
         startingBalance: result.data.startingBalance,
         styleColor: result.data.color,
         styleIcon: result.data.icon,
+        styleBrand: result.data.brand,
       });
 
       onSaved();
@@ -126,8 +137,9 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
           <WalletCardPreview
             name={name}
             typeLabel={WALLET_TYPE_LABELS[type]}
-            color={color}
+            color={previewColor}
             icon={icon}
+            brand={previewBrand?.value ?? null}
           />
         </View>
 
@@ -174,10 +186,21 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
           <Divider />
 
           <WalletAppearancePicker
+            appearance={appearance}
+            onAppearanceChange={(next) => {
+              setAppearance(next);
+              setErrors((current) => ({ ...current, brand: undefined }));
+            }}
             color={color}
             icon={icon}
+            brand={brand}
             onColorChange={setColor}
             onIconChange={setIcon}
+            onBrandChange={(next) => {
+              setBrand(next);
+              setErrors((current) => ({ ...current, brand: undefined }));
+            }}
+            brandError={errors.brand}
           />
         </Card>
       </ScrollView>

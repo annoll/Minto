@@ -7,8 +7,10 @@ const valid: WalletFormValues = {
   type: "ewallet",
   name: "GCash",
   startingBalance: "1,250.50",
+  appearance: "icon",
   color: "#128457",
   icon: "wallet-outline",
+  brand: null,
 };
 
 describe("validateWalletForm", () => {
@@ -23,6 +25,7 @@ describe("validateWalletForm", () => {
         startingBalance: 125050,
         color: "#128457",
         icon: "wallet-outline",
+        brand: null,
       },
     });
   });
@@ -81,6 +84,47 @@ describe("validateWalletForm", () => {
 
     expect(!result.ok && result.errors.color).toBe("Choose a color.");
     expect(!result.ok && result.errors.icon).toBe("Choose an icon.");
+  });
+
+  it("uses the brand color and no icon for a logo wallet", () => {
+    const result = validateWalletForm({
+      ...valid,
+      appearance: "logo",
+      brand: "gcash",
+    });
+
+    expect(result.ok && result.data).toMatchObject({
+      color: "#007DFE",
+      icon: null,
+      brand: "gcash",
+    });
+  });
+
+  it("ignores the icon-mode color and icon when a logo is chosen", () => {
+    const result = validateWalletForm({
+      ...valid,
+      appearance: "logo",
+      brand: "maya",
+      color: "#000000",
+      icon: "skull-outline",
+    });
+
+    expect(result.ok && result.data.color).toBe("#112432");
+  });
+
+  it("requires a known brand in logo mode", () => {
+    const none = validateWalletForm({ ...valid, appearance: "logo", brand: null });
+    const unknown = validateWalletForm({ ...valid, appearance: "logo", brand: "nope" });
+
+    expect(!none.ok && none.errors.brand).toBe("Choose a logo.");
+    expect(!unknown.ok && unknown.errors.brand).toBe("Choose a logo.");
+  });
+
+  it("drops a leftover brand in icon mode", () => {
+    const result = validateWalletForm({ ...valid, brand: "gcash" });
+
+    expect(result.ok && result.data.brand).toBeNull();
+    expect(result.ok && result.data.icon).toBe("wallet-outline");
   });
 
   it("reports every failing field at once", () => {
