@@ -50,6 +50,14 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="wallet-form"
+          options={{
+            headerShown: false,
+            presentation: "modal",
+            animation: "slide_from_bottom",
+          }}
+        />
+        <Stack.Screen
         name="settings"
         options={{
           headerShown: false,

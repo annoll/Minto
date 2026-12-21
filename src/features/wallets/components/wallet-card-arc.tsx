@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Animated, {
   Easing,
   interpolateColor,
@@ -12,6 +13,7 @@ import Animated, {
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { useTheme } from "../../../theme/theme-provider";
+import { getWalletIconName } from "../data/wallet-appearance";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import type { Wallet } from "../types";
 import {
@@ -81,6 +83,17 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
     };
   });
 
+  // Ionicons can't animate its color safely, so two icons cross-fade instead.
+  const selectedIconStyle = useAnimatedStyle(() => ({
+    opacity: 1 - Math.min(Math.abs(index - position.value), 1),
+  }));
+
+  const idleIconStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(Math.abs(index - position.value), 1),
+  }));
+
+  const iconName = getWalletIconName(wallet.styleIcon);
+
   return (
     <Animated.View
       style={[
@@ -102,14 +115,15 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
         accessibilityState={{ selected }}
         style={{ flex: 1, padding: 10, justifyContent: "space-between" }}
       >
-        <View
-          style={{
-            width: 20,
-            height: 14,
-            borderRadius: 4,
-            backgroundColor: "rgba(255,255,255,0.4)",
-          }}
-        />
+        <View style={{ width: 20, height: 20 }}>
+          <Animated.View style={[{ position: "absolute" }, selectedIconStyle]}>
+            <Ionicons name={iconName} size={20} color="#FFFFFF" />
+          </Animated.View>
+
+          <Animated.View style={[{ position: "absolute" }, idleIconStyle]}>
+            <Ionicons name={iconName} size={20} color={idleTextColor} />
+          </Animated.View>
+        </View>
 
         <View
           style={{

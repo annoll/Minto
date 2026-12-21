@@ -1,0 +1,192 @@
+import { useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, Input, MoneyInput, Select, type SelectOption } from "@/components/ui";
+import { useTheme } from "@/theme/theme-provider";
+import { WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
+import {
+  DEFAULT_WALLET_COLOR,
+  DEFAULT_WALLET_ICON,
+} from "@/features/wallets/data/wallet-appearance";
+import { createWallet } from "@/features/wallets/services/wallet-service";
+import { createWalletId } from "@/features/wallets/utils/create-wallet-id";
+import {
+  FORM_WALLET_TYPES,
+  validateWalletForm,
+  type FormWalletType,
+  type WalletFormErrors,
+} from "@/features/wallets/utils/wallet-form-schema";
+import { WalletAppearancePicker } from "./wallet-appearance-picker";
+import { WalletCardPreview } from "./wallet-card-preview";
+
+const TYPE_OPTIONS: SelectOption<FormWalletType>[] = FORM_WALLET_TYPES.map(
+  (type) => ({ value: type, label: WALLET_TYPE_LABELS[type] }),
+);
+
+type WalletFormProps = {
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+export function WalletForm({ onClose, onSaved }: WalletFormProps) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
+  const [type, setType] = useState<FormWalletType>("ewallet");
+  const [name, setName] = useState("");
+  const [startingBalance, setStartingBalance] = useState("");
+  const [color, setColor] = useState(DEFAULT_WALLET_COLOR);
+  const [icon, setIcon] = useState<string>(DEFAULT_WALLET_ICON);
+
+  const [errors, setErrors] = useState<WalletFormErrors>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function handleSave() {
+    if (isSaving) return;
+
+    setSaveError(null);
+
+    const result = validateWalletForm({
+      type,
+      name,
+      startingBalance,
+      color,
+      icon,
+    });
+
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+
+    setErrors({});
+    setIsSaving(true);
+
+    try {
+      await createWallet({
+        id: createWalletId(),
+        name: result.data.name,
+        type: result.data.type,
+        startingBalance: result.data.startingBalance,
+        styleColor: result.data.color,
+        styleIcon: result.data.icon,
+      });
+
+      onSaved();
+    } catch {
+      setSaveError("Couldn't save this wallet. Please try again.");
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1 bg-background"
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <View
+        className="flex-row items-center justify-between px-5 pb-3"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <Text className="text-xl font-bold text-text-primary">Add wallet</Text>
+
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          className="h-11 w-11 items-center justify-center rounded-full bg-surface"
+        >
+          <Ionicons name="close" size={22} color={colors.textPrimary} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + 24,
+          gap: 20,
+        }}
+      >
+        <View className="items-center py-2">
+          <WalletCardPreview
+            name={name}
+            typeLabel={WALLET_TYPE_LABELS[type]}
+            color={color}
+            icon={icon}
+          />
+        </View>
+
+        <Select
+          label="Wallet type"
+          value={type}
+          options={TYPE_OPTIONS}
+          onChange={setType}
+          error={errors.type}
+        />
+
+        <Input
+          label="Wallet name"
+          value={name}
+          onChangeText={(value) => {
+            setName(value);
+            if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+          }}
+          placeholder="e.g. GCash, Cash on hand"
+          maxLength={30}
+          autoCapitalize="words"
+          returnKeyType="next"
+          error={errors.name}
+        />
+
+        <MoneyInput
+          label="Starting balance"
+          value={startingBalance}
+          onChangeText={(value) => {
+            setStartingBalance(value);
+            if (errors.startingBalance) {
+              setErrors((current) => ({ ...current, startingBalance: undefined }));
+            }
+          }}
+          placeholder="0.00"
+          helperText="You can't change this after the wallet is created."
+          error={errors.startingBalance}
+        />
+
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-text-primary">Appearance</Text>
+
+          <WalletAppearancePicker
+            color={color}
+            icon={icon}
+            onColorChange={setColor}
+            onIconChange={setIcon}
+          />
+        </View>
+
+        {saveError ? (
+          <Text accessibilityRole="alert" className="text-sm text-expense">
+            {saveError}
+          </Text>
+        ) : null}
+
+        <Button
+          title="Save wallet"
+          size="lg"
+          loading={isSaving}
+          onPress={handleSave}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

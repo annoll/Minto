@@ -52,6 +52,7 @@ src/app/
 │   ├── wallets.tsx
 │   └── history.tsx
 ├── add.tsx            Modal (slides from bottom)
+├── wallet-form.tsx    Modal: add wallet form (slides from bottom)
 └── settings.tsx       Pushed screen (slides from right)
 ```
 
@@ -66,6 +67,7 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 | ------------- | -------------------------------------------- | ---------------------------------------- |
 | `components/` | UI used only by that feature                 | `settings/components/appearance-selector.tsx` |
 | `data/`       | Static, feature-specific constants           | `settings/data/appearance-options.ts`    |
+| `hooks/`      | React hooks that load or wrap feature data   | `wallets/hooks/use-wallets.ts`           |
 | `services/`   | Database operations (async, uses `db`)       | `goals/services/goal-contribution-service.ts` |
 | `utils/`      | Pure functions, no I/O                       | `goals/utils/goal-calculations.ts`       |
 | `__tests__/`  | Tests next to the code they cover            | `goals/services/__tests__/`              |
@@ -73,11 +75,14 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 Current ownership:
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
+- **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add wallet form
+  (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (`use-wallets.ts`).
+  The form does not offer the Credit type yet; credit fields, edit, and archive/restore screens are not built.
 
 ## Shared Components vs Feature Components
 
 - `src/components/` is for anything reusable across features and independent of any one feature's data.
-  UI primitives are re-exported from `src/components/ui/index.ts`.
+  UI primitives (including `Divider` and `Select`) are re-exported from `src/components/ui/index.ts`.
 - `src/features/<feature>/components/` is for UI that only makes sense inside that feature.
 - Rule of thumb: if a second feature needs it, move it to `src/components/`.
 
@@ -117,14 +122,16 @@ Current ownership:
 | Design tokens                           | `src/theme/tokens/`                                   |
 | Tests                                   | `__tests__/` beside the code, named `*.test.ts`       |
 
-Conventions: relative imports (no path alias is configured), TypeScript strict mode, never edit `drizzle/` by hand.
+Conventions: the `@/*` alias maps to `src/*` (set in `tsconfig.json`). Older files use relative imports, and new files may use `@/`.
+Modules covered by Jest tests must use relative imports, because Jest does not read the tsconfig `paths`.
+TypeScript strict mode; never edit `drizzle/` by hand.
 Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 
 ## Planned (not yet implemented)
 
 Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
-wallets, transactions, categories, budgets, insights.
-(The database schema for wallets, transactions, categories, and budgets already exists.)
+transactions, categories, budgets, insights.
+(The database schema for transactions, categories, and budgets already exists. Wallets are partly built; see above.)
 
 There is also no shared `hooks/`, `utils/`, or `stores/` directory yet. Until one is justified, keep hooks and helpers
 inside the feature that owns them. If something becomes truly cross-feature, discuss before creating a new top-level folder.

@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, LoadingState } from "../../components/ui";
 import { ScreenHeader } from "../../components/layout/screen-header";
@@ -9,8 +10,13 @@ import { useTheme } from "../../theme/theme-provider";
 
 export default function WalletsScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { colors } = useTheme();
   const { wallets, isLoading, error } = useWallets();
+
+  function openWalletForm() {
+    router.push("/wallet-form");
+  }
 
   return (
     <View
@@ -22,8 +28,8 @@ export default function WalletsScreen() {
           <ScreenHeader title="Wallets" />
         </View>
 
-        {/* Not wired up yet: the add wallet form is the next step. */}
         <Pressable
+          onPress={openWalletForm}
           accessibilityRole="button"
           accessibilityLabel="Add wallet"
           className="h-11 flex-row items-center gap-1.5 rounded-full bg-surface px-4"
@@ -42,7 +48,7 @@ export default function WalletsScreen() {
         ) : error ? (
           <EmptyState title="Couldn't load wallets" description={error} />
         ) : (
-          <WalletsOverview wallets={wallets} />
+          <WalletsOverview wallets={wallets} onAddWallet={openWalletForm} />
         )}
       </View>
     </View>
