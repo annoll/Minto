@@ -31,7 +31,7 @@ export function WalletsOverview({ wallets, onAddWallet }: WalletsOverviewProps) 
 
   return (
     // The bottom padding lifts the whole block above the vertical center.
-    <View className="flex-1 flex-row items-center pb-16">
+    <View className="flex-1 flex-row items-center pb-36">
       <View className="flex-1 pr-2">
         <WalletBalance wallet={wallets[index]} />
       </View>
