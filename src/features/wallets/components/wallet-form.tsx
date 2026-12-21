@@ -3,7 +3,15 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "rea
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Input, MoneyInput, Select, type SelectOption } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Divider,
+  Input,
+  MoneyInput,
+  Select,
+  type SelectOption,
+} from "@/components/ui";
 import { useTheme } from "@/theme/theme-provider";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
 import {
@@ -104,15 +112,17 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
       </View>
 
       <ScrollView
+        className="flex-1"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 8,
-          paddingBottom: insets.bottom + 24,
-          gap: 20,
+          paddingBottom: 24,
+          gap: 24,
         }}
       >
-        <View className="items-center py-2">
+        {/* Extra bottom space leaves room for the preview's shadow. */}
+        <View className="items-center pb-6 pt-2">
           <WalletCardPreview
             name={name}
             typeLabel={WALLET_TYPE_LABELS[type]}
@@ -121,44 +131,47 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
           />
         </View>
 
-        <Select
-          label="Wallet type"
-          value={type}
-          options={TYPE_OPTIONS}
-          onChange={setType}
-          error={errors.type}
-        />
+        <Card style={{ padding: 20, gap: 20 }}>
+          <Select
+            tone="background"
+            label="Wallet type"
+            value={type}
+            options={TYPE_OPTIONS}
+            onChange={setType}
+            error={errors.type}
+          />
 
-        <Input
-          label="Wallet name"
-          value={name}
-          onChangeText={(value) => {
-            setName(value);
-            if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
-          }}
-          placeholder="e.g. GCash, Cash on hand"
-          maxLength={30}
-          autoCapitalize="words"
-          returnKeyType="next"
-          error={errors.name}
-        />
+          <Input
+            tone="background"
+            label="Wallet name"
+            value={name}
+            onChangeText={(value) => {
+              setName(value);
+              if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+            }}
+            placeholder="e.g. GCash, Cash on hand"
+            maxLength={30}
+            autoCapitalize="words"
+            returnKeyType="next"
+            error={errors.name}
+          />
 
-        <MoneyInput
-          label="Starting balance"
-          value={startingBalance}
-          onChangeText={(value) => {
-            setStartingBalance(value);
-            if (errors.startingBalance) {
-              setErrors((current) => ({ ...current, startingBalance: undefined }));
-            }
-          }}
-          placeholder="0.00"
-          helperText="You can't change this after the wallet is created."
-          error={errors.startingBalance}
-        />
+          <MoneyInput
+            tone="background"
+            label="Starting balance"
+            value={startingBalance}
+            onChangeText={(value) => {
+              setStartingBalance(value);
+              if (errors.startingBalance) {
+                setErrors((current) => ({ ...current, startingBalance: undefined }));
+              }
+            }}
+            placeholder="0.00"
+            helperText="You can't change this after the wallet is created."
+            error={errors.startingBalance}
+          />
 
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-text-primary">Appearance</Text>
+          <Divider />
 
           <WalletAppearancePicker
             color={color}
@@ -166,8 +179,14 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
             onColorChange={setColor}
             onIconChange={setIcon}
           />
-        </View>
+        </Card>
+      </ScrollView>
 
+      {/* Outside the ScrollView, so the button stays at the bottom of the screen. */}
+      <View
+        className="gap-3 px-5 pt-3"
+        style={{ paddingBottom: insets.bottom + 16 }}
+      >
         {saveError ? (
           <Text accessibilityRole="alert" className="text-sm text-expense">
             {saveError}
@@ -180,7 +199,7 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
           loading={isSaving}
           onPress={handleSave}
         />
-      </ScrollView>
+      </View>
     </KeyboardAvoidingView>
   );
 }

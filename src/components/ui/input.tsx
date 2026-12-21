@@ -7,12 +7,15 @@ type InputProps = TextInputProps & {
   label?: string;
   error?: string;
   helperText?: string;
+  /** Use "background" when the input sits on a surface-colored card. */
+  tone?: "surface" | "background";
 };
 
 export function Input({
   label,
   error,
   helperText,
+  tone = "surface",
   className,
   style,
   onFocus,
@@ -24,7 +27,7 @@ export function Input({
   return (
     <View className="gap-2">
       {label ? (
-        <Text className="text-sm font-medium text-text-primary">
+        <Text className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
           {label}
         </Text>
       ) : null}
@@ -42,7 +45,8 @@ export function Input({
         placeholderTextColor="#748078"
         style={[{ fontFamily: fontFamily.regular }, style]}
         className={[
-          "min-h-12 rounded-xl border bg-surface px-4 py-3",
+          "min-h-12 rounded-xl border px-4 py-3",
+          tone === "background" ? "bg-background" : "bg-surface",
           "text-base text-text-primary",
           error
             ? "border-expense"

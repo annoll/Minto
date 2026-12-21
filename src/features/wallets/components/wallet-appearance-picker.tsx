@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
-import { Card, Divider } from "@/components/ui";
+import { Divider } from "@/components/ui";
 import { useTheme } from "@/theme/theme-provider";
 import { WALLET_COLORS, WALLET_ICONS } from "@/features/wallets/data/wallet-appearance";
 
@@ -24,9 +24,11 @@ export function WalletAppearancePicker({
   const { colors } = useTheme();
 
   return (
-    <Card variant="outlined" className="gap-4">
+    <View className="gap-5">
       <View className="gap-3">
-        <Text className="text-sm font-medium text-text-primary">Color</Text>
+        <Text className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          Color
+        </Text>
 
         <View className="flex-row justify-between">
           {WALLET_COLORS.map((option) => {
@@ -74,7 +76,9 @@ export function WalletAppearancePicker({
       <Divider />
 
       <View className="gap-3">
-        <Text className="text-sm font-medium text-text-primary">Icon</Text>
+        <Text className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          Icon
+        </Text>
 
         <View className="flex-row justify-between">
           {WALLET_ICONS.map((option) => {
@@ -106,6 +110,6 @@ export function WalletAppearancePicker({
           })}
         </View>
       </View>
-    </Card>
+    </View>
   );
 }

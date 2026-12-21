@@ -20,6 +20,8 @@ type SelectProps<T extends string> = {
   helperText?: string;
   /** Title shown at the top of the list. Defaults to the label. */
   dialogTitle?: string;
+  /** Use "background" when the select sits on a surface-colored card. */
+  tone?: "surface" | "background";
 };
 
 export function Select<T extends string>({
@@ -31,6 +33,7 @@ export function Select<T extends string>({
   error,
   helperText,
   dialogTitle,
+  tone = "surface",
 }: SelectProps<T>) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -46,7 +49,9 @@ export function Select<T extends string>({
   return (
     <View className="gap-2">
       {label ? (
-        <Text className="text-sm font-medium text-text-primary">{label}</Text>
+        <Text className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          {label}
+        </Text>
       ) : null}
 
       <Pressable
@@ -56,7 +61,8 @@ export function Select<T extends string>({
         accessibilityValue={{ text: selected?.label ?? placeholder }}
         accessibilityState={{ expanded: open }}
         className={[
-          "min-h-12 flex-row items-center justify-between rounded-xl border bg-surface px-4 py-3",
+          "min-h-12 flex-row items-center justify-between rounded-xl border px-4 py-3",
+          tone === "background" ? "bg-background" : "bg-surface",
           error ? "border-expense" : open ? "border-primary" : "border-border",
         ].join(" ")}
       >

@@ -8,6 +8,8 @@ type MoneyInputProps = Omit<TextInputProps, "keyboardType"> & {
   error?: string;
   helperText?: string;
   currencySymbol?: string;
+  /** Use "background" when the input sits on a surface-colored card. */
+  tone?: "surface" | "background";
 };
 
 export function MoneyInput({
@@ -15,6 +17,7 @@ export function MoneyInput({
   error,
   helperText,
   currencySymbol = "₱",
+  tone = "surface",
   onChangeText,
   onFocus,
   onBlur,
@@ -36,14 +39,15 @@ export function MoneyInput({
   return (
     <View className="gap-2">
       {label ? (
-        <Text className="text-sm font-medium text-text-primary">
+        <Text className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
           {label}
         </Text>
       ) : null}
 
       <View
         className={[
-          "min-h-14 flex-row items-center rounded-xl border bg-surface px-4",
+          "min-h-14 flex-row items-center rounded-xl border px-4",
+          tone === "background" ? "bg-background" : "bg-surface",
           error
             ? "border-expense"
             : focused

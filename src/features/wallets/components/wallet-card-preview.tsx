@@ -24,15 +24,21 @@ export function WalletCardPreview({
       accessible
       accessibilityLabel={`Preview: ${trimmed || "Unnamed wallet"}, ${typeLabel}`}
       style={{
-        width: 168,
-        height: 104,
-        borderRadius: 20,
-        padding: 14,
+        width: 240,
+        height: 150,
+        borderRadius: 24,
+        padding: 18,
         justifyContent: "space-between",
         backgroundColor: color,
+        // A tinted shadow under the card makes it look like it is floating.
+        shadowColor: color,
+        shadowOffset: { width: 0, height: 14 },
+        shadowOpacity: 0.4,
+        shadowRadius: 18,
+        elevation: 14,
       }}
     >
-      <Ionicons name={getWalletIconName(icon)} size={24} color="#FFFFFF" />
+      <Ionicons name={getWalletIconName(icon)} size={32} color="#FFFFFF" />
 
       <View
         style={{
@@ -45,7 +51,7 @@ export function WalletCardPreview({
           numberOfLines={1}
           style={{
             flexShrink: 1,
-            fontSize: 15,
+            fontSize: 20,
             fontWeight: "600",
             color: "#FFFFFF",
             opacity: trimmed ? 1 : 0.7,
@@ -56,7 +62,7 @@ export function WalletCardPreview({
 
         <Text
           numberOfLines={1}
-          style={{ marginLeft: 8, fontSize: 11, color: "#FFFFFF", opacity: 0.85 }}
+          style={{ marginLeft: 8, fontSize: 13, color: "#FFFFFF", opacity: 0.85 }}
         >
           {typeLabel}
         </Text>
