@@ -113,15 +113,15 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
         accessibilityRole="button"
         accessibilityLabel={`${wallet.name} wallet`}
         accessibilityState={{ selected }}
-        style={{ flex: 1, padding: 10, justifyContent: "space-between" }}
+        style={{ flex: 1, padding: 8, justifyContent: "space-between" }}
       >
-        <View style={{ width: 20, height: 20 }}>
+        <View style={{ width: 18, height: 18 }}>
           <Animated.View style={[{ position: "absolute" }, selectedIconStyle]}>
-            <Ionicons name={iconName} size={20} color="#FFFFFF" />
+            <Ionicons name={iconName} size={18} color="#FFFFFF" />
           </Animated.View>
 
           <Animated.View style={[{ position: "absolute" }, idleIconStyle]}>
-            <Ionicons name={iconName} size={20} color={idleTextColor} />
+            <Ionicons name={iconName} size={18} color={idleTextColor} />
           </Animated.View>
         </View>
 
@@ -134,14 +134,14 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
         >
           <Animated.Text
             numberOfLines={1}
-            style={[{ flexShrink: 1, fontSize: 12, fontWeight: "600" }, textStyle]}
+            style={[{ flexShrink: 1, fontSize: 11, fontWeight: "600" }, textStyle]}
           >
             {wallet.name}
           </Animated.Text>
 
           <Animated.Text
             numberOfLines={1}
-            style={[{ marginLeft: 6, fontSize: 10 }, textStyle]}
+            style={[{ marginLeft: 4, fontSize: 9 }, textStyle]}
           >
             {WALLET_TYPE_LABELS[wallet.type]}
           </Animated.Text>

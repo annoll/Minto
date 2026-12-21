@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../theme/theme-provider";
+import { fontSize, lineHeight } from "../../../theme/tokens";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import type { Wallet } from "../types";
 import { splitCentavos } from "../utils/format-centavos";
@@ -37,9 +38,13 @@ export function WalletBalance({ wallet }: WalletBalanceProps) {
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.5}
+        minimumFontScale={0.4}
         className="mt-2 text-text-primary"
-        style={{ fontSize: 36, fontWeight: "700" }}
+        style={{
+          fontSize: fontSize["6xl"],
+          lineHeight: lineHeight["6xl"],
+          fontWeight: "700",
+        }}
       >
         {hidden ? (
           "₱ ••••••"
@@ -48,7 +53,7 @@ export function WalletBalance({ wallet }: WalletBalanceProps) {
             {sign}₱{whole}
             <Text
               className="text-text-secondary"
-              style={{ fontSize: 16, fontWeight: "500" }}
+              style={{ fontSize: fontSize.xl, fontWeight: "600" }}
             >
               .{cents}
             </Text>

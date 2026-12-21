@@ -8,6 +8,8 @@ export const fontSize = {
   "3xl": 30,
   "4xl": 36,
   "5xl": 44,
+  "6xl": 56,
+  "7xl": 68,
 } as const;
 
 export const fontWeight = {
@@ -27,6 +29,8 @@ export const lineHeight = {
   "3xl": 44,
   "4xl": 52,
   "5xl": 56,
+  "6xl": 64,
+  "7xl": 76,
 } as const;
 
 export const typography = {

@@ -4,16 +4,16 @@
 // Functions marked "worklet" run on the UI thread, so keep them free of
 // anything except plain math and the constants in this file.
 
-export const CARD_WIDTH = 108;
-export const CARD_HEIGHT = 68;
+export const CARD_WIDTH = 88;
+export const CARD_HEIGHT = 56;
 
 /** Radius of the arc the cards sit on. */
-export const ARC_RADIUS = 200;
+export const ARC_RADIUS = 170;
 /** Angle between two neighbouring cards. */
 export const ARC_STEP_DEGREES = 22;
 
-export const ARC_WIDTH = 172;
-export const ARC_HEIGHT = 420;
+export const ARC_WIDTH = 140;
+export const ARC_HEIGHT = 340;
 
 /** Vertical distance between neighbouring cards, and the drag per card. */
 export const ARC_ITEM_SPACING =
