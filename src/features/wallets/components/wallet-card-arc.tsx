@@ -13,6 +13,7 @@ import Animated, {
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { useTheme } from "../../../theme/theme-provider";
+import { fontFamily } from "../../../theme/tokens";
 import { getWalletIconName } from "../data/wallet-appearance";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import type { Wallet } from "../types";
@@ -134,14 +135,25 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
         >
           <Animated.Text
             numberOfLines={1}
-            style={[{ flexShrink: 1, fontSize: 11, fontWeight: "600" }, textStyle]}
+            style={[
+              {
+                flexShrink: 1,
+                fontSize: 11,
+                fontFamily: fontFamily.semibold,
+                fontWeight: "normal",
+              },
+              textStyle,
+            ]}
           >
             {wallet.name}
           </Animated.Text>
 
           <Animated.Text
             numberOfLines={1}
-            style={[{ marginLeft: 4, fontSize: 9 }, textStyle]}
+            style={[
+              { marginLeft: 4, fontSize: 9, fontFamily: fontFamily.regular },
+              textStyle,
+            ]}
           >
             {WALLET_TYPE_LABELS[wallet.type]}
           </Animated.Text>

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { useTheme } from "../../../theme/theme-provider";
 import { APPEARANCE_OPTIONS } from "../data/appearance-options";
 

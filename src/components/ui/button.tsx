@@ -1,9 +1,5 @@
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  type PressableProps,
-} from "react-native";
+import { ActivityIndicator, Pressable, type PressableProps } from "react-native";
+import { Text } from "./text";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
 type ButtonSize = "sm" | "md" | "lg";

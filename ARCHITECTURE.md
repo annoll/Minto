@@ -83,6 +83,9 @@ Current ownership:
 
 - `src/components/` is for anything reusable across features and independent of any one feature's data.
   UI primitives (including `Divider` and `Select`) are re-exported from `src/components/ui/index.ts`.
+- Text uses Rubik. Use `Text` from `src/components/ui/text.tsx` instead of react-native's `Text`; it picks the right Rubik weight
+  from `font-medium`/`font-semibold`/`font-bold` or `fontWeight`. Fonts are loaded in `src/app/_layout.tsx`, and the family names live in
+  `src/theme/tokens/typography.ts`. `Animated.Text` and `TextInput` set `fontFamily` directly.
 - `src/features/<feature>/components/` is for UI that only makes sense inside that feature.
 - Rule of thumb: if a second feature needs it, move it to `src/components/`.
 

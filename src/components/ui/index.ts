@@ -9,3 +9,4 @@ export * from "./loading-state";
 export * from "./category-icon";
 export * from "./transaction-row";
 export * from "./progress-bar";
+export * from "./text";

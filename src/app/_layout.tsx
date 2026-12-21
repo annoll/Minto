@@ -1,5 +1,10 @@
 import "../global.css";
 
+import { Rubik_400Regular } from "@expo-google-fonts/rubik/400Regular";
+import { Rubik_500Medium } from "@expo-google-fonts/rubik/500Medium";
+import { Rubik_600SemiBold } from "@expo-google-fonts/rubik/600SemiBold";
+import { Rubik_700Bold } from "@expo-google-fonts/rubik/700Bold";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -11,6 +16,12 @@ import { ThemeProvider } from "../theme/theme-provider";
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
+  const [fontsLoaded, fontError] = useFonts({
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_600SemiBold,
+    Rubik_700Bold,
+  });
 
   if (error) {
     return (
@@ -25,7 +36,8 @@ export default function RootLayout() {
     );
   }
 
-  if (!success) {
+  // If the fonts fail to load, carry on with the system font instead of blocking the app.
+  if (!success || (!fontsLoaded && !fontError)) {
     return (
       <View className="flex-1 items-center justify-center bg-white">
         <Text className="text-base font-semibold text-green-800">

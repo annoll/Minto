@@ -1,10 +1,7 @@
 import { useState } from "react";
-import {
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from "react-native";
+import { TextInput, View, type TextInputProps } from "react-native";
+import { fontFamily } from "../../theme/tokens";
+import { Text } from "./text";
 
 type InputProps = TextInputProps & {
   label?: string;
@@ -17,6 +14,7 @@ export function Input({
   error,
   helperText,
   className,
+  style,
   onFocus,
   onBlur,
   ...props
@@ -42,6 +40,7 @@ export function Input({
           onBlur?.(event);
         }}
         placeholderTextColor="#748078"
+        style={[{ fontFamily: fontFamily.regular }, style]}
         className={[
           "min-h-12 rounded-xl border bg-surface px-4 py-3",
           "text-base text-text-primary",

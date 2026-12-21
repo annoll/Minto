@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { palette } from "../../theme";
+import { fontFamily, palette } from "../../theme";
 import { useTheme } from "../../theme/theme-provider";
 import { FloatingActionButton } from "./floating-action-button";
 
@@ -105,7 +105,13 @@ function TabItem({
       <Animated.Text
         numberOfLines={1}
         style={[
-          { marginTop: 3, fontSize: 11, lineHeight: 13, fontWeight: "600" },
+          {
+            marginTop: 3,
+            fontSize: 11,
+            lineHeight: 13,
+            fontFamily: fontFamily.semibold,
+            fontWeight: "normal",
+          },
           labelStyle,
         ]}
       >

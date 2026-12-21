@@ -70,3 +70,43 @@ export const typography = {
     fontWeight: fontWeight.medium,
   },
 } as const;
+
+/**
+ * Rubik ships one font file per weight, and Android only picks the right file
+ * when each weight is its own font family. These names must match the keys
+ * loaded with `useFonts` in `src/app/_layout.tsx`.
+ */
+export const fontFamily = {
+  regular: "Rubik_400Regular",
+  medium: "Rubik_500Medium",
+  semibold: "Rubik_600SemiBold",
+  bold: "Rubik_700Bold",
+} as const;
+
+/** Picks the Rubik family for a `fontWeight` value such as "600" or "bold". */
+export function getFontFamily(weight?: string | number | null): string {
+  const value = Number(weight === "bold" ? 700 : weight === "normal" ? 400 : weight);
+
+  if (!Number.isFinite(value) || value <= 0) return fontFamily.regular;
+  if (value >= 700) return fontFamily.bold;
+  if (value >= 600) return fontFamily.semibold;
+  if (value >= 500) return fontFamily.medium;
+
+  return fontFamily.regular;
+}
+
+const WEIGHT_CLASSES: readonly (readonly [string, number])[] = [
+  ["font-bold", 700],
+  ["font-semibold", 600],
+  ["font-medium", 500],
+  ["font-normal", 400],
+];
+
+/** Reads a Tailwind weight class (for example `font-semibold`) from a className. */
+export function getWeightFromClassName(className?: string | null): number | undefined {
+  if (!className) return undefined;
+
+  const classes = className.split(/\s+/);
+
+  return WEIGHT_CLASSES.find(([name]) => classes.includes(name))?.[1];
+}

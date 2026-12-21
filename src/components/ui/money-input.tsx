@@ -1,10 +1,7 @@
 import { useState } from "react";
-import {
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from "react-native";
+import { TextInput, View, type TextInputProps } from "react-native";
+import { fontFamily } from "../../theme/tokens";
+import { Text } from "./text";
 
 type MoneyInputProps = Omit<TextInputProps, "keyboardType"> & {
   label?: string;
@@ -71,7 +68,8 @@ export function MoneyInput({
             onBlur?.(event);
           }}
           placeholderTextColor="#748078"
-          className="min-h-12 flex-1 py-3 text-lg font-semibold text-text-primary"
+          style={{ fontFamily: fontFamily.semibold, fontWeight: "normal" }}
+          className="min-h-12 flex-1 py-3 text-lg text-text-primary"
         />
       </View>
 
