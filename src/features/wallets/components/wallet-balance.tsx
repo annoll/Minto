@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
+import { ProgressBar } from "../../../components/ui";
 import { useTheme } from "../../../theme/theme-provider";
 import { fontSize, lineHeight } from "../../../theme/tokens";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import type { Wallet } from "../types";
-import { splitCentavos } from "../utils/format-centavos";
+import { getCreditUsage, type CreditUsageLevel } from "../utils/credit-usage";
+import { formatCentavos, splitCentavos } from "../utils/format-centavos";
 
 type WalletBalanceProps = {
   wallet: Wallet;
@@ -15,17 +17,28 @@ type WalletBalanceProps = {
 export function WalletBalance({ wallet }: WalletBalanceProps) {
   const { colors } = useTheme();
   const [hidden, setHidden] = useState(false);
-  const { sign, whole, cents } = splitCentavos(wallet.balance);
+  const isCredit = wallet.type === "credit";
+  const usage = isCredit ? getCreditUsage(wallet.balance, wallet.creditLimit) : null;
+  // A credit wallet shows what is used, not the signed balance.
+  const { sign, whole, cents } = splitCentavos(usage ? usage.used : wallet.balance);
+
+  const levelColors: Record<CreditUsageLevel, string> = {
+    normal: colors.primary,
+    warning: colors.warning,
+    danger: colors.expense,
+  };
 
   return (
     <View>
       <View className="flex-row items-center gap-2">
-        <Text className="text-sm font-medium text-text-secondary">Balance</Text>
+        <Text className="text-sm font-medium text-text-secondary">
+          {isCredit ? "Used credit" : "Balance"}
+        </Text>
 
         <Pressable
           onPress={() => setHidden((value) => !value)}
           accessibilityRole="button"
-          accessibilityLabel={hidden ? "Show balance" : "Hide balance"}
+          accessibilityLabel={hidden ? "Show amount" : "Hide amount"}
           className="h-9 w-9 items-center justify-center rounded-full bg-surface-secondary"
         >
           <Ionicons
@@ -62,9 +75,29 @@ export function WalletBalance({ wallet }: WalletBalanceProps) {
         )}
       </Text>
 
+      {usage && usage.percent !== null && usage.available !== null && usage.limit !== null ? (
+        <View className="mt-3 gap-1.5">
+          <ProgressBar
+            progress={usage.percent}
+            color={levelColors[usage.level]}
+            trackColor={colors.border}
+            height={6}
+            accessibilityLabel={`Credit used, ${formatCentavos(usage.used)} of ${formatCentavos(usage.limit)}`}
+          />
+
+          <Text numberOfLines={1} className="text-xs text-text-secondary">
+            {hidden
+              ? "₱ •••• left"
+              : usage.available >= 0
+                ? `${formatCentavos(usage.available)} left`
+                : `${formatCentavos(-usage.available)} over limit`}
+          </Text>
+        </View>
+      ) : null}
+
       <Text
         numberOfLines={1}
-        className="mt-1 text-sm text-text-secondary"
+        className="mt-2 text-sm text-text-secondary"
       >
         {wallet.name} · {WALLET_TYPE_LABELS[wallet.type]}
       </Text>

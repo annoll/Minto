@@ -26,7 +26,11 @@ export default function WalletsScreen() {
     >
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1">
-          <ScreenHeader title="Wallets" />
+          <ScreenHeader
+            title="Wallets"
+            subtitle="Track where your money lives."
+            size="large"
+          />
         </View>
 
         <Pressable

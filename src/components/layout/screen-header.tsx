@@ -7,12 +7,15 @@ type ScreenHeaderProps = {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  /** "large" is for the main tab screens. */
+  size?: "default" | "large";
 };
 
 export function ScreenHeader({
   title,
   subtitle,
   onBack,
+  size = "default",
 }: ScreenHeaderProps) {
   const { colors } = useTheme();
 
@@ -34,7 +37,12 @@ export function ScreenHeader({
       )}
 
       <View className="flex-1">
-        <Text className="text-xl font-bold text-text-primary">
+        <Text
+          className={[
+            "font-bold text-text-primary",
+            size === "large" ? "text-3xl" : "text-xl",
+          ].join(" ")}
+        >
           {title}
         </Text>
 

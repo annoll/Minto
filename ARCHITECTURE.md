@@ -86,6 +86,9 @@ Current ownership:
 
 - `src/components/` is for anything reusable across features and independent of any one feature's data.
   UI primitives (including `Divider`, `Select` and `SegmentedControl`) are re-exported from `src/components/ui/index.ts`.
+- Motion: durations and easings are tokens in `src/theme/tokens/motion.ts`. For Reanimated, use `getTimingConfig()` from
+  `src/theme/reanimated-motion.ts` (defaults to `normal` + `standard`). `ProgressBar` animates its fill with it, and
+  `PressableScale` is a Pressable that shrinks slightly while pressed.
 - Text uses Rubik. Use `Text` from `src/components/ui/text.tsx` instead of react-native's `Text`; it picks the right Rubik weight
   from `font-medium`/`font-semibold`/`font-bold` or `fontWeight`. Fonts are loaded in `src/app/_layout.tsx`, and the family names live in
   `src/theme/tokens/typography.ts`. `Animated.Text` and `TextInput` set `fontFamily` directly.
