@@ -24,6 +24,8 @@ type SelectProps<T extends string> = {
   dialogTitle?: string;
   /** Use "background" when the select sits on a surface-colored card. */
   tone?: "surface" | "background";
+  /** Shows the value dimmed and can't be opened. */
+  disabled?: boolean;
 };
 
 export function Select<T extends string>({
@@ -36,6 +38,7 @@ export function Select<T extends string>({
   helperText,
   dialogTitle,
   tone = "surface",
+  disabled = false,
 }: SelectProps<T>) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -58,14 +61,16 @@ export function Select<T extends string>({
 
       <Pressable
         onPress={() => setOpen(true)}
+        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={label ?? placeholder}
         accessibilityValue={{ text: selected?.label ?? placeholder }}
-        accessibilityState={{ expanded: open }}
+        accessibilityState={{ expanded: open, disabled }}
         className={[
           "min-h-12 flex-row items-center justify-between rounded-xl border px-4 py-3",
           tone === "background" ? "bg-background" : "bg-surface",
           error ? "border-expense" : open ? "border-primary" : "border-border",
+          disabled ? "opacity-60" : "",
         ].join(" ")}
       >
         {selected?.icon ? (
@@ -87,7 +92,9 @@ export function Select<T extends string>({
           {selected?.label ?? placeholder}
         </Text>
 
-        <Ionicons name="chevron-down" size={18} color={colors.textTertiary} />
+        {disabled ? null : (
+          <Ionicons name="chevron-down" size={18} color={colors.textTertiary} />
+        )}
       </Pressable>
 
       {error ? (

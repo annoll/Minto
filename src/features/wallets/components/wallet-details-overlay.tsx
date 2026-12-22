@@ -22,6 +22,7 @@ import { getTimingConfig } from "@/theme/reanimated-motion";
 import { getWalletIconName } from "@/features/wallets/data/wallet-appearance";
 import { isWalletBrandKey } from "@/features/wallets/data/wallet-brands";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
+import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
 import { getReadableTextColor } from "@/features/wallets/utils/readable-text-color";
 import { useTheme } from "@/theme/theme-provider";
@@ -44,6 +45,7 @@ type WalletDetailsOverlayProps = {
   origin: Rect;
   /** Called after the closing animation has finished. */
   onClosed: () => void;
+  onEdit: (wallet: Wallet) => void;
 };
 
 /** The small card as it looks on the arc. It fades out as the big one fades in. */
@@ -100,6 +102,7 @@ export function WalletDetailsOverlay({
   wallet,
   origin,
   onClosed,
+  onEdit,
 }: WalletDetailsOverlayProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -140,6 +143,9 @@ export function WalletDetailsOverlay({
       },
     );
   }, [progress, onClosed, setTabBarHidden]);
+
+  // Archiving, restoring and deleting all close the details when they succeed.
+  const actions = useWalletActions(wallet, close);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
@@ -236,11 +242,27 @@ export function WalletDetailsOverlay({
       >
         <IconButton icon="arrow-back" label="Back" onPress={close} />
 
-        {/* Not available yet: edit, delete and archive come with the next step. */}
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <IconButton icon="create" label="Edit wallet" />
-          <IconButton icon="trash" label="Delete wallet" tone="danger" />
-          <IconButton icon="archive" label="Archive wallet" />
+          <IconButton icon="create" label="Edit wallet" onPress={() => onEdit(wallet)} />
+          <IconButton
+            icon="trash"
+            label="Delete wallet"
+            tone="danger"
+            onPress={actions.confirmDelete}
+          />
+          {wallet.isArchived ? (
+            <IconButton
+              icon="arrow-undo"
+              label="Restore wallet"
+              onPress={actions.restore}
+            />
+          ) : (
+            <IconButton
+              icon="archive"
+              label="Archive wallet"
+              onPress={actions.confirmArchive}
+            />
+          )}
         </View>
       </Animated.View>
 

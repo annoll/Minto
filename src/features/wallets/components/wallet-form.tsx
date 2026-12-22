@@ -14,6 +14,7 @@ import {
 import { useTheme } from "@/theme/theme-provider";
 import { WALLET_TYPE_ICONS, WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
 import { useWalletForm } from "@/features/wallets/hooks/use-wallet-form";
+import type { Wallet } from "@/features/wallets/types";
 import {
   FORM_WALLET_TYPES,
   type FormWalletType,
@@ -32,12 +33,15 @@ const TYPE_OPTIONS: SelectOption<FormWalletType>[] = FORM_WALLET_TYPES.map((type
 type WalletFormProps = {
   onClose: () => void;
   onSaved: () => void;
+  /** Pass a saved wallet to edit it. */
+  wallet?: Wallet;
 };
 
-export function WalletForm({ onClose, onSaved }: WalletFormProps) {
+export function WalletForm({ onClose, onSaved, wallet }: WalletFormProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const form = useWalletForm({ onSaved });
+  const form = useWalletForm({ onSaved, wallet });
+  const isEditing = wallet !== undefined;
   const { values, errors } = form;
   const isCredit = values.type === "credit";
 
@@ -57,7 +61,9 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
         }}
       >
         <View className="flex-row items-center justify-between">
-          <Text className="text-3xl font-bold text-text-primary">Add wallet</Text>
+          <Text className="text-3xl font-bold text-text-primary">
+            {isEditing ? "Edit wallet" : "Add wallet"}
+          </Text>
 
           <Pressable
             onPress={onClose}
@@ -88,6 +94,8 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
             options={TYPE_OPTIONS}
             onChange={form.setType}
             error={errors.type}
+            disabled={isEditing}
+            helperText={isEditing ? "The wallet type can't be changed." : undefined}
           />
 
           <View className="gap-3">
@@ -123,19 +131,22 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
             />
           ) : null}
 
-          <MoneyInput
-            tone="background"
-            label={isCredit ? "Amount owed" : "Starting balance"}
-            value={values.startingBalance}
-            onChangeText={form.setStartingBalance}
-            placeholder="0.00"
-            helperText={
-              isCredit
-                ? "What you owe right now. You can't change this after the wallet is created."
-                : "You can't change this after the wallet is created."
-            }
-            error={errors.startingBalance}
-          />
+          {/* The starting balance is fixed once the wallet exists. */}
+          {isEditing ? null : (
+            <MoneyInput
+              tone="background"
+              label={isCredit ? "Amount owed" : "Starting balance"}
+              value={values.startingBalance}
+              onChangeText={form.setStartingBalance}
+              placeholder="0.00"
+              helperText={
+                isCredit
+                  ? "What you owe right now. You can't change this after the wallet is created."
+                  : "You can't change this after the wallet is created."
+              }
+              error={errors.startingBalance}
+            />
+          )}
 
           <Divider />
 
@@ -162,7 +173,7 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
         ) : null}
 
         <Button
-          title="Save wallet"
+          title={isEditing ? "Save changes" : "Save wallet"}
           size="lg"
           loading={form.isSaving}
           onPress={form.submit}

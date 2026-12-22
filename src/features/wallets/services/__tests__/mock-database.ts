@@ -16,7 +16,11 @@ type WalletRow = {
  * called. Real SQL behavior is covered by running the app, not by these tests.
  */
 export function createMockDatabase(initialWallets: WalletRow[] = []) {
-  const state = { wallets: initialWallets.map((row) => ({ ...row })) };
+  const state = {
+    wallets: initialWallets.map((row) => ({ ...row })),
+    // Results for `select({ count })` queries, used in the order they run.
+    counts: [] as number[],
+  };
 
   const whereResult = {
     orderBy: jest.fn(async () => state.wallets.map((row) => ({ ...row }))),
@@ -35,8 +39,18 @@ export function createMockDatabase(initialWallets: WalletRow[] = []) {
       }),
     })),
 
-    select: jest.fn(() => ({
-      from: jest.fn(() => ({ where, orderBy })),
+    select: jest.fn((fields?: unknown) => ({
+      from: jest.fn(() =>
+        fields
+          ? { where: jest.fn(async () => [{ count: state.counts.shift() ?? 0 }]) }
+          : { where, orderBy },
+      ),
+    })),
+
+    delete: jest.fn(() => ({
+      where: jest.fn(async () => {
+        state.wallets.shift();
+      }),
     })),
 
     update: jest.fn(() => ({

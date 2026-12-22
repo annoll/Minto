@@ -1,8 +1,9 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../../db/client";
-import { transactions, wallets } from "../../../db/schema";
+import { goalContributions, transactions, wallets } from "../../../db/schema";
 import {
   validateWalletInput,
+  type CreditSubtype,
   type WalletInput,
 } from "../utils/wallet-validation";
 
@@ -71,6 +72,167 @@ export async function archiveWallet(
     }
 
     return { id: walletId, isArchived: true };
+  });
+}
+
+/** Thrown when a wallet can't be deleted because other records point to it. */
+export class WalletInUseError extends Error {
+  constructor() {
+    super("This wallet has transactions, so it can't be deleted. Archive it instead.");
+    this.name = "WalletInUseError";
+  }
+}
+
+export async function getWallet(walletId: string, database: WalletDatabase = db) {
+  const [wallet] = await database
+    .select()
+    .from(wallets)
+    .where(eq(wallets.id, walletId))
+    .limit(1);
+
+  return wallet ?? null;
+}
+
+/** What can change after a wallet is created. The type and starting balance can't. */
+export type WalletChanges = {
+  name?: string;
+  styleColor?: string | null;
+  styleIcon?: string | null;
+  styleBrand?: string | null;
+  creditSubtype?: CreditSubtype | null;
+  /** Integer centavos. */
+  creditLimit?: number | null;
+  billingDay?: number | null;
+  dueDay?: number | null;
+};
+
+/**
+ * Applies the changes on top of the saved wallet and validates the result
+ * with the same rules as `createWallet`, so a credit wallet can't end up
+ * without its subtype, for example.
+ */
+export async function updateWallet(
+  walletId: string,
+  changes: WalletChanges,
+  database: WalletDatabase = db,
+) {
+  return database.transaction(async (tx) => {
+    const [wallet] = await tx
+      .select()
+      .from(wallets)
+      .where(eq(wallets.id, walletId))
+      .limit(1);
+
+    if (!wallet) {
+      throw new Error("Wallet not found.");
+    }
+
+    const data = validateWalletInput({
+      id: wallet.id,
+      name: wallet.name,
+      type: wallet.type,
+      startingBalance: wallet.startingBalance,
+      styleColor: wallet.styleColor,
+      styleIcon: wallet.styleIcon,
+      styleBrand: wallet.styleBrand,
+      creditSubtype: wallet.creditSubtype,
+      creditLimit: wallet.creditLimit,
+      billingDay: wallet.billingDay,
+      dueDay: wallet.dueDay,
+      ...changes,
+    });
+
+    const values = {
+      name: data.name,
+      styleColor: data.styleColor,
+      styleIcon: data.styleIcon,
+      styleBrand: data.styleBrand,
+      creditSubtype: data.creditSubtype,
+      creditLimit: data.creditLimit,
+      billingDay: data.billingDay,
+      dueDay: data.dueDay,
+      updatedAt: Date.now(),
+    };
+
+    await tx.update(wallets).set(values).where(eq(wallets.id, walletId));
+
+    return { ...wallet, ...values };
+  });
+}
+
+/** Brings an archived wallet back. Restoring a wallet that isn't archived does nothing. */
+export async function restoreWallet(
+  walletId: string,
+  database: WalletDatabase = db,
+) {
+  return database.transaction(async (tx) => {
+    const [wallet] = await tx
+      .select()
+      .from(wallets)
+      .where(eq(wallets.id, walletId))
+      .limit(1);
+
+    if (!wallet) {
+      throw new Error("Wallet not found.");
+    }
+
+    if (wallet.isArchived) {
+      await tx
+        .update(wallets)
+        .set({ isArchived: false, updatedAt: Date.now() })
+        .where(eq(wallets.id, walletId));
+    }
+
+    return { id: walletId, isArchived: false };
+  });
+}
+
+/**
+ * Permanently deletes a wallet. Only a wallet nothing refers to can be
+ * deleted: one with transactions (as the source or the destination of a
+ * transfer) or goal contributions throws `WalletInUseError`, because
+ * deleting it would break that history. Archive those instead.
+ */
+export async function deleteWallet(
+  walletId: string,
+  database: WalletDatabase = db,
+) {
+  return database.transaction(async (tx) => {
+    const [wallet] = await tx
+      .select()
+      .from(wallets)
+      .where(eq(wallets.id, walletId))
+      .limit(1);
+
+    if (!wallet) {
+      throw new Error("Wallet not found.");
+    }
+
+    const [transactionCount] = await tx
+      .select({ count: sql<number>`count(*)` })
+      .from(transactions)
+      .where(
+        or(
+          eq(transactions.walletId, walletId),
+          eq(transactions.destinationWalletId, walletId),
+        ),
+      );
+
+    const [contributionCount] = await tx
+      .select({ count: sql<number>`count(*)` })
+      .from(goalContributions)
+      .where(eq(goalContributions.walletId, walletId));
+
+    if (
+      Number(transactionCount?.count ?? 0) > 0 ||
+      Number(contributionCount?.count ?? 0) > 0
+    ) {
+      throw new WalletInUseError();
+    }
+
+    await tx.delete(wallets).where(eq(wallets.id, walletId));
+
+    return { id: walletId };
   });
 }
 

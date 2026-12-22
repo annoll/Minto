@@ -11,6 +11,8 @@ type FilterChipProps = {
   onPress: () => void;
   /** An Ionicons name, shown before the label. */
   icon?: ComponentProps<typeof Ionicons>["name"];
+  /** "sm" is for tight spots. Its touch area stays close to 44px tall. */
+  size?: "md" | "sm";
 };
 
 /**
@@ -23,8 +25,11 @@ export function FilterChip({
   selected,
   onPress,
   icon,
+  size = "md",
 }: FilterChipProps) {
   const { colors, mode } = useTheme();
+  const isSmall = size === "sm";
+  const height = isSmall ? 30 : 36;
 
   // Green 700 keeps the small label readable on the pale selected background in
   // light mode, the same as the tab bar; dark mode already passes with primary.
@@ -38,25 +43,25 @@ export function FilterChip({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      hitSlop={4}
+      hitSlop={isSmall ? 7 : 4}
       style={{
-        height: 36,
+        height,
         flexDirection: "row",
         alignItems: "center",
         alignSelf: "flex-start",
-        gap: 6,
-        paddingHorizontal: 14,
-        borderRadius: 18,
+        gap: isSmall ? 4 : 6,
+        paddingHorizontal: isSmall ? 11 : 14,
+        borderRadius: height / 2,
         borderWidth: 1,
         borderColor: selected ? selectedColor : colors.border,
         backgroundColor: selected ? colors.primarySubtle : colors.surface,
       }}
     >
-      {icon ? <Ionicons name={icon} size={16} color={contentColor} /> : null}
+      {icon ? <Ionicons name={icon} size={isSmall ? 14 : 16} color={contentColor} /> : null}
 
       <Text
         numberOfLines={1}
-        className="text-sm font-semibold"
+        className={isSmall ? "text-xs font-semibold" : "text-sm font-semibold"}
         style={{ color: contentColor }}
       >
         {label}

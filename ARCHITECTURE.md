@@ -53,7 +53,7 @@ src/app/
 │   ├── wallets.tsx
 │   └── history.tsx
 ├── add.tsx            Modal (slides from bottom)
-├── wallet-form.tsx    Modal: add wallet form (slides from bottom)
+├── wallet-form.tsx    Modal: add wallet form, or edit with `?id=` (slides from bottom)
 └── settings.tsx       Pushed screen (slides from right)
 ```
 
@@ -76,14 +76,17 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 Current ownership:
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
-- **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add wallet form
-  (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (`use-wallets.ts`).
+- **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
+  (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).
   Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors
   are in `wallets/data/wallet-brands.ts`, the images in `wallet-brand-images.ts`).
   Tapping the selected card on the Wallets screen opens `WalletDetailsOverlay`, which morphs from the card on the same screen
-  (no navigation or shared element transition); it hides the tab bar and closes with the back button or the back arrow. Its edit, delete and archive buttons are shown but disabled until those flows exist.
+  (no navigation or shared element transition); it hides the tab bar and closes with the back button or the back arrow. Its header edits, deletes and archives (or restores) the wallet.
+  The Wallets screen filters by type with `WalletFilterBar` chips; "Archived" appears while something is archived.
+  A wallet's type and starting balance can't be edited. Delete is only allowed when no transaction or goal
+  contribution refers to the wallet; otherwise it can only be archived.
   The form supports the Credit type (subtype, limit, billing/due day); an amount owed is stored as a negative balance.
-  Edit and archive/restore screens are not built.
+  
 
 ## Shared Components vs Feature Components
 

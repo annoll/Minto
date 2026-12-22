@@ -19,12 +19,17 @@ export default function WalletsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { colors } = useTheme();
-  const { wallets, isLoading, error } = useWallets();
+  const { wallets, isLoading, error, reload } = useWallets();
   const hostRef = useRef<ComponentRef<typeof View>>(null);
   const [details, setDetails] = useState<{ wallet: Wallet; origin: Rect } | null>(null);
 
   function openWalletForm() {
     router.push("/wallet-form");
+  }
+
+  function editWallet(wallet: Wallet) {
+    setDetails(null);
+    router.push({ pathname: "/wallet-form", params: { id: wallet.id } });
   }
 
   // The card's position is measured in the window, so shift it to be
@@ -86,7 +91,11 @@ export default function WalletsScreen() {
         <WalletDetailsOverlay
           wallet={details.wallet}
           origin={details.origin}
-          onClosed={() => setDetails(null)}
+          onClosed={() => {
+            setDetails(null);
+            reload();
+          }}
+          onEdit={editWallet}
         />
       ) : null}
     </View>

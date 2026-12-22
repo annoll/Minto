@@ -15,6 +15,17 @@ export const ARC_STEP_DEGREES = 22;
 export const ARC_WIDTH = 140;
 export const ARC_HEIGHT = 340;
 
+/**
+ * Where the highest visible card starts, measured from the top of the arc:
+ * two steps above the center, where a card is drawn at 74% size. Content beside
+ * the arc can use it to line up with the cards.
+ */
+export const ARC_TOP_INSET = Math.round(
+  ARC_HEIGHT / 2 -
+    ARC_RADIUS * Math.sin((2 * ARC_STEP_DEGREES * Math.PI) / 180) -
+    (CARD_HEIGHT * 0.74) / 2,
+);
+
 /** Vertical distance between neighbouring cards, and the drag per card. */
 export const ARC_ITEM_SPACING =
   ARC_RADIUS * Math.sin((ARC_STEP_DEGREES * Math.PI) / 180);

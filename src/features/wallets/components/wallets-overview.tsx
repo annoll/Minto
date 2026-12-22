@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { EmptyState } from "../../../components/ui";
+import { Text } from "@/components/ui/text";
 import type { Wallet } from "../types";
+import { ARC_HEIGHT, ARC_TOP_INSET } from "../utils/arc-layout";
+import {
+  filterWallets,
+  getWalletFilterOptions,
+  type WalletFilter,
+} from "../utils/wallet-filter";
 import { WalletBalance } from "./wallet-balance";
 import { WalletCardArc } from "./wallet-card-arc";
 import type { Rect } from "./wallet-details-overlay";
+import { WalletFilterBar } from "./wallet-filter-bar";
 
 /** Above this many wallets the page dots would stop being useful. */
 const MAX_DOTS = 10;
@@ -17,6 +25,7 @@ type WalletsOverviewProps = {
 
 export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsOverviewProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [filter, setFilter] = useState<WalletFilter>("all");
 
   if (wallets.length === 0) {
     return (
@@ -29,25 +38,53 @@ export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsO
     );
   }
 
-  const index = Math.min(selectedIndex, wallets.length - 1);
+  const hasArchived = wallets.some((wallet) => wallet.isArchived);
+  // Restoring the last archived wallet removes the "Archived" chip.
+  const activeFilter = filter === "archived" && !hasArchived ? "all" : filter;
+  const visible = filterWallets(wallets, activeFilter);
+  const index = Math.max(Math.min(selectedIndex, visible.length - 1), 0);
+
+  function changeFilter(next: WalletFilter) {
+    setFilter(next);
+    setSelectedIndex(0);
+  }
 
   return (
     // The bottom padding lifts the whole block above the vertical center.
     <View className="flex-1 flex-row items-center pb-36">
-      <View className="flex-1 pr-2">
-        <WalletBalance wallet={wallets[index]} />
+      <View className="flex-1 justify-center pr-2" style={{ height: ARC_HEIGHT }}>
+        {/* Lines up with the highest card on the arc. */}
+        <View style={{ position: "absolute", top: ARC_TOP_INSET, left: 0, right: 8 }}>
+          <WalletFilterBar
+            options={getWalletFilterOptions(hasArchived)}
+            value={activeFilter}
+            onChange={changeFilter}
+          />
+        </View>
+
+        {visible.length > 0 ? (
+          <WalletBalance wallet={visible[index]} />
+        ) : (
+          <Text className="text-sm text-text-secondary">
+            No wallets to show here yet.
+          </Text>
+        )}
       </View>
 
-      <WalletCardArc
-        wallets={wallets}
-        selectedIndex={index}
-        onSelectedIndexChange={setSelectedIndex}
-        onOpenWallet={onOpenWallet}
-      />
+      {visible.length > 0 ? (
+        <WalletCardArc
+          // A new filter is a new list, so the arc starts again from the top.
+          key={activeFilter}
+          wallets={visible}
+          selectedIndex={index}
+          onSelectedIndexChange={setSelectedIndex}
+          onOpenWallet={onOpenWallet}
+        />
+      ) : null}
 
-      {wallets.length <= MAX_DOTS && wallets.length > 1 ? (
+      {visible.length <= MAX_DOTS && visible.length > 1 ? (
         <View className="ml-1 items-center gap-1.5">
-          {wallets.map((wallet, dotIndex) => (
+          {visible.map((wallet, dotIndex) => (
             <View
               key={wallet.id}
               className={

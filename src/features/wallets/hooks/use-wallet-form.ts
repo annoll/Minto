@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   DEFAULT_WALLET_COLOR,
   DEFAULT_WALLET_ICON,
+  getWalletIconName,
 } from "@/features/wallets/data/wallet-appearance";
 import {
   getWalletBrand,
@@ -9,8 +10,10 @@ import {
   normalizeBrandText,
   type WalletBrand,
 } from "@/features/wallets/data/wallet-brands";
-import { createWallet } from "@/features/wallets/services/wallet-service";
+import { createWallet, updateWallet } from "@/features/wallets/services/wallet-service";
+import type { Wallet } from "@/features/wallets/types";
 import { createWalletId } from "@/features/wallets/utils/create-wallet-id";
+import { getEditFormValues } from "@/features/wallets/utils/edit-form-values";
 import {
   validateWalletForm,
   type FormAppearance,
@@ -21,26 +24,35 @@ import {
 
 type UseWalletFormOptions = {
   onSaved: () => void;
+  /** Pass a saved wallet to edit it instead of creating one. */
+  wallet?: Wallet;
 };
 
 /**
- * State and submit logic for the add wallet form. The form component only
+ * State and submit logic for the add and edit wallet form. The form component only
  * renders; everything it needs to read or change comes from here.
  */
-export function useWalletForm({ onSaved }: UseWalletFormOptions) {
-  const [type, setType] = useState<FormWalletType>("ewallet");
-  const [name, setNameState] = useState("");
+export function useWalletForm({ onSaved, wallet }: UseWalletFormOptions) {
+  // Read once: after this the fields belong to the user.
+  const [initial] = useState(() => (wallet ? getEditFormValues(wallet) : null));
+
+  const [type, setType] = useState<FormWalletType>(initial?.type ?? "ewallet");
+  const [name, setNameState] = useState(initial?.name ?? "");
   const [startingBalance, setStartingBalanceState] = useState("");
-  const [appearance, setAppearanceState] = useState<FormAppearance>("icon");
-  const [color, setColor] = useState(DEFAULT_WALLET_COLOR);
-  const [icon, setIcon] = useState<string>(DEFAULT_WALLET_ICON);
-  const [brand, setBrandState] = useState<string | null>(null);
-  const [creditSubtype, setCreditSubtypeState] = useState<FormCreditSubtype | null>(
-    "credit_card",
+  const [appearance, setAppearanceState] = useState<FormAppearance>(
+    initial?.appearance ?? "icon",
   );
-  const [creditLimit, setCreditLimitState] = useState("");
-  const [billingDay, setBillingDayState] = useState("");
-  const [dueDay, setDueDayState] = useState("");
+  const [color, setColor] = useState(initial?.color ?? DEFAULT_WALLET_COLOR);
+  const [icon, setIcon] = useState<string>(
+    initial ? getWalletIconName(initial.icon) : DEFAULT_WALLET_ICON,
+  );
+  const [brand, setBrandState] = useState<string | null>(initial?.brand ?? null);
+  const [creditSubtype, setCreditSubtypeState] = useState<FormCreditSubtype | null>(
+    initial?.creditSubtype ?? "credit_card",
+  );
+  const [creditLimit, setCreditLimitState] = useState(initial?.creditLimit ?? "");
+  const [billingDay, setBillingDayState] = useState(initial?.billingDay ?? "");
+  const [dueDay, setDueDayState] = useState(initial?.dueDay ?? "");
 
   const [errors, setErrors] = useState<WalletFormErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -141,11 +153,9 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
     setIsSaving(true);
 
     try {
-      await createWallet({
-        id: createWalletId(),
+      // Everything that can also be changed later.
+      const details = {
         name: result.data.name,
-        type: result.data.type,
-        startingBalance: result.data.startingBalance,
         styleColor: result.data.color,
         styleIcon: result.data.icon,
         styleBrand: result.data.brand,
@@ -153,7 +163,18 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
         creditLimit: result.data.creditLimit,
         billingDay: result.data.billingDay,
         dueDay: result.data.dueDay,
-      });
+      };
+
+      if (wallet) {
+        await updateWallet(wallet.id, details);
+      } else {
+        await createWallet({
+          ...details,
+          id: createWalletId(),
+          type: result.data.type,
+          startingBalance: result.data.startingBalance,
+        });
+      }
 
       onSaved();
     } catch {
