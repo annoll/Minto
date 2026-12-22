@@ -9,6 +9,7 @@ import {
   getWalletFilterOptions,
   type WalletFilter,
 } from "../utils/wallet-filter";
+import { TransactionsEmptyState } from "./transactions-empty-state";
 import { WalletBalance } from "./wallet-balance";
 import { WalletCardArc } from "./wallet-card-arc";
 import type { Rect } from "./wallet-details-overlay";
@@ -50,52 +51,58 @@ export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsO
   }
 
   return (
-    // The bottom padding lifts the whole block above the vertical center.
-    <View className="flex-1 flex-row items-center pb-36">
-      <View className="flex-1 justify-center pr-2" style={{ height: ARC_HEIGHT }}>
-        {/* Lines up with the highest card on the arc. */}
-        <View style={{ position: "absolute", top: ARC_TOP_INSET, left: 0, right: 8 }}>
-          <WalletFilterBar
-            options={getWalletFilterOptions(hasArchived)}
-            value={activeFilter}
-            onChange={changeFilter}
-          />
+    <View className="flex-1">
+      {/* Takes the space left over, so the arc sits above the empty state. */}
+      <View className="flex-1 flex-row items-center">
+        <View className="flex-1 justify-center pr-2" style={{ height: ARC_HEIGHT }}>
+          {/* Lines up with the highest card on the arc. */}
+          <View style={{ position: "absolute", top: ARC_TOP_INSET, left: 0, right: 8 }}>
+            <WalletFilterBar
+              options={getWalletFilterOptions(hasArchived)}
+              value={activeFilter}
+              onChange={changeFilter}
+            />
+          </View>
+
+          {visible.length > 0 ? (
+            <WalletBalance wallet={visible[index]} />
+          ) : (
+            <Text className="text-sm text-text-secondary">
+              No wallets to show here yet.
+            </Text>
+          )}
         </View>
 
         {visible.length > 0 ? (
-          <WalletBalance wallet={visible[index]} />
-        ) : (
-          <Text className="text-sm text-text-secondary">
-            No wallets to show here yet.
-          </Text>
-        )}
+          <WalletCardArc
+            // A new filter is a new list, so the arc starts again from the top.
+            key={activeFilter}
+            wallets={visible}
+            selectedIndex={index}
+            onSelectedIndexChange={setSelectedIndex}
+            onOpenWallet={onOpenWallet}
+          />
+        ) : null}
+
+        {visible.length <= MAX_DOTS && visible.length > 1 ? (
+          <View className="ml-1 items-center gap-1.5">
+            {visible.map((wallet, dotIndex) => (
+              <View
+                key={wallet.id}
+                className={
+                  dotIndex === index
+                    ? "h-4 w-1 rounded-full bg-text-primary"
+                    : "h-1 w-1 rounded-full bg-text-primary opacity-25"
+                }
+              />
+            ))}
+          </View>
+        ) : null}
       </View>
 
-      {visible.length > 0 ? (
-        <WalletCardArc
-          // A new filter is a new list, so the arc starts again from the top.
-          key={activeFilter}
-          wallets={visible}
-          selectedIndex={index}
-          onSelectedIndexChange={setSelectedIndex}
-          onOpenWallet={onOpenWallet}
-        />
-      ) : null}
-
-      {visible.length <= MAX_DOTS && visible.length > 1 ? (
-        <View className="ml-1 items-center gap-1.5">
-          {visible.map((wallet, dotIndex) => (
-            <View
-              key={wallet.id}
-              className={
-                dotIndex === index
-                  ? "h-4 w-1 rounded-full bg-text-primary"
-                  : "h-1 w-1 rounded-full bg-text-primary opacity-25"
-              }
-            />
-          ))}
-        </View>
-      ) : null}
+      <View className="pb-2">
+        <TransactionsEmptyState />
+      </View>
     </View>
   );
 }
