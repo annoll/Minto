@@ -20,12 +20,10 @@ describe("getReadableTextColor", () => {
     }
   });
 
-  it("only switches to dark text for GoTyme among the brands", () => {
-    const dark = WALLET_BRANDS.filter(
-      (brand) => getReadableTextColor(brand.color) !== "#FFFFFF",
-    ).map((brand) => brand.value);
-
-    expect(dark).toEqual(["gotyme"]);
+  it("keeps white text on every brand color", () => {
+    for (const brand of WALLET_BRANDS) {
+      expect(getReadableTextColor(brand.color)).toBe("#FFFFFF");
+    }
   });
 
   it("falls back to white for anything that is not a #RRGGBB color", () => {

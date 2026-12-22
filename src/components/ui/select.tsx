@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { Text } from "./text";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,6 +8,8 @@ import { Divider } from "./divider";
 export type SelectOption<T extends string> = {
   value: T;
   label: string;
+  /** Optional icon shown before the label. */
+  icon?: ComponentProps<typeof Ionicons>["name"];
 };
 
 type SelectProps<T extends string> = {
@@ -66,6 +68,15 @@ export function Select<T extends string>({
           error ? "border-expense" : open ? "border-primary" : "border-border",
         ].join(" ")}
       >
+        {selected?.icon ? (
+          <Ionicons
+            name={selected.icon}
+            size={20}
+            color={colors.textSecondary}
+            style={{ marginRight: 10 }}
+          />
+        ) : null}
+
         <Text
           numberOfLines={1}
           className={[
@@ -162,15 +173,26 @@ export function Select<T extends string>({
                         : "transparent",
                     })}
                   >
-                    <Text
-                      style={{
-                        fontSize: 16,
-                        fontWeight: isSelected ? "600" : "400",
-                        color: colors.textPrimary,
-                      }}
-                    >
-                      {option.label}
-                    </Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+                      {option.icon ? (
+                        <Ionicons
+                          name={option.icon}
+                          size={22}
+                          color={isSelected ? colors.primary : colors.textSecondary}
+                          style={{ marginRight: 12 }}
+                        />
+                      ) : null}
+
+                      <Text
+                        style={{
+                          fontSize: 16,
+                          fontWeight: isSelected ? "600" : "400",
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {option.label}
+                      </Text>
+                    </View>
 
                     {isSelected ? (
                       <Ionicons name="checkmark" size={20} color={colors.primary} />
