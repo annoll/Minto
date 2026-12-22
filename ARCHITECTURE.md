@@ -79,13 +79,15 @@ Current ownership:
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (`use-wallets.ts`).
   Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors
   are in `wallets/data/wallet-brands.ts`, the images in `wallet-brand-images.ts`).
+  Tapping the selected card on the Wallets screen opens `WalletDetailsOverlay`, which morphs from the card on the same screen
+  (no navigation or shared element transition). Its edit, delete and archive buttons are shown but disabled until those flows exist.
   The form supports the Credit type (subtype, limit, billing/due day); an amount owed is stored as a negative balance.
   Edit and archive/restore screens are not built.
 
 ## Shared Components vs Feature Components
 
 - `src/components/` is for anything reusable across features and independent of any one feature's data.
-  UI primitives (including `Divider`, `Select` and `SegmentedControl`) are re-exported from `src/components/ui/index.ts`.
+  UI primitives (including `Divider`, `Select`, `SegmentedControl` and `IconButton`) are re-exported from `src/components/ui/index.ts`.
 - Motion: durations and easings are tokens in `src/theme/tokens/motion.ts`. For Reanimated, use `getTimingConfig()` from
   `src/theme/reanimated-motion.ts` (defaults to `normal` + `standard`). `ProgressBar` animates its fill with it, and
   `PressableScale` is a Pressable that shrinks slightly while pressed.

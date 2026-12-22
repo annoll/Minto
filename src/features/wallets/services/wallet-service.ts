@@ -1,6 +1,6 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../db/client";
-import { wallets } from "../../../db/schema";
+import { transactions, wallets } from "../../../db/schema";
 import {
   validateWalletInput,
   type WalletInput,
@@ -72,4 +72,29 @@ export async function archiveWallet(
 
     return { id: walletId, isArchived: true };
   });
+}
+
+/**
+ * Total income and expense recorded on one wallet, in centavos. Transfers are
+ * not counted, because they move money between wallets rather than earn or spend it.
+ */
+export async function getWalletFlow(walletId: string, database: WalletDatabase = db) {
+  const rows = await database
+    .select({
+      type: transactions.type,
+      total: sql<number>`coalesce(sum(${transactions.amount}), 0)`,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.walletId, walletId),
+        inArray(transactions.type, ["income", "expense"]),
+      ),
+    )
+    .groupBy(transactions.type);
+
+  const totalOf = (type: "income" | "expense") =>
+    Number(rows.find((row) => row.type === type)?.total ?? 0);
+
+  return { income: totalOf("income"), expense: totalOf("expense") };
 }

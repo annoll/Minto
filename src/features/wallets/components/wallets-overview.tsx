@@ -4,6 +4,7 @@ import { EmptyState } from "../../../components/ui";
 import type { Wallet } from "../types";
 import { WalletBalance } from "./wallet-balance";
 import { WalletCardArc } from "./wallet-card-arc";
+import type { Rect } from "./wallet-details-overlay";
 
 /** Above this many wallets the page dots would stop being useful. */
 const MAX_DOTS = 10;
@@ -11,9 +12,10 @@ const MAX_DOTS = 10;
 type WalletsOverviewProps = {
   wallets: Wallet[];
   onAddWallet?: () => void;
+  onOpenWallet?: (wallet: Wallet, rect: Rect) => void;
 };
 
-export function WalletsOverview({ wallets, onAddWallet }: WalletsOverviewProps) {
+export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsOverviewProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   if (wallets.length === 0) {
@@ -40,6 +42,7 @@ export function WalletsOverview({ wallets, onAddWallet }: WalletsOverviewProps) 
         wallets={wallets}
         selectedIndex={index}
         onSelectedIndexChange={setSelectedIndex}
+        onOpenWallet={onOpenWallet}
       />
 
       {wallets.length <= MAX_DOTS && wallets.length > 1 ? (

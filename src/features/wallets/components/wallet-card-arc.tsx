@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, type ComponentRef } from "react";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, {
@@ -19,6 +19,7 @@ import { isWalletBrandKey } from "../data/wallet-brands";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import { getReadableTextColor } from "../utils/readable-text-color";
 import { WalletBrandLogo } from "./wallet-brand-logo";
+import type { Rect } from "./wallet-details-overlay";
 import type { Wallet } from "../types";
 import {
   ARC_HEIGHT,
@@ -48,11 +49,13 @@ type ArcCardProps = {
   index: number;
   selected: boolean;
   position: SharedValue<number>;
-  onPress: () => void;
+  onSelect: () => void;
+  onOpen?: (wallet: Wallet, rect: Rect) => void;
 };
 
-function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
+function ArcCard({ wallet, index, selected, position, onSelect, onOpen }: ArcCardProps) {
   const { colors } = useTheme();
+  const pressableRef = useRef<ComponentRef<typeof View>>(null);
   const activeColor = wallet.styleColor ?? colors.primary;
   const idleColor = colors.borderStrong;
   const onActiveColor = getReadableTextColor(activeColor);
@@ -114,7 +117,19 @@ function ArcCard({ wallet, index, selected, position, onPress }: ArcCardProps) {
       ]}
     >
       <Pressable
-        onPress={onPress}
+        ref={pressableRef}
+        onPress={() => {
+          // A tap on the selected card opens its details; any other card
+          // is brought to the center first.
+          if (!selected || !onOpen) {
+            onSelect();
+            return;
+          }
+
+          pressableRef.current?.measureInWindow((x, y, width, height) =>
+            onOpen(wallet, { x, y, width, height }),
+          );
+        }}
         accessibilityRole="button"
         accessibilityLabel={`${wallet.name} wallet`}
         accessibilityState={{ selected }}
@@ -175,12 +190,15 @@ type WalletCardArcProps = {
   wallets: Wallet[];
   selectedIndex: number;
   onSelectedIndexChange: (index: number) => void;
+  /** Called with the card's position in the window when the selected card is tapped. */
+  onOpenWallet?: (wallet: Wallet, rect: Rect) => void;
 };
 
 export function WalletCardArc({
   wallets,
   selectedIndex,
   onSelectedIndexChange,
+  onOpenWallet,
 }: WalletCardArcProps) {
   const position = useSharedValue(selectedIndex);
   const startPosition = useSharedValue(0);
@@ -231,7 +249,8 @@ export function WalletCardArc({
               index={index}
               selected={index === selectedIndex}
               position={position}
-              onPress={() => settleTo(position, index)}
+              onSelect={() => settleTo(position, index)}
+              onOpen={onOpenWallet}
             />
           ) : null,
         )}

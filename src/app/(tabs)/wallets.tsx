@@ -1,3 +1,4 @@
+import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
@@ -5,7 +6,12 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, LoadingState } from "../../components/ui";
 import { ScreenHeader } from "../../components/layout/screen-header";
+import {
+  WalletDetailsOverlay,
+  type Rect,
+} from "../../features/wallets/components/wallet-details-overlay";
 import { WalletsOverview } from "../../features/wallets/components/wallets-overview";
+import type { Wallet } from "../../features/wallets/types";
 import { useWallets } from "../../features/wallets/hooks/use-wallets";
 import { useTheme } from "../../theme/theme-provider";
 
@@ -14,13 +20,28 @@ export default function WalletsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { wallets, isLoading, error } = useWallets();
+  const hostRef = useRef<ComponentRef<typeof View>>(null);
+  const [details, setDetails] = useState<{ wallet: Wallet; origin: Rect } | null>(null);
 
   function openWalletForm() {
     router.push("/wallet-form");
   }
 
+  // The card's position is measured in the window, so shift it to be
+  // relative to this screen before the overlay grows from it.
+  function openWalletDetails(wallet: Wallet, rect: Rect) {
+    hostRef.current?.measureInWindow((hostX, hostY) => {
+      setDetails({
+        wallet,
+        origin: { ...rect, x: rect.x - hostX, y: rect.y - hostY },
+      });
+    });
+  }
+
   return (
     <View
+      ref={hostRef}
+      collapsable={false}
       className="flex-1 bg-background px-5"
       style={{ paddingTop: insets.top + 12 }}
     >
@@ -53,9 +74,21 @@ export default function WalletsScreen() {
         ) : error ? (
           <EmptyState title="Couldn't load wallets" description={error} />
         ) : (
-          <WalletsOverview wallets={wallets} onAddWallet={openWalletForm} />
+          <WalletsOverview
+            wallets={wallets}
+            onAddWallet={openWalletForm}
+            onOpenWallet={openWalletDetails}
+          />
         )}
       </View>
+
+      {details ? (
+        <WalletDetailsOverlay
+          wallet={details.wallet}
+          origin={details.origin}
+          onClosed={() => setDetails(null)}
+        />
+      ) : null}
     </View>
   );
 }
