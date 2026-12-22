@@ -1,5 +1,10 @@
-import { useCallback, useEffect } from "react";
-import { BackHandler, View, useWindowDimensions } from "react-native";
+import { useCallback, useEffect, useRef } from "react";
+import {
+  BackHandler,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -8,7 +13,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { IconButton } from "@/components/ui";
 import { useTabBarStore } from "@/components/navigation/tab-bar-store";
@@ -33,11 +37,6 @@ const SIDE_PADDING = 20;
 /** Matches the corner radius of the cards on the arc. */
 const ORIGIN_RADIUS = 16;
 const TARGET_RADIUS = 24;
-/** How far down a swipe must go (or how fast it must be) to close the details. */
-const CLOSE_DISTANCE = 120;
-const CLOSE_VELOCITY = 900;
-/** A drag of this many pixels takes the overlay from fully open to closed. */
-const DRAG_RANGE = 320;
 
 type WalletDetailsOverlayProps = {
   wallet: Wallet;
@@ -107,8 +106,7 @@ export function WalletDetailsOverlay({
   const { width: windowWidth } = useWindowDimensions();
 
   const progress = useSharedValue(0);
-  // A shared value (not a ref) because the swipe gesture reads it on the UI thread.
-  const isClosing = useSharedValue(false);
+  const isClosing = useRef(false);
 
   const color = wallet.styleColor ?? colors.primary;
   const targetWidth = windowWidth - SIDE_PADDING * 2;
@@ -129,15 +127,10 @@ export function WalletDetailsOverlay({
     return () => setTabBarHidden(false);
   }, [setTabBarHidden]);
 
-  // Called once when closing starts, whether from the back button or a swipe.
-  const beginClose = useCallback(() => {
-    isClosing.value = true;
-    setTabBarHidden(false);
-  }, [isClosing, setTabBarHidden]);
-
   const close = useCallback(() => {
-    if (isClosing.value) return;
-    beginClose();
+    if (isClosing.current) return;
+    isClosing.current = true;
+    setTabBarHidden(false);
 
     progress.value = withTiming(
       0,
@@ -146,40 +139,7 @@ export function WalletDetailsOverlay({
         if (finished) scheduleOnRN(onClosed);
       },
     );
-  }, [progress, onClosed, beginClose]);
-
-  // Swiping down pulls the card back toward where it came from, and lets go
-  // in whichever direction the swipe was heading.
-  const swipeDown = usePanGesture({
-    activeOffsetY: [-9999, 12],
-    failOffsetX: [-24, 24],
-    onUpdate: (event) => {
-      if (isClosing.value) return;
-      progress.value = Math.min(
-        Math.max(1 - event.translationY / DRAG_RANGE, 0),
-        1,
-      );
-    },
-    onDeactivate: (event) => {
-      if (isClosing.value) return;
-
-      if (
-        event.translationY > CLOSE_DISTANCE ||
-        event.velocityY > CLOSE_VELOCITY
-      ) {
-        scheduleOnRN(beginClose);
-        progress.value = withTiming(
-          0,
-          getTimingConfig("moderate", "standard"),
-          (finished) => {
-            if (finished) scheduleOnRN(onClosed);
-          },
-        );
-      } else {
-        progress.value = withTiming(1, getTimingConfig("moderate", "standard"));
-      }
-    },
-  });
+  }, [progress, onClosed, setTabBarHidden]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
@@ -246,116 +206,113 @@ export function WalletDetailsOverlay({
   }));
 
   return (
-    <GestureDetector gesture={swipeDown}>
-      <View
-        collapsable={false}
-        accessibilityViewIsModal
-        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+    <View
+      collapsable={false}
+      accessibilityViewIsModal
+      style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+    >
+      <Animated.View
+        style={[
+          { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+          { backgroundColor: colors.background },
+          backdropStyle,
+        ]}
+      />
+
+      <Animated.View
+        style={[
+          {
+            position: "absolute",
+            top: headerTop,
+            left: SIDE_PADDING,
+            right: SIDE_PADDING,
+            height: HEADER_HEIGHT,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          },
+          headerStyle,
+        ]}
+      >
+        <IconButton icon="arrow-back" label="Back" onPress={close} />
+
+        {/* Not available yet: edit, delete and archive come with the next step. */}
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <IconButton icon="create" label="Edit wallet" />
+          <IconButton icon="trash" label="Delete wallet" tone="danger" />
+          <IconButton icon="archive" label="Archive wallet" />
+        </View>
+      </Animated.View>
+
+      <Animated.View
+        accessible
+        accessibilityLabel={`${wallet.name}, ${WALLET_TYPE_LABELS[wallet.type]}`}
+        style={[
+          {
+            position: "absolute",
+            overflow: "hidden",
+            backgroundColor: color,
+          },
+          cardStyle,
+        ]}
       >
         <Animated.View
           style={[
-            { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
-            { backgroundColor: colors.background },
-            backdropStyle,
-          ]}
-        />
-
-        <Animated.View
-          style={[
             {
               position: "absolute",
-              top: headerTop,
-              left: SIDE_PADDING,
-              right: SIDE_PADDING,
-              height: HEADER_HEIGHT,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            },
-            headerStyle,
-          ]}
-        >
-          <IconButton icon="arrow-back" label="Back" onPress={close} />
-
-          {/* Not available yet: edit, delete and archive come with the next step. */}
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <IconButton icon="create" label="Edit wallet" />
-            <IconButton icon="trash" label="Delete wallet" tone="danger" />
-            <IconButton icon="archive" label="Archive wallet" />
-          </View>
-        </Animated.View>
-
-        <Animated.View
-          accessible
-          accessibilityLabel={`${wallet.name}, ${WALLET_TYPE_LABELS[wallet.type]}`}
-          style={[
-            {
-              position: "absolute",
-              overflow: "hidden",
-              backgroundColor: color,
-            },
-            cardStyle,
-          ]}
-        >
-          <Animated.View
-            style={[
-              {
-                position: "absolute",
-                left: 0,
-                top: 0,
-                width: targetWidth,
-                height: CARD_HEIGHT,
-                transformOrigin: "left top",
-              },
-              bigFaceStyle,
-            ]}
-          >
-            <WalletCardFace
-              name={wallet.name}
-              typeLabel={WALLET_TYPE_LABELS[wallet.type]}
-              color={color}
-              icon={wallet.styleIcon}
-              brand={
-                isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null
-              }
-            />
-          </Animated.View>
-
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
-              miniFaceStyle,
-            ]}
-          >
-            <MiniFace wallet={wallet} color={color} />
-          </Animated.View>
-        </Animated.View>
-
-        <Animated.View
-          style={[
-            {
-              position: "absolute",
-              top: cardTop + CARD_HEIGHT + 20,
-              right: 0,
-              bottom: 0,
               left: 0,
+              top: 0,
+              width: targetWidth,
+              height: CARD_HEIGHT,
+              transformOrigin: "left top",
             },
-            contentStyle,
+            bigFaceStyle,
           ]}
         >
-          {/* A plain View, not a ScrollView, so the swipe-down gesture doesn't
-            compete with scrolling. Switch when the transaction list is added. */}
-          <View
-            style={{
-              paddingHorizontal: SIDE_PADDING,
-              paddingBottom: insets.bottom + 24,
-            }}
-          >
-            <WalletDetailsCards wallet={wallet} />
-          </View>
+          <WalletCardFace
+            name={wallet.name}
+            typeLabel={WALLET_TYPE_LABELS[wallet.type]}
+            color={color}
+            icon={wallet.styleIcon}
+            brand={
+              isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null
+            }
+          />
         </Animated.View>
-      </View>
-    </GestureDetector>
+
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+            miniFaceStyle,
+          ]}
+        >
+          <MiniFace wallet={wallet} color={color} />
+        </Animated.View>
+      </Animated.View>
+
+      <Animated.View
+        style={[
+          {
+            position: "absolute",
+            top: cardTop + CARD_HEIGHT + 20,
+            right: 0,
+            bottom: 0,
+            left: 0,
+          },
+          contentStyle,
+        ]}
+      >
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: SIDE_PADDING,
+            paddingBottom: insets.bottom + 24,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <WalletDetailsCards wallet={wallet} />
+        </ScrollView>
+      </Animated.View>
+    </View>
   );
 }

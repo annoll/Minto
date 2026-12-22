@@ -1,6 +1,7 @@
 export * from "./button";
 export * from "./card";
 export * from "./divider";
+export * from "./filter-chip";
 export * from "./icon-button";
 export * from "./input";
 export * from "./money-input";

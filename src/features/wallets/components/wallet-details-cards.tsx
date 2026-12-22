@@ -9,17 +9,31 @@ import {
   type CreditUsageLevel,
 } from "@/features/wallets/utils/credit-usage";
 import { formatCentavos } from "@/features/wallets/utils/format-centavos";
-import { formatShortDate, getStatementDates } from "@/features/wallets/utils/statement-dates";
+import {
+  daysBetween,
+  formatShortDate,
+  getStatementDates,
+} from "@/features/wallets/utils/statement-dates";
 
-const LABEL_CLASS = "text-xs font-semibold uppercase tracking-wider text-text-secondary";
+const LABEL_CLASS =
+  "text-xs font-semibold uppercase tracking-wider text-text-secondary";
 
-function Amount({ value, className }: { value: string; className: string }) {
+function Amount({
+  value,
+  className,
+  color,
+}: {
+  value: string;
+  className: string;
+  color?: string;
+}) {
   return (
     <Text
       numberOfLines={1}
       adjustsFontSizeToFit
       minimumFontScale={0.6}
       className={className}
+      style={color ? { color } : undefined}
     >
       {value}
     </Text>
@@ -95,7 +109,8 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
           {usage.limit !== null ? (
             <Amount
               value={formatCentavos(usage.limit)}
-              className="text-2xl font-bold text-text-primary"
+              className="text-2xl font-bold"
+              color={colors.primary}
             />
           ) : (
             <Text className="text-lg text-text-tertiary">Not set</Text>
@@ -125,51 +140,64 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
 }
 
 type StatementItemProps = {
-  icon: "receipt-outline" | "calendar-outline";
   label: string;
   value: string;
   subtext?: string;
 };
 
-/** An icon beside a small label, a bold value and a muted note. */
-function StatementItem({ icon, label, value, subtext }: StatementItemProps) {
+/** A calendar icon and label on top, a large value, and a muted note below. */
+function StatementItem({ label, value, subtext }: StatementItemProps) {
   const { colors } = useTheme();
 
   return (
-    <View className="flex-1 flex-row items-center gap-3">
-      <Ionicons name={icon} size={24} color={colors.primary} />
-
-      <View className="flex-1">
-        <Text className="text-xs text-text-secondary">{label}</Text>
-        <Text numberOfLines={1} className="text-base font-bold text-text-primary">
-          {value}
+    <View className="flex-1 gap-1">
+      <View className="flex-row items-center gap-2">
+        <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          className={`flex-1 ${LABEL_CLASS}`}
+        >
+          {label}
         </Text>
-        {subtext ? (
-          <Text numberOfLines={1} className="text-xs text-text-tertiary">
-            {subtext}
-          </Text>
-        ) : null}
       </View>
+
+      <Text numberOfLines={1} className="text-2xl font-bold text-text-primary">
+        {value}
+      </Text>
+
+      {subtext ? (
+        <Text numberOfLines={1} className="text-sm text-text-tertiary">
+          {subtext}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 /** Statement day on the left, due day on the right, with the next dates. */
 function StatementCard({ wallet }: { wallet: Wallet }) {
-  const { closes, due } = getStatementDates(wallet.billingDay, wallet.dueDay, new Date());
+  const { closes, due } = getStatementDates(
+    wallet.billingDay,
+    wallet.dueDay,
+    new Date(),
+  );
+  const daysAfter = closes && due ? daysBetween(closes, due) : null;
 
   return (
     <Card style={{ padding: 20 }}>
-      <View className="flex-row gap-4">
+      <View className="flex-row">
         <StatementItem
-          icon="receipt-outline"
           label="Statement"
           value={wallet.billingDay ? `Day ${wallet.billingDay}` : "Not set"}
           subtext={closes ? `Closes ${formatShortDate(closes)}` : undefined}
         />
+
+        <View className="mx-4 w-px self-stretch bg-border" />
+
         <StatementItem
-          icon="calendar-outline"
-          label="Due"
+          label={daysAfter !== null ? `Due · ${daysAfter}d after` : "Due"}
           value={wallet.dueDay ? `Day ${wallet.dueDay}` : "Not set"}
           subtext={due ? `Pay by ${formatShortDate(due)}` : undefined}
         />
