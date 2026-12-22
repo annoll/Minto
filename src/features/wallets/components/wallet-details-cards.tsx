@@ -9,7 +9,7 @@ import {
   type CreditUsageLevel,
 } from "@/features/wallets/utils/credit-usage";
 import { formatCentavos } from "@/features/wallets/utils/format-centavos";
-import { formatDayOfMonth } from "@/features/wallets/utils/format-day-of-month";
+import { formatShortDate, getStatementDates } from "@/features/wallets/utils/statement-dates";
 
 const LABEL_CLASS = "text-xs font-semibold uppercase tracking-wider text-text-secondary";
 
@@ -112,52 +112,67 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
           accessibilityLabel={`Credit used, ${formatCentavos(usage.used)} of ${formatCentavos(usage.limit)}`}
         />
       ) : null}
+
+      {usage.available !== null ? (
+        <Text className="-mt-1 text-sm text-text-secondary">
+          {usage.available >= 0
+            ? `${formatCentavos(usage.available)} left`
+            : `${formatCentavos(-usage.available)} over limit`}
+        </Text>
+      ) : null}
     </Card>
   );
 }
 
 type StatementItemProps = {
-  icon: "receipt-outline" | "calendar-outline" | "repeat-outline";
+  icon: "receipt-outline" | "calendar-outline";
   label: string;
   value: string;
+  subtext?: string;
 };
 
-function StatementItem({ icon, label, value }: StatementItemProps) {
+/** An icon beside a small label, a bold value and a muted note. */
+function StatementItem({ icon, label, value, subtext }: StatementItemProps) {
   const { colors } = useTheme();
 
   return (
-    <View className="flex-1 items-center gap-2">
-      <View
-        className="h-10 w-10 items-center justify-center rounded-full"
-        style={{ backgroundColor: colors.primarySubtle }}
-      >
-        <Ionicons name={icon} size={20} color={colors.primary} />
-      </View>
+    <View className="flex-1 flex-row items-center gap-3">
+      <Ionicons name={icon} size={24} color={colors.primary} />
 
-      <View className="items-center">
+      <View className="flex-1">
         <Text className="text-xs text-text-secondary">{label}</Text>
-        <Text className="text-base font-semibold text-text-primary">{value}</Text>
+        <Text numberOfLines={1} className="text-base font-bold text-text-primary">
+          {value}
+        </Text>
+        {subtext ? (
+          <Text numberOfLines={1} className="text-xs text-text-tertiary">
+            {subtext}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
 }
 
-/** Statement day, due day and billing cycle, from left to right. */
+/** Statement day on the left, due day on the right, with the next dates. */
 function StatementCard({ wallet }: { wallet: Wallet }) {
+  const { closes, due } = getStatementDates(wallet.billingDay, wallet.dueDay, new Date());
+
   return (
     <Card style={{ padding: 20 }}>
-      <View className="flex-row">
+      <View className="flex-row gap-4">
         <StatementItem
           icon="receipt-outline"
           label="Statement"
-          value={wallet.billingDay ? formatDayOfMonth(wallet.billingDay) : "Not set"}
+          value={wallet.billingDay ? `Day ${wallet.billingDay}` : "Not set"}
+          subtext={closes ? `Closes ${formatShortDate(closes)}` : undefined}
         />
         <StatementItem
           icon="calendar-outline"
           label="Due"
-          value={wallet.dueDay ? formatDayOfMonth(wallet.dueDay) : "Not set"}
+          value={wallet.dueDay ? `Day ${wallet.dueDay}` : "Not set"}
+          subtext={due ? `Pay by ${formatShortDate(due)}` : undefined}
         />
-        <StatementItem icon="repeat-outline" label="Cycle" value="Monthly" />
       </View>
     </Card>
   );

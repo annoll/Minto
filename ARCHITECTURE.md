@@ -7,7 +7,8 @@ This document describes the architecture **as it exists today**. Items marked **
 
 Expo SDK 58 · React Native 0.88 · Expo Router · NativeWind v5 (Tailwind 4) · expo-sqlite + Drizzle ORM ·
 Reanimated · AsyncStorage (theme preference) · Jest (`jest-expo`).
-`zustand`, `react-hook-form`, and `zod` are installed but not used in `src/` yet.
+`react-hook-form` is installed but not used in `src/` yet. `zod` is used for the wallet form, and `zustand` only for
+`components/navigation/tab-bar-store.ts`, which lets a screen hide the tab bar.
 
 ## Project Structure
 
@@ -80,7 +81,7 @@ Current ownership:
   Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors
   are in `wallets/data/wallet-brands.ts`, the images in `wallet-brand-images.ts`).
   Tapping the selected card on the Wallets screen opens `WalletDetailsOverlay`, which morphs from the card on the same screen
-  (no navigation or shared element transition). Its edit, delete and archive buttons are shown but disabled until those flows exist.
+  (no navigation or shared element transition); it hides the tab bar and can be closed with the back button or by swiping down. Its edit, delete and archive buttons are shown but disabled until those flows exist.
   The form supports the Credit type (subtype, limit, billing/due day); an amount owed is stored as a negative balance.
   Edit and archive/restore screens are not built.
 

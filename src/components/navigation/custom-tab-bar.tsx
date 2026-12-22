@@ -11,8 +11,10 @@ import Animated, {
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fontFamily, palette } from "../../theme";
+import { getTimingConfig } from "../../theme/reanimated-motion";
 import { useTheme } from "../../theme/theme-provider";
 import { FloatingActionButton } from "./floating-action-button";
+import { useTabBarStore } from "./tab-bar-store";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -165,23 +167,39 @@ export function CustomTabBar({
     transform: [{ translateX: pillX.value }],
   }));
 
+  // Slides down and fades out while a full-screen overlay is open.
+  const hidden = useTabBarStore((store) => store.hidden);
+  const hiddenProgress = useSharedValue(0);
+
+  useEffect(() => {
+    hiddenProgress.value = withTiming(hidden ? 1 : 0, getTimingConfig("normal", "standard"));
+  }, [hidden, hiddenProgress]);
+
+  const visibilityStyle = useAnimatedStyle(() => ({
+    opacity: 1 - hiddenProgress.value,
+    transform: [{ translateY: hiddenProgress.value * 96 }],
+  }));
+
   // Light mode uses green 700 so the small label passes AA contrast on the
   // pale pill; dark mode already passes with the theme's primary.
   const activeColor = mode === "dark" ? colors.primary : palette.green[700];
   const inactiveColor = colors.textSecondary;
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: "absolute",
-        left: 20,
-        right: 20,
-        bottom: Math.max(insets.bottom + 16, 28),
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-      }}
+    <Animated.View
+      pointerEvents={hidden ? "none" : "box-none"}
+      style={[
+        {
+          position: "absolute",
+          left: 20,
+          right: 20,
+          bottom: Math.max(insets.bottom + 16, 28),
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        },
+        visibilityStyle,
+      ]}
     >
       <View
         className="h-[62px] flex-1 rounded-full bg-surface"
@@ -244,6 +262,6 @@ export function CustomTabBar({
       <View className="ml-3 h-[62px] w-[62px] items-center justify-center">
         <FloatingActionButton />
       </View>
-    </View>
+    </Animated.View>
   );
 }
