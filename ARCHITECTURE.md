@@ -79,7 +79,8 @@ Current ownership:
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (`use-wallets.ts`).
   Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors
   are in `wallets/data/wallet-brands.ts`, the images in `wallet-brand-images.ts`).
-  The form does not offer the Credit type yet; credit fields, edit, and archive/restore screens are not built.
+  The form supports the Credit type (subtype, limit, billing/due day); an amount owed is stored as a negative balance.
+  Edit and archive/restore screens are not built.
 
 ## Shared Components vs Feature Components
 

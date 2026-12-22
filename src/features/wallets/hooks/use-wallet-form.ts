@@ -14,6 +14,7 @@ import { createWalletId } from "@/features/wallets/utils/create-wallet-id";
 import {
   validateWalletForm,
   type FormAppearance,
+  type FormCreditSubtype,
   type FormWalletType,
   type WalletFormErrors,
 } from "@/features/wallets/utils/wallet-form-schema";
@@ -34,6 +35,12 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
   const [color, setColor] = useState(DEFAULT_WALLET_COLOR);
   const [icon, setIcon] = useState<string>(DEFAULT_WALLET_ICON);
   const [brand, setBrandState] = useState<string | null>(null);
+  const [creditSubtype, setCreditSubtypeState] = useState<FormCreditSubtype | null>(
+    "credit_card",
+  );
+  const [creditLimit, setCreditLimitState] = useState("");
+  const [billingDay, setBillingDayState] = useState("");
+  const [dueDay, setDueDayState] = useState("");
 
   const [errors, setErrors] = useState<WalletFormErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -64,6 +71,27 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
   function setStartingBalance(value: string) {
     setStartingBalanceState(value);
     clearError("startingBalance");
+  }
+
+  function setCreditSubtype(next: FormCreditSubtype) {
+    setCreditSubtypeState(next);
+    clearError("creditSubtype");
+  }
+
+  function setCreditLimit(value: string) {
+    setCreditLimitState(value);
+    clearError("creditLimit");
+  }
+
+  // Days are at most two digits, so anything else is dropped as it's typed.
+  function setBillingDay(value: string) {
+    setBillingDayState(value.replace(/\D/g, "").slice(0, 2));
+    clearError("billingDay");
+  }
+
+  function setDueDay(value: string) {
+    setDueDayState(value.replace(/\D/g, "").slice(0, 2));
+    clearError("dueDay");
   }
 
   function setAppearance(next: FormAppearance) {
@@ -98,6 +126,10 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
       color,
       icon,
       brand,
+      creditSubtype,
+      creditLimit,
+      billingDay,
+      dueDay,
     });
 
     if (!result.ok) {
@@ -117,6 +149,10 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
         styleColor: result.data.color,
         styleIcon: result.data.icon,
         styleBrand: result.data.brand,
+        creditSubtype: result.data.creditSubtype,
+        creditLimit: result.data.creditLimit,
+        billingDay: result.data.billingDay,
+        dueDay: result.data.dueDay,
       });
 
       onSaved();
@@ -127,7 +163,19 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
   }
 
   return {
-    values: { type, name, startingBalance, appearance, color, icon, brand },
+    values: {
+      type,
+      name,
+      startingBalance,
+      appearance,
+      color,
+      icon,
+      brand,
+      creditSubtype,
+      creditLimit,
+      billingDay,
+      dueDay,
+    },
     preview: { color: previewColor, brand: previewBrandKey },
     brandSuggestions,
     errors,
@@ -140,6 +188,10 @@ export function useWalletForm({ onSaved }: UseWalletFormOptions) {
     setColor,
     setIcon,
     setBrand,
+    setCreditSubtype,
+    setCreditLimit,
+    setBillingDay,
+    setDueDay,
     applyBrandSuggestion,
     submit,
   };

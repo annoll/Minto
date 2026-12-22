@@ -14,7 +14,7 @@ type IconName = ComponentProps<typeof Ionicons>["name"];
 
 export const WALLET_TYPE_ICONS: Record<WalletType, IconName> = {
   cash: "cash-outline",
-  debit: "card-outline",
+  debit: "business-outline",
   credit: "card-outline",
   ewallet: "phone-portrait-outline",
   savings: "shield-checkmark-outline",

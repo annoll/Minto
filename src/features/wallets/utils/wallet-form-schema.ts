@@ -1,12 +1,16 @@
 import { z } from "zod";
 import { WALLET_COLORS, WALLET_ICONS } from "../data/wallet-appearance";
 import { getWalletBrand, isWalletBrandKey } from "../data/wallet-brands";
+import { parseDayOfMonth } from "./parse-day-of-month";
 import { parseMoneyToCentavos } from "./parse-money";
 
-/** Credit is left out until the credit fields have their own UI. */
-export const FORM_WALLET_TYPES = ["cash", "debit", "ewallet", "savings"] as const;
+export const FORM_WALLET_TYPES = ["cash", "debit", "credit", "ewallet", "savings"] as const;
 
 export type FormWalletType = (typeof FORM_WALLET_TYPES)[number];
+
+export const FORM_CREDIT_SUBTYPES = ["credit_card", "bnpl"] as const;
+
+export type FormCreditSubtype = (typeof FORM_CREDIT_SUBTYPES)[number];
 
 export const FORM_APPEARANCES = ["icon", "logo"] as const;
 
@@ -37,8 +41,42 @@ export const walletFormSchema = z
     color: z.string(),
     icon: z.string(),
     brand: z.string().nullable(),
+    // Only used when the type is credit; ignored for every other type.
+    creditSubtype: z.enum(FORM_CREDIT_SUBTYPES).nullable(),
+    creditLimit: z.string(),
+    billingDay: z.string(),
+    dueDay: z.string(),
   })
   .superRefine((values, ctx) => {
+    if (values.type === "credit") {
+      if (values.creditSubtype === null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["creditSubtype"],
+          message: "Choose a credit type.",
+        });
+      }
+
+      const limit = parseMoneyToCentavos(values.creditLimit);
+      if (limit === null || (values.creditLimit.trim() !== "" && limit <= 0)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["creditLimit"],
+          message: "Enter a limit above zero.",
+        });
+      }
+
+      for (const field of ["billingDay", "dueDay"] as const) {
+        if (parseDayOfMonth(values[field]) === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: "Enter a day from 1 to 31.",
+          });
+        }
+      }
+    }
+
     if (values.appearance === "logo") {
       if (!isWalletBrandKey(values.brand)) {
         ctx.addIssue({ code: "custom", path: ["brand"], message: "Choose a logo." });
@@ -60,10 +98,21 @@ export const walletFormSchema = z
     const brand =
       values.appearance === "logo" ? getWalletBrand(values.brand) : undefined;
 
+    const isCredit = values.type === "credit";
+    const limit = parseMoneyToCentavos(values.creditLimit);
+
     return {
       type: values.type,
       name: values.name,
-      startingBalance: values.startingBalance,
+      // A credit wallet stores what is owed as a negative balance.
+      startingBalance:
+        isCredit && values.startingBalance !== 0
+          ? -values.startingBalance
+          : values.startingBalance,
+      creditSubtype: isCredit ? values.creditSubtype : null,
+      creditLimit: isCredit && limit ? limit : null,
+      billingDay: isCredit ? (parseDayOfMonth(values.billingDay) ?? null) : null,
+      dueDay: isCredit ? (parseDayOfMonth(values.dueDay) ?? null) : null,
       color: brand ? brand.color : values.color,
       icon: brand ? null : values.icon,
       brand: brand ? brand.value : null,

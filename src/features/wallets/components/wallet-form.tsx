@@ -21,6 +21,7 @@ import {
 import { WalletAppearancePicker } from "./wallet-appearance-picker";
 import { WalletBrandSuggestions } from "./wallet-brand-suggestions";
 import { WalletCardPreview } from "./wallet-card-preview";
+import { WalletCreditFields } from "./wallet-credit-fields";
 
 const TYPE_OPTIONS: SelectOption<FormWalletType>[] = FORM_WALLET_TYPES.map((type) => ({
   value: type,
@@ -38,6 +39,7 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
   const { colors } = useTheme();
   const form = useWalletForm({ onSaved });
   const { values, errors } = form;
+  const isCredit = values.type === "credit";
 
   return (
     <KeyboardAvoidingView
@@ -107,13 +109,31 @@ export function WalletForm({ onClose, onSaved }: WalletFormProps) {
             />
           </View>
 
+          {isCredit ? (
+            <WalletCreditFields
+              subtype={values.creditSubtype}
+              limit={values.creditLimit}
+              billingDay={values.billingDay}
+              dueDay={values.dueDay}
+              errors={errors}
+              onSubtypeChange={form.setCreditSubtype}
+              onLimitChange={form.setCreditLimit}
+              onBillingDayChange={form.setBillingDay}
+              onDueDayChange={form.setDueDay}
+            />
+          ) : null}
+
           <MoneyInput
             tone="background"
-            label="Starting balance"
+            label={isCredit ? "Amount owed" : "Starting balance"}
             value={values.startingBalance}
             onChangeText={form.setStartingBalance}
             placeholder="0.00"
-            helperText="You can't change this after the wallet is created."
+            helperText={
+              isCredit
+                ? "What you owe right now. You can't change this after the wallet is created."
+                : "You can't change this after the wallet is created."
+            }
             error={errors.startingBalance}
           />
 
