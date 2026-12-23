@@ -13,14 +13,13 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import type { Wallet } from "@/features/wallets/types";
 import { getTransferDestinations } from "@/features/wallets/utils/transfer-destinations";
-import { useFadeStyle, useSlideStyle } from "@/theme/reanimated-animations";
 import { getTimingConfig } from "@/theme/reanimated-motion";
 import { useTheme } from "@/theme/theme-provider";
 import { MINI_CARD_HEIGHT, MINI_CARD_WIDTH, MiniWalletCard } from "./mini-wallet-card";
+import { TransferConfirm } from "./transfer-confirm";
 import { TransferWheel, WHEEL_HEIGHT } from "./transfer-wheel";
 
 /** How far across the card must be dragged before letting go picks the wallet. */
@@ -40,52 +39,18 @@ function Chevron({ index, phase }: { index: number; phase: SharedValue<number> }
   );
 }
 
-/** The two chosen wallets side by side, once the card has been dropped. */
-function DockedWallets({
-  source,
-  destination,
-  onChange,
-}: {
-  source: Wallet;
-  destination: Wallet;
-  onChange: () => void;
-}) {
-  const { colors } = useTheme();
-  const progress = useSharedValue(0);
-  const fade = useFadeStyle(progress);
-  const slide = useSlideStyle(progress, 24);
-
-  useEffect(() => {
-    progress.value = withTiming(1, getTimingConfig("moderate", "enter"));
-  }, [progress]);
-
-  return (
-    <Animated.View style={[{ gap: 16 }, fade, slide]}>
-      <View className="flex-row items-center justify-center gap-3">
-        <MiniWalletCard wallet={source} />
-        <Ionicons name="arrow-forward" size={20} color={colors.textSecondary} />
-        <MiniWalletCard wallet={destination} />
-      </View>
-
-      <Text className="text-center text-sm text-text-secondary">
-        Entering the amount and confirming come next.
-      </Text>
-
-      <Button title="Change wallet" variant="secondary" pill onPress={onChange} />
-    </Animated.View>
-  );
-}
-
 type TransferFormProps = {
   source: Wallet;
   wallets: Wallet[];
+  /** Runs after a transfer is saved. */
+  onDone: () => void;
 };
 
 /**
  * Content of the transfer sheet: swipe the right side to pick a wallet, then
  * drag the source card onto it. Tapping the picked card does the same.
  */
-export function TransferForm({ source, wallets }: TransferFormProps) {
+export function TransferForm({ source, wallets, onDone }: TransferFormProps) {
   const destinations = getTransferDestinations(wallets, source.id);
   const canTransfer = destinations.length > 0 && source.balance > 0;
 
@@ -170,17 +135,24 @@ export function TransferForm({ source, wallets }: TransferFormProps) {
     <View className="gap-4">
       <View className="gap-1">
         <Text className="text-xl font-bold text-text-primary">Transfer</Text>
-        <Text className="text-sm text-text-secondary">
-          {destinations.length === 0
-            ? "Add another wallet to transfer to."
-            : source.balance <= 0
-              ? `${source.name} has no balance to transfer.`
-              : "Swipe to pick a wallet, then drag the card to it."}
-        </Text>
+        {destination ? null : (
+          <Text className="text-sm text-text-secondary">
+            {destinations.length === 0
+              ? "Add another wallet to transfer to."
+              : source.balance <= 0
+                ? `${source.name} has no balance to transfer.`
+                : "Swipe to pick a wallet, then drag the card to it."}
+          </Text>
+        )}
       </View>
 
       {destination ? (
-        <DockedWallets source={source} destination={destination} onChange={reset} />
+        <TransferConfirm
+          source={source}
+          destination={destination}
+          onChange={reset}
+          onDone={onDone}
+        />
       ) : (
         <View
           style={{ height: WHEEL_HEIGHT }}

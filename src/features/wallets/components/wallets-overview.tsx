@@ -20,11 +20,18 @@ const MAX_DOTS = 10;
 
 type WalletsOverviewProps = {
   wallets: Wallet[];
+  /** Reloads the wallets after their balances change. */
+  onWalletsChanged: () => void;
   onAddWallet?: () => void;
   onOpenWallet?: (wallet: Wallet, rect: Rect) => void;
 };
 
-export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsOverviewProps) {
+export function WalletsOverview({
+  wallets,
+  onWalletsChanged,
+  onAddWallet,
+  onOpenWallet,
+}: WalletsOverviewProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [filter, setFilter] = useState<WalletFilter>("all");
 
@@ -66,7 +73,11 @@ export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsO
           </View>
 
           {visible.length > 0 ? (
-            <WalletBalance wallet={visible[index]} wallets={wallets} />
+            <WalletBalance
+              wallet={visible[index]}
+              wallets={wallets}
+              onChanged={onWalletsChanged}
+            />
           ) : (
             <Text className="text-sm text-text-secondary">
               No wallets to show here yet.

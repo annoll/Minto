@@ -15,10 +15,12 @@ type WalletQuickActionsProps = {
   wallet: Wallet;
   /** Every wallet, to choose a transfer destination from. */
   wallets: Wallet[];
+  /** Runs after an action changes wallet balances. */
+  onChanged: () => void;
 };
 
 /** Shortcuts under the balance: credit wallets get paid, the rest move money. */
-export function WalletQuickActions({ wallet, wallets }: WalletQuickActionsProps) {
+export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickActionsProps) {
   const [isTransferring, setIsTransferring] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
   const closeAdjust = () => setIsAdjusting(false);
@@ -53,7 +55,14 @@ export function WalletQuickActions({ wallet, wallets }: WalletQuickActionsProps)
       )}
 
       <BottomSheet visible={isTransferring} onClose={() => setIsTransferring(false)}>
-        <TransferForm source={wallet} wallets={wallets} />
+        <TransferForm
+          source={wallet}
+          wallets={wallets}
+          onDone={() => {
+            setIsTransferring(false);
+            onChanged();
+          }}
+        />
       </BottomSheet>
 
       <BottomSheet visible={isAdjusting} onClose={closeAdjust}>

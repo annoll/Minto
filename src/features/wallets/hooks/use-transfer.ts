@@ -1,0 +1,72 @@
+import { useRef, useState } from "react";
+import { useToast } from "@/components/ui/toast";
+import {
+  createTransfer,
+  InsufficientBalanceError,
+} from "@/features/wallets/services/transfer-service";
+import type { Wallet } from "@/features/wallets/types";
+import { checkTransferAmount } from "@/features/wallets/utils/transfer-amount";
+import { createId, formatCurrency } from "@/lib/utils";
+
+type UseTransferOptions = {
+  source: Wallet;
+  destination: Wallet;
+  /** Runs after the transfer is saved. */
+  onDone: () => void;
+};
+
+/** Amount field and saving for one transfer between two chosen wallets. */
+export function useTransfer({ source, destination, onDone }: UseTransferOptions) {
+  const toast = useToast();
+  const [input, setInput] = useState("");
+  const [saveError, setSaveError] = useState<string>();
+  const [isSaving, setIsSaving] = useState(false);
+  // Stops a second tap from transferring twice.
+  const isBusy = useRef(false);
+  const { amount, error } = checkTransferAmount(input, source.balance);
+
+  function changeAmount(value: string) {
+    setInput(value);
+    setSaveError(undefined);
+  }
+
+  async function submit() {
+    if (amount === null || isBusy.current) return;
+    isBusy.current = true;
+    setIsSaving(true);
+
+    try {
+      await createTransfer({
+        id: createId("txn"),
+        sourceWalletId: source.id,
+        destinationWalletId: destination.id,
+        amount,
+      });
+      toast.success({
+        title: `Transferred ${formatCurrency(amount)}`,
+        description: `${source.name} → ${destination.name}`,
+      });
+      // Stays "saving" from here on, so the closing sheet can't be used again.
+      onDone();
+    } catch (reason) {
+      isBusy.current = false;
+      setIsSaving(false);
+      // Shown in the sheet, because a toast would be hidden behind it.
+      setSaveError(
+        reason instanceof InsufficientBalanceError
+          ? reason.message
+          : "Couldn't transfer. Please try again.",
+      );
+    }
+  }
+
+  return {
+    input,
+    changeAmount,
+    // Once saving, the balance drops and would wrongly flag the same amount.
+    error: isSaving ? undefined : (saveError ?? error),
+    canSubmit: amount !== null,
+    isSaving,
+    submit,
+  };
+}

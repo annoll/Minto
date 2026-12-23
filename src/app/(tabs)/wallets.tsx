@@ -81,6 +81,7 @@ export default function WalletsScreen() {
         ) : (
           <WalletsOverview
             wallets={wallets}
+            onWalletsChanged={reload}
             onAddWallet={openWalletForm}
             onOpenWallet={openWalletDetails}
           />
