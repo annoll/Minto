@@ -1,5 +1,9 @@
 import { Pressable, View } from "react-native";
-import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import {
+  GestureDetector,
+  useCompetingGestures,
+  usePanGesture,
+} from "react-native-gesture-handler";
 import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -85,8 +89,6 @@ export function TransferWheel({
   disabled = false,
 }: TransferWheelProps) {
   const startPosition = useSharedValue(0);
-  // A swipe is locked to the direction it starts in.
-  const axis = useSharedValue<"none" | "x" | "y">("none");
   const lastIndex = wallets.length - 1;
   // Built here because the gesture callbacks can't call getTimingConfig.
   const settle = getTimingConfig("normal", "enter");
@@ -100,37 +102,23 @@ export function TransferWheel({
     },
   );
 
-  const pan = usePanGesture({
+  // Two separate gestures, so whichever direction moves far enough first wins.
+  // Reading the direction from the first update doesn't work: Android restarts
+  // the translation from zero when a pan activates.
+  const scroll = usePanGesture({
     enabled: !disabled,
-    activeOffsetY: [-6, 6],
-    // Only a draggable wheel reacts to sideways swipes.
-    activeOffsetX: dragTarget ? ([-8, 8] as [number, number]) : undefined,
+    // A draggable wheel waits a bit longer, so a slanted drag isn't a scroll.
+    activeOffsetY: dragTarget ? [-10, 10] : [-6, 6],
     onActivate: () => {
       startPosition.value = position.value;
-      axis.value = "none";
     },
     onUpdate: (event) => {
-      if (axis.value === "none") {
-        const sideways = Math.abs(event.translationX) > Math.abs(event.translationY);
-        axis.value = dragTarget && sideways ? "x" : "y";
-      }
-
-      if (axis.value === "x" && dragTarget) {
-        followDrag(dragTarget, event.translationX);
-        return;
-      }
-
       position.value = clampIndex(
         startPosition.value - event.translationY / ITEM_SPACING,
         lastIndex,
       );
     },
     onDeactivate: (event) => {
-      if (axis.value === "x" && dragTarget) {
-        releaseDrag(dragTarget, settle, onChoose, Math.round(position.value));
-        return;
-      }
-
       // getSettleIndex measures flicks in arc spacing, so convert to ours.
       const velocity = (event.velocityY * ARC_ITEM_SPACING) / ITEM_SPACING;
 
@@ -141,8 +129,24 @@ export function TransferWheel({
     },
   });
 
+  const drag = usePanGesture({
+    enabled: !disabled && dragTarget !== undefined,
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-24, 24],
+    onUpdate: (event) => {
+      if (dragTarget) followDrag(dragTarget, event.translationX);
+    },
+    onDeactivate: () => {
+      if (dragTarget) {
+        releaseDrag(dragTarget, settle, onChoose, Math.round(position.value));
+      }
+    },
+  });
+
+  const gesture = useCompetingGestures(scroll, drag);
+
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={gesture}>
       <View
         collapsable={false}
         style={{ width: MINI_CARD_WIDTH, height: WHEEL_HEIGHT }}

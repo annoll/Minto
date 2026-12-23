@@ -7,6 +7,7 @@ import {
   InsufficientBalanceError,
   OverpaymentError,
 } from "../transfer-service";
+import { adjustBalance } from "../wallet-service";
 import { createSqliteDatabase, sqlite } from "../../../../db/__tests__/sqlite-database";
 
 const describeWithSqlite = sqlite ? describe : describe.skip;
@@ -155,5 +156,31 @@ describeWithSqlite("createCardPayment", () => {
 
     expect(balances()).toEqual(before);
     expect(recorded()).toEqual([]);
+  });
+});
+
+describeWithSqlite("adjustBalance", () => {
+  it("sets the balance without recording a transaction", async () => {
+    const { database, balances, recorded } = setup();
+
+    await adjustBalance("gcash", 12345, database);
+
+    expect(balances()).toMatchObject({ gcash: 12345 });
+    expect(recorded()).toEqual([]);
+  });
+
+  it.each([
+    ["a negative balance", "gcash", -1, "zero or more"],
+    ["a fraction of a centavo", "gcash", 1.5, "whole number"],
+    ["a credit wallet", "card", 100, "credit wallet"],
+    ["an archived wallet", "old", 100, "archived"],
+    ["a missing wallet", "nope", 100, "not found"],
+  ])("refuses %s and changes nothing", async (_case, id, amount, message) => {
+    const { database, balances } = setup();
+    const before = balances();
+
+    await expect(adjustBalance(id, amount, database)).rejects.toThrow(message);
+
+    expect(balances()).toEqual(before);
   });
 });

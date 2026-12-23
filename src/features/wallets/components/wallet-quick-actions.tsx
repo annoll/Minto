@@ -20,7 +20,6 @@ export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickAc
   const [isTransferring, setIsTransferring] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
-  const closeAdjust = () => setIsAdjusting(false);
 
   return (
     <View className="mt-3 flex-row flex-wrap gap-2">
@@ -73,8 +72,14 @@ export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickAc
         />
       </BottomSheet>
 
-      <BottomSheet visible={isAdjusting} onClose={closeAdjust}>
-        <AdjustBalanceForm onClose={closeAdjust} />
+      <BottomSheet visible={isAdjusting} onClose={() => setIsAdjusting(false)}>
+        <AdjustBalanceForm
+          wallet={wallet}
+          onDone={() => {
+            setIsAdjusting(false);
+            onChanged();
+          }}
+        />
       </BottomSheet>
     </View>
   );

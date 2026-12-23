@@ -164,6 +164,46 @@ export async function updateWallet(
   });
 }
 
+/**
+ * Sets the balance to what the wallet really holds. Only the balance changes:
+ * no transaction is recorded (there is no adjustment type yet), and the
+ * starting balance is left alone. Credit wallets change by paying them.
+ */
+export async function adjustBalance(
+  walletId: string,
+  balance: number,
+  database: WalletDatabase = db,
+) {
+  if (!Number.isSafeInteger(balance) || balance < 0) {
+    throw new Error("Balance must be a whole number of centavos, zero or more.");
+  }
+
+  return database.transaction((tx) => {
+    const wallet = tx
+      .select()
+      .from(wallets)
+      .where(eq(wallets.id, walletId))
+      .get();
+
+    if (!wallet) {
+      throw new Error("Wallet not found.");
+    }
+    if (wallet.isArchived) {
+      throw new Error(`${wallet.name} is archived.`);
+    }
+    if (wallet.type === "credit") {
+      throw new Error("A credit wallet's balance can't be adjusted.");
+    }
+
+    tx.update(wallets)
+      .set({ balance, updatedAt: Date.now() })
+      .where(eq(wallets.id, walletId))
+      .run();
+
+    return { id: walletId, balance };
+  });
+}
+
 /** Brings an archived wallet back. Restoring a wallet that isn't archived does nothing. */
 export async function restoreWallet(
   walletId: string,
