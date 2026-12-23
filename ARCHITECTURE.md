@@ -135,6 +135,7 @@ Current ownership:
 | Tab bar / navigation chrome             | `src/components/navigation/`                          |
 | A new table or column                   | `src/db/schema/` → export in `index.ts` → generate migration into `drizzle/` |
 | Design tokens                           | `src/theme/tokens/`                                   |
+| Shared date, currency and number formats | `src/lib/utils/`                                    |
 | Tests                                   | `__tests__/` beside the code, named `*.test.ts`       |
 
 Conventions: the `@/*` alias maps to `src/*` (set in `tsconfig.json`). Older files use relative imports, and new files may use `@/`.
