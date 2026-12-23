@@ -1,5 +1,3 @@
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 function daysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate();
 }
@@ -59,17 +57,4 @@ export function getStatementDates(
     closes,
     due: dateInMonth(closes.getFullYear(), closes.getMonth() + monthOffset, dueDay),
   };
-}
-
-/** "Jan 5", "Feb 14". */
-export function formatShortDate(date: Date): string {
-  return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
-}
-
-/** Whole days from one date to a later one, ignoring the time of day. */
-export function daysBetween(from: Date, to: Date): number {
-  const start = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
-  const end = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
-
-  return Math.round((end - start) / 86_400_000);
 }

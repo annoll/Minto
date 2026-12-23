@@ -8,7 +8,7 @@ import { fontSize, lineHeight } from "../../../theme/tokens";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import type { Wallet } from "../types";
 import { getCreditUsage, type CreditUsageLevel } from "../utils/credit-usage";
-import { formatCentavos, splitCentavos } from "../utils/format-centavos";
+import { formatCurrency, splitCentavos } from "../../../lib/utils";
 import { WalletQuickActions } from "./wallet-quick-actions";
 
 type WalletBalanceProps = {
@@ -83,15 +83,15 @@ export function WalletBalance({ wallet }: WalletBalanceProps) {
             color={levelColors[usage.level]}
             trackColor={colors.border}
             height={6}
-            accessibilityLabel={`Credit used, ${formatCentavos(usage.used)} of ${formatCentavos(usage.limit)}`}
+            accessibilityLabel={`Credit used, ${formatCurrency(usage.used)} of ${formatCurrency(usage.limit)}`}
           />
 
           <Text numberOfLines={1} className="text-xs text-text-secondary">
             {hidden
               ? "₱ •••• left"
               : usage.available >= 0
-                ? `${formatCentavos(usage.available)} left`
-                : `${formatCentavos(-usage.available)} over limit`}
+                ? `${formatCurrency(usage.available)} left`
+                : `${formatCurrency(-usage.available)} over limit`}
           </Text>
         </View>
       ) : null}

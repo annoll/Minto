@@ -1,4 +1,5 @@
-import { daysBetween, formatShortDate, getStatementDates } from "../statement-dates";
+import { formatShortDate } from "../../../../lib/utils";
+import { getStatementDates } from "../statement-dates";
 
 const dates = (billing: number | null, due: number | null, today: Date) => {
   const result = getStatementDates(billing, due, today);
@@ -68,24 +69,5 @@ describe("getStatementDates", () => {
     expect(dates(null, null, new Date(2026, 11, 22))).toEqual({ closes: null, due: null });
     expect(dates(15, null, new Date(2026, 11, 22))).toEqual({ closes: "Jan 15", due: null });
     expect(dates(null, 5, new Date(2026, 11, 22))).toEqual({ closes: null, due: "Jan 5" });
-  });
-});
-
-describe("formatShortDate", () => {
-  it("formats the month and day", () => {
-    expect(formatShortDate(new Date(2027, 0, 5))).toBe("Jan 5");
-    expect(formatShortDate(new Date(2026, 11, 31))).toBe("Dec 31");
-  });
-});
-
-describe("daysBetween", () => {
-  it("counts the days from the statement to the due date", () => {
-    expect(daysBetween(new Date(2027, 0, 5), new Date(2027, 0, 8))).toBe(3);
-    expect(daysBetween(new Date(2027, 0, 15), new Date(2027, 1, 14))).toBe(30);
-    expect(daysBetween(new Date(2026, 11, 20), new Date(2027, 0, 5))).toBe(16);
-  });
-
-  it("ignores the time of day", () => {
-    expect(daysBetween(new Date(2027, 0, 5, 23, 59), new Date(2027, 0, 6, 0, 1))).toBe(1);
   });
 });

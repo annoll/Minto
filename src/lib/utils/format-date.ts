@@ -30,19 +30,24 @@ const STANDARD: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-/** How many calendar days `date` is before `today`, ignoring the time of day. */
-function daysAgo(date: DateInput, today: DateInput): number {
+/** Calendar days from one date to a later one, ignoring the time of day. */
+export function daysBetween(from: DateInput, to: DateInput): number {
   const toDay = (value: DateInput) => {
     const d = new Date(value);
     return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   };
 
-  return Math.round((toDay(today) - toDay(date)) / 86_400_000);
+  return Math.round((toDay(to) - toDay(from)) / 86_400_000);
 }
 
 /** "Dec 23, 2026" */
 export function formatDate(date: DateInput, locale = DEFAULT_LOCALE): string {
   return format(date, locale, STANDARD);
+}
+
+/** "Dec 23", without the year. */
+export function formatShortDate(date: DateInput, locale = DEFAULT_LOCALE): string {
+  return format(date, locale, { month: "short", day: "numeric" });
 }
 
 /** "December 23, 2026" */
@@ -64,7 +69,7 @@ type RelativeOptions = {
 /** "Today", "Yesterday", or the standard date. The words are English. */
 export function formatRelativeDate(date: DateInput, options: RelativeOptions = {}): string {
   const { today = Date.now(), locale = DEFAULT_LOCALE } = options;
-  const days = daysAgo(date, today);
+  const days = daysBetween(date, today);
 
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
@@ -78,7 +83,7 @@ export function formatRelativeDate(date: DateInput, options: RelativeOptions = {
  */
 export function formatDayHeading(date: DateInput, options: RelativeOptions = {}): string {
   const { today = Date.now(), locale = DEFAULT_LOCALE } = options;
-  const days = daysAgo(date, today);
+  const days = daysBetween(date, today);
 
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
@@ -107,13 +112,13 @@ export function formatDateRange(
   const to = new Date(end);
   const fullEnd = formatDate(to, locale);
 
-  if (daysAgo(from, to) === 0) return fullEnd;
+  if (daysBetween(from, to) === 0) return fullEnd;
 
   if (!locale.startsWith("en") || from.getFullYear() !== to.getFullYear()) {
     return `${formatDate(from, locale)} – ${fullEnd}`;
   }
 
-  const shortFrom = format(from, locale, { month: "short", day: "numeric" });
+  const shortFrom = formatShortDate(from, locale);
 
   return from.getMonth() === to.getMonth()
     ? `${shortFrom} – ${to.getDate()}, ${to.getFullYear()}`

@@ -1,4 +1,9 @@
-import { DEFAULT_LOCALE, getNumberFormatter, toCompactParts } from "./format-number";
+import {
+  DEFAULT_LOCALE,
+  formatNumber,
+  getNumberFormatter,
+  toCompactParts,
+} from "./format-number";
 
 export const DEFAULT_CURRENCY = "PHP";
 
@@ -40,4 +45,18 @@ export function formatCurrency(centavos: number, options: CurrencyOptions = {}):
   }
 
   return getNumberFormatter(locale, { style: "currency", currency }).format(amount);
+}
+
+/**
+ * Splits centavos into display parts, for screens that style the centavos
+ * differently. Uses integer math only, and leaves out the currency symbol.
+ */
+export function splitCentavos(centavos: number) {
+  const absolute = Math.abs(centavos);
+
+  return {
+    sign: centavos < 0 ? "-" : "",
+    whole: formatNumber(Math.floor(absolute / 100), { maximumDecimals: 0 }),
+    cents: String(absolute % 100).padStart(2, "0"),
+  };
 }

@@ -1,4 +1,5 @@
 import {
+  daysBetween,
   formatCompactNumber,
   formatCurrency,
   formatDate,
@@ -10,6 +11,8 @@ import {
   formatNumber,
   formatPercent,
   formatRelativeDate,
+  formatShortDate,
+  splitCentavos,
 } from "..";
 
 const day = (year: number, month: number, date: number, hour = 12) =>
@@ -23,6 +26,16 @@ describe("dates", () => {
     expect(formatDate(today.getTime())).toBe("Dec 23, 2026");
     expect(formatLongDate(today)).toBe("December 23, 2026");
     expect(formatMonthYear(today)).toBe("December 2026");
+  });
+
+  it("formats a short date without the year", () => {
+    expect(formatShortDate(day(2027, 1, 5))).toBe("Jan 5");
+    expect(formatShortDate(day(2026, 12, 31))).toBe("Dec 31");
+  });
+
+  it("counts calendar days, ignoring the time", () => {
+    expect(daysBetween(day(2027, 1, 15), day(2027, 2, 14))).toBe(30);
+    expect(daysBetween(day(2027, 1, 5, 23), day(2027, 1, 6, 0))).toBe(1);
   });
 
   it("uses calendar days for Today and Yesterday", () => {
@@ -53,6 +66,20 @@ describe("currency", () => {
     expect(formatCurrency(0)).toBe("₱0.00");
     expect(formatCurrency(123456705)).toBe("₱1,234,567.05");
     expect(formatCurrency(-50)).toBe("-₱0.50");
+  });
+
+  it.each([
+    [5, "₱0.05"],
+    [100000, "₱1,000.00"],
+    [-150050, "-₱1,500.50"],
+    [-5, "-₱0.05"],
+  ])("formats %p centavos as %p", (amount, expected) => {
+    expect(formatCurrency(amount)).toBe(expected);
+  });
+
+  it("splits into sign, grouped whole pesos and two-digit centavos", () => {
+    expect(splitCentavos(842075)).toEqual({ sign: "", whole: "8,420", cents: "75" });
+    expect(splitCentavos(-100)).toEqual({ sign: "-", whole: "1", cents: "00" });
   });
 
   it("takes another currency code", () => {

@@ -8,12 +8,8 @@ import {
   getCreditUsage,
   type CreditUsageLevel,
 } from "@/features/wallets/utils/credit-usage";
-import { formatCentavos } from "@/features/wallets/utils/format-centavos";
-import {
-  daysBetween,
-  formatShortDate,
-  getStatementDates,
-} from "@/features/wallets/utils/statement-dates";
+import { getStatementDates } from "@/features/wallets/utils/statement-dates";
+import { daysBetween, formatCurrency, formatShortDate } from "@/lib/utils";
 
 const LABEL_CLASS =
   "text-xs font-semibold uppercase tracking-wider text-text-secondary";
@@ -51,7 +47,7 @@ function BalanceCard({ wallet }: { wallet: Wallet }) {
         <View className="flex-1 gap-1">
           <Text className={LABEL_CLASS}>Net balance</Text>
           <Amount
-            value={formatCentavos(wallet.balance)}
+            value={formatCurrency(wallet.balance)}
             className="text-2xl font-bold text-text-primary"
           />
         </View>
@@ -63,7 +59,7 @@ function BalanceCard({ wallet }: { wallet: Wallet }) {
               className="text-lg font-semibold"
               style={{ color: colors.income }}
             >
-              {formatCentavos(flow.income)}
+              {formatCurrency(flow.income)}
             </Text>
           </View>
 
@@ -73,7 +69,7 @@ function BalanceCard({ wallet }: { wallet: Wallet }) {
               className="text-lg font-semibold"
               style={{ color: colors.expense }}
             >
-              {formatCentavos(flow.expense)}
+              {formatCurrency(flow.expense)}
             </Text>
           </View>
         </View>
@@ -99,7 +95,7 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
         <View className="flex-1 gap-1">
           <Text className={LABEL_CLASS}>Credit used</Text>
           <Amount
-            value={formatCentavos(usage.used)}
+            value={formatCurrency(usage.used)}
             className="text-2xl font-bold text-text-primary"
           />
         </View>
@@ -108,7 +104,7 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
           <Text className={LABEL_CLASS}>Credit limit</Text>
           {usage.limit !== null ? (
             <Amount
-              value={formatCentavos(usage.limit)}
+              value={formatCurrency(usage.limit)}
               className="text-2xl font-bold"
               color={colors.primary}
             />
@@ -124,15 +120,15 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
           color={levelColors[usage.level]}
           trackColor={colors.border}
           height={8}
-          accessibilityLabel={`Credit used, ${formatCentavos(usage.used)} of ${formatCentavos(usage.limit)}`}
+          accessibilityLabel={`Credit used, ${formatCurrency(usage.used)} of ${formatCurrency(usage.limit)}`}
         />
       ) : null}
 
       {usage.available !== null ? (
         <Text className="-mt-1 text-sm text-text-secondary">
           {usage.available >= 0
-            ? `${formatCentavos(usage.available)} left`
-            : `${formatCentavos(-usage.available)} over limit`}
+            ? `${formatCurrency(usage.available)} left`
+            : `${formatCurrency(-usage.available)} over limit`}
         </Text>
       ) : null}
     </Card>
