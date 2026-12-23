@@ -86,7 +86,8 @@ Current ownership:
   Transfer opens a bottom sheet where the source card is dragged onto a destination (`transfer-form.tsx`);
   then `transfer-confirm.tsx` takes the amount (`use-transfer.ts`) and `services/transfer-service.ts` moves the money.
   Pay card (`pay-card-form.tsx`) is the mirror image: pick the paying wallet, drag it onto the card.
-  Adjust (`adjust-balance-form.tsx`) sets a non-credit wallet's balance through `adjustBalance`; it records no transaction yet.
+  Adjust (`adjust-balance-form.tsx`) sets a non-credit wallet's balance through `adjustBalance`, which records an
+  `adjustment` transaction. Its `amount` is signed (the only type that can be negative) and it has no category.
   Service transactions that must roll back need a synchronous callback,
   because the Expo SQLite driver commits as soon as the callback returns.
   A wallet's type and starting balance can't be edited. Delete is only allowed when no transaction or goal
@@ -114,6 +115,8 @@ Current ownership:
 - Schema in `src/db/schema/`: wallets, categories, transactions, budgets, goals, goal-contributions.
   Every table is exported from `schema/index.ts`.
 - Migrations are generated into `drizzle/` and bundled into the app (`.sql` handled via Babel inline-import and Metro `sourceExts`).
+- Default categories are seeded by the `default_categories` migration. To add or rename one, write a new custom migration
+  (`npx drizzle-kit generate --custom`); never edit one that has already run.
 - Money is stored as **integer centavos**. Services validate amounts as positive safe integers
   and use `database.transaction(...)` when several records must change together.
 - Business rules are also enforced in the schema with `check` constraints (e.g. transactions).
@@ -146,7 +149,7 @@ Current ownership:
 
 Conventions: the `@/*` alias maps to `src/*` (set in `tsconfig.json`). Older files use relative imports, and new files may use `@/`.
 Modules covered by Jest tests must use relative imports, because Jest does not read the tsconfig `paths`.
-TypeScript strict mode; never edit `drizzle/` by hand.
+TypeScript strict mode; never edit `drizzle/` by hand (a custom data migration's SQL is the exception).
 Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 
 ## Planned (not yet implemented)

@@ -20,8 +20,7 @@ type Sqlite = {
 };
 declare const __dirname: string;
 
-const { readdirSync, readFileSync } = require("node:fs") as {
-  readdirSync: (folder: string) => string[];
+const { readFileSync } = require("node:fs") as {
   readFileSync: (file: string, encoding: "utf8") => string;
 };
 const { join } = require("node:path") as { join: (...parts: string[]) => string };
@@ -37,18 +36,34 @@ function loadSqlite(): Sqlite | null {
 /** `node:sqlite` needs Node 22.13 or newer. */
 export const sqlite = loadSqlite();
 
-export function createSqliteDatabase() {
+/** The app's migrations in the shape the Drizzle migrator takes. */
+export function readMigrations(upTo = Infinity) {
+  const folder = join(__dirname, "../../../drizzle");
+  const journal = JSON.parse(
+    readFileSync(join(folder, "meta/_journal.json"), "utf8"),
+  ) as { entries: { idx: number; when: number; tag: string; breakpoints: boolean }[] };
+  const entries = journal.entries.filter((entry) => entry.idx <= upTo);
+  const migrations = Object.fromEntries(
+    entries.map((entry) => [
+      `m${String(entry.idx).padStart(4, "0")}`,
+      readFileSync(join(folder, `${entry.tag}.sql`), "utf8"),
+    ]),
+  );
+
+  return { journal: { ...journal, entries }, migrations };
+}
+
+/** `migrated: false` gives an empty database, to test the migrations themselves. */
+export function createSqliteDatabase({ migrated = true } = {}) {
   // Like the SQLite in the app, accept the double-quoted names in the migrations.
   const connection = new sqlite!.DatabaseSync(":memory:", {
     enableDoubleQuotedStringLiterals: true,
   });
-  const folder = join(__dirname, "../../../drizzle");
-
-  for (const file of readdirSync(folder).filter((name) => name.endsWith(".sql")).sort()) {
-    for (const statement of readFileSync(join(folder, file), "utf8").split(
-      "--> statement-breakpoint",
-    )) {
-      connection.exec(statement);
+  if (migrated) {
+    for (const query of Object.values(readMigrations().migrations)) {
+      for (const statement of query.split("--> statement-breakpoint")) {
+        connection.exec(statement);
+      }
     }
   }
 

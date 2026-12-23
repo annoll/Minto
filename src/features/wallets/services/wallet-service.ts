@@ -164,14 +164,22 @@ export async function updateWallet(
   });
 }
 
+export type AdjustmentInput = {
+  /** The id of the "adjustment" transaction to record. */
+  id: string;
+  walletId: string;
+  /** What the wallet really holds, in integer centavos. */
+  balance: number;
+};
+
 /**
- * Sets the balance to what the wallet really holds. Only the balance changes:
- * no transaction is recorded (there is no adjustment type yet), and the
- * starting balance is left alone. Credit wallets change by paying them.
+ * Sets the balance to what the wallet really holds and records the difference
+ * as an "adjustment" transaction: positive when the balance went up, negative
+ * when it went down. The starting balance is left alone, and nothing happens
+ * if the balance is already right. Credit wallets change by paying them.
  */
 export async function adjustBalance(
-  walletId: string,
-  balance: number,
+  { id, walletId, balance }: AdjustmentInput,
   database: WalletDatabase = db,
 ) {
   if (!Number.isSafeInteger(balance) || balance < 0) {
@@ -195,12 +203,33 @@ export async function adjustBalance(
       throw new Error("A credit wallet's balance can't be adjusted.");
     }
 
-    tx.update(wallets)
-      .set({ balance, updatedAt: Date.now() })
-      .where(eq(wallets.id, walletId))
-      .run();
+    const difference = balance - wallet.balance;
 
-    return { id: walletId, balance };
+    if (!Number.isSafeInteger(difference)) {
+      throw new Error("Amount is too large.");
+    }
+
+    if (difference !== 0) {
+      const now = Date.now();
+
+      tx.update(wallets)
+        .set({ balance, updatedAt: now })
+        .where(eq(wallets.id, walletId))
+        .run();
+      tx.insert(transactions)
+        .values({
+          id,
+          type: "adjustment",
+          amount: difference,
+          walletId,
+          date: now,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+    }
+
+    return { id: walletId, balance, difference };
   });
 }
 

@@ -15,7 +15,7 @@ export const transactions = sqliteTable(
     id: text("id").primaryKey().notNull(),
 
     type: text("type", {
-      enum: ["income", "expense", "transfer"],
+      enum: ["income", "expense", "transfer", "adjustment"],
     }).notNull(),
 
     amount: integer("amount").notNull(),
@@ -40,7 +40,16 @@ export const transactions = sqliteTable(
     updatedAt: integer("updated_at").notNull(),
   },
   (table) => [
-    check("transactions_amount_positive", sql`${table.amount} > 0`),
+    // An adjustment keeps its sign: positive raised the balance, negative
+    // lowered it. Every other amount is positive.
+    check(
+      "transactions_amount_valid",
+      sql`(
+        (${table.type} = 'adjustment' AND ${table.amount} != 0)
+        OR
+        (${table.type} != 'adjustment' AND ${table.amount} > 0)
+      )`,
+    ),
 
     check(
       "transactions_valid_destination",
@@ -57,7 +66,7 @@ export const transactions = sqliteTable(
     check(
       "transactions_valid_category",
       sql`(
-        (${table.type} = 'transfer'
+        (${table.type} IN ('transfer', 'adjustment')
           AND ${table.categoryId} IS NULL
           AND ${table.subcategoryId} IS NULL)
         OR

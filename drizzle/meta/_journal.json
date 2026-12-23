@@ -15,6 +15,20 @@
       "when": 1797664861868,
       "tag": "0001_adorable_satana",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798068157583,
+      "tag": "0002_adjustment_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798068158159,
+      "tag": "0003_default_categories",
+      "breakpoints": true
     }
   ]
 }

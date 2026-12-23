@@ -3,7 +3,7 @@ import { useToast } from "@/components/ui/toast";
 import { adjustBalance } from "@/features/wallets/services/wallet-service";
 import type { Wallet } from "@/features/wallets/types";
 import { checkNewBalance } from "@/features/wallets/utils/adjust-balance";
-import { formatCurrency } from "@/lib/utils";
+import { createId, formatCurrency } from "@/lib/utils";
 
 /** The "new balance" field and saving it. `onDone` runs after it is saved. */
 export function useAdjustBalance(wallet: Wallet, onDone: () => void) {
@@ -26,7 +26,7 @@ export function useAdjustBalance(wallet: Wallet, onDone: () => void) {
     setIsSaving(true);
 
     try {
-      await adjustBalance(wallet.id, balance);
+      await adjustBalance({ id: createId("txn"), walletId: wallet.id, balance });
       toast.success({
         title: "Balance updated",
         description: `${wallet.name}: ${formatCurrency(balance)}`,

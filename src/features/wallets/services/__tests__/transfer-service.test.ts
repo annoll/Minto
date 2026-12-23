@@ -160,27 +160,64 @@ describeWithSqlite("createCardPayment", () => {
 });
 
 describeWithSqlite("adjustBalance", () => {
-  it("sets the balance without recording a transaction", async () => {
+  const adjustment = { id: "a1", walletId: "gcash", balance: 12345 };
+
+  it.each([
+    ["down", 12345, 12345 - 100000],
+    ["up", 100500, 500],
+  ])("records an adjustment %s with its sign", async (_way, balance, amount) => {
     const { database, balances, recorded } = setup();
 
-    await adjustBalance("gcash", 12345, database);
+    await adjustBalance({ ...adjustment, balance }, database);
 
-    expect(balances()).toMatchObject({ gcash: 12345 });
+    expect(balances()).toMatchObject({ gcash: balance });
+    expect(recorded()).toEqual([
+      expect.objectContaining({
+        type: "adjustment",
+        amount,
+        walletId: "gcash",
+        categoryId: null,
+        destinationWalletId: null,
+      }),
+    ]);
+  });
+
+  it("records nothing when the balance is already right", async () => {
+    const { database, recorded } = setup();
+
+    await adjustBalance({ ...adjustment, balance: 100000 }, database);
+
     expect(recorded()).toEqual([]);
   });
 
-  it.each([
-    ["a negative balance", "gcash", -1, "zero or more"],
-    ["a fraction of a centavo", "gcash", 1.5, "whole number"],
-    ["a credit wallet", "card", 100, "credit wallet"],
-    ["an archived wallet", "old", 100, "archived"],
-    ["a missing wallet", "nope", 100, "not found"],
-  ])("refuses %s and changes nothing", async (_case, id, amount, message) => {
+  it("keeps the balance when the record can't be saved", async () => {
     const { database, balances } = setup();
+    await adjustBalance(adjustment, database);
     const before = balances();
 
-    await expect(adjustBalance(id, amount, database)).rejects.toThrow(message);
+    // The same id again breaks the primary key.
+    await expect(
+      adjustBalance({ ...adjustment, balance: 1 }, database),
+    ).rejects.toThrow();
 
     expect(balances()).toEqual(before);
+  });
+
+  it.each([
+    ["a negative balance", { balance: -1 }, "zero or more"],
+    ["a fraction of a centavo", { balance: 1.5 }, "whole number"],
+    ["a credit wallet", { walletId: "card" }, "credit wallet"],
+    ["an archived wallet", { walletId: "old" }, "archived"],
+    ["a missing wallet", { walletId: "nope" }, "not found"],
+  ])("refuses %s and changes nothing", async (_case, change, message) => {
+    const { database, balances, recorded } = setup();
+    const before = balances();
+
+    await expect(
+      adjustBalance({ ...adjustment, ...change }, database),
+    ).rejects.toThrow(message);
+
+    expect(balances()).toEqual(before);
+    expect(recorded()).toEqual([]);
   });
 });
