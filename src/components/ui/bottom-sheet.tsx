@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
+  ScrollView,
   View,
   useWindowDimensions,
 } from "react-native";
@@ -24,6 +26,37 @@ const DISMISS_DISTANCE = 0.3;
 /** So does a quick flick, in pixels per millisecond. */
 const DISMISS_VELOCITY = 0.8;
 
+/**
+ * How much of the sheet's window the keyboard covers. Measured from the
+ * window's height, so it's 0 if the system already resized the window and the
+ * sheet is never lifted twice.
+ */
+function useKeyboardOverlap(windowBottom: number) {
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
+
+  useEffect(() => {
+    // Android only reports the keyboard once it has finished moving.
+    const isIos = Platform.OS === "ios";
+    const shown = Keyboard.addListener(
+      isIos ? "keyboardWillShow" : "keyboardDidShow",
+      (event) => setKeyboardTop(event.endCoordinates.screenY),
+    );
+    const hidden = Keyboard.addListener(
+      isIos ? "keyboardWillHide" : "keyboardDidHide",
+      () => setKeyboardTop(null),
+    );
+
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+
+  if (keyboardTop === null || windowBottom === 0) return 0;
+
+  return Math.max(windowBottom - keyboardTop, 0);
+}
+
 type BottomSheetProps = {
   visible: boolean;
   /**
@@ -36,8 +69,8 @@ type BottomSheetProps = {
 
 /**
  * A panel that slides up over a dimmed screen. It is as tall as its content,
- * up to the top safe area; put long content in a ScrollView with
- * `style={{ flexShrink: 1 }}`. Only the handle at the top can be dragged, so
+ * up to the top safe area or, while typing, the space above the keyboard,
+ * where it scrolls if it has to. Only the handle at the top can be dragged, so
  * scrolling inside the sheet never closes it by accident.
  */
 export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
@@ -46,6 +79,9 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
   const { height: windowHeight } = useWindowDimensions();
   // Stays true until the closing animation has finished.
   const [mounted, setMounted] = useState(visible);
+  const [rootHeight, setRootHeight] = useState(0);
+  const keyboardOverlap = useKeyboardOverlap(rootHeight);
+  const isTyping = keyboardOverlap > 0;
 
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
@@ -135,7 +171,10 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
     >
       {/* A Modal is a separate window, so gestures inside it need their own root. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: "flex-end" }}>
+        <View
+          onLayout={(event) => setRootHeight(event.nativeEvent.layout.height)}
+          style={{ flex: 1, justifyContent: "flex-end", paddingBottom: keyboardOverlap }}
+        >
           <Animated.View
             style={[
               { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
@@ -162,8 +201,10 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
             }}
             style={[
               {
-                maxHeight: windowHeight - insets.top - 12,
-                paddingBottom: insets.bottom + 16,
+                maxHeight:
+                  (rootHeight || windowHeight) - keyboardOverlap - insets.top - 12,
+                // The keyboard already covers the bottom safe area.
+                paddingBottom: isTyping ? 16 : insets.bottom + 16,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 backgroundColor: colors.surface,
@@ -185,9 +226,19 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
               />
             </View>
 
-            <View style={{ flexShrink: 1, paddingHorizontal: 20 }}>{children}</View>
+            <ScrollView
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 20 }}
+              // Off otherwise, so it never competes with swipes in the content.
+              scrollEnabled={isTyping}
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {children}
+            </ScrollView>
           </Animated.View>
-        </KeyboardAvoidingView>
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );
