@@ -14,3 +14,4 @@ export * from "./transaction-row";
 export * from "./progress-bar";
 export * from "./pressable-scale";
 export * from "./text";
+export * from "./bottom-sheet";

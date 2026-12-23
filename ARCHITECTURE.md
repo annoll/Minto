@@ -91,7 +91,7 @@ Current ownership:
 ## Shared Components vs Feature Components
 
 - `src/components/` is for anything reusable across features and independent of any one feature's data.
-  UI primitives (including `Divider`, `Select`, `SegmentedControl`, `IconButton` and `FilterChip`) are re-exported from `src/components/ui/index.ts`.
+  UI primitives (including `Divider`, `Select`, `SegmentedControl`, `IconButton`, `FilterChip` and `BottomSheet`; shared fade/slide/scale styles are in `src/theme/reanimated-animations.ts`) are re-exported from `src/components/ui/index.ts`.
 - Motion: durations and easings are tokens in `src/theme/tokens/motion.ts`. For Reanimated, use `getTimingConfig()` from
   `src/theme/reanimated-motion.ts` (defaults to `normal` + `standard`). `ProgressBar` animates its fill with it, and
   `PressableScale` is a Pressable that shrinks slightly while pressed.
