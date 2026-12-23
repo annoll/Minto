@@ -100,6 +100,12 @@ describeWithSqlite("default category colors", () => {
     expect(rows.every((row) => /^#[0-9A-F]{6}$/.test(row.color ?? ""))).toBe(true);
     expect(colorOf).toMatchObject({
       cat_food: "#F97316",
+      cat_shopping: "#EC4899",
+      cat_bills: "#EAB308",
+      cat_health: "#EF4444",
+      cat_fun: "#8B5CF6",
+      cat_education: "#6366F1",
+      cat_care: "#14B8A6",
       cat_bonus: "#F59E0B",
       cat_other_expense: "#64748B",
       cat_other_income: "#64748B",
