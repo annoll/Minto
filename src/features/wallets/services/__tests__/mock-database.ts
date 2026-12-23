@@ -23,6 +23,7 @@ export function createMockDatabase(initialWallets: WalletRow[] = []) {
   };
 
   const whereResult = {
+    get: jest.fn(() => (state.wallets[0] ? { ...state.wallets[0] } : undefined)),
     orderBy: jest.fn(async () => state.wallets.map((row) => ({ ...row }))),
     limit: jest.fn(async (count: number) =>
       state.wallets.slice(0, count).map((row) => ({ ...row })),
@@ -42,24 +43,28 @@ export function createMockDatabase(initialWallets: WalletRow[] = []) {
     select: jest.fn((fields?: unknown) => ({
       from: jest.fn(() =>
         fields
-          ? { where: jest.fn(async () => [{ count: state.counts.shift() ?? 0 }]) }
+          ? { where: jest.fn(() => ({ get: () => ({ count: state.counts.shift() ?? 0 }) })) }
           : { where, orderBy },
       ),
     })),
 
     delete: jest.fn(() => ({
-      where: jest.fn(async () => {
-        state.wallets.shift();
-      }),
+      where: jest.fn(() => ({
+        run: () => {
+          state.wallets.shift();
+        },
+      })),
     })),
 
     update: jest.fn(() => ({
       set: jest.fn((values: Record<string, unknown>) => ({
-        where: jest.fn(async () => {
-          if (state.wallets[0]) {
-            Object.assign(state.wallets[0], values);
-          }
-        }),
+        where: jest.fn(() => ({
+          run: () => {
+            if (state.wallets[0]) {
+              Object.assign(state.wallets[0], values);
+            }
+          },
+        })),
       })),
     })),
 
@@ -67,10 +72,16 @@ export function createMockDatabase(initialWallets: WalletRow[] = []) {
 
   const database = {
     ...tx,
-    transaction: jest.fn(
-      async (callback: (transaction: typeof tx) => Promise<unknown>) =>
-        callback(tx),
-    ),
+    transaction: jest.fn((callback: (transaction: typeof tx) => unknown) => {
+      const result = callback(tx);
+
+      // The real driver would commit before an async callback finished.
+      if (result instanceof Promise) {
+        throw new Error("Transaction callbacks must be synchronous.");
+      }
+
+      return result;
+    }),
   };
 
   return { database, state, where, orderBy };

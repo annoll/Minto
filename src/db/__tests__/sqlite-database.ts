@@ -4,7 +4,7 @@
  * constraints and transactions behave as they do in the app.
  */
 import { drizzle } from "drizzle-orm/expo-sqlite/driver";
-import * as schema from "../../../../db/schema";
+import * as schema from "../schema";
 
 // The app has no Node type definitions, so the few calls used are typed here.
 type Statement = {
@@ -42,7 +42,7 @@ export function createSqliteDatabase() {
   const connection = new sqlite!.DatabaseSync(":memory:", {
     enableDoubleQuotedStringLiterals: true,
   });
-  const folder = join(__dirname, "../../../../../drizzle");
+  const folder = join(__dirname, "../../../drizzle");
 
   for (const file of readdirSync(folder).filter((name) => name.endsWith(".sql")).sort()) {
     for (const statement of readFileSync(join(folder, file), "utf8").split(

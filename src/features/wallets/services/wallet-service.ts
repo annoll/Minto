@@ -9,6 +9,10 @@ import {
 
 type WalletDatabase = typeof db;
 
+// Transaction callbacks here are synchronous on purpose: the Expo SQLite driver
+// commits as soon as the callback returns, so queries after an `await` would
+// run outside the transaction and couldn't roll back.
+
 export async function createWallet(
   input: WalletInput,
   database: WalletDatabase = db,
@@ -53,22 +57,22 @@ export async function archiveWallet(
   walletId: string,
   database: WalletDatabase = db,
 ) {
-  return database.transaction(async (tx) => {
-    const [wallet] = await tx
+  return database.transaction((tx) => {
+    const wallet = tx
       .select()
       .from(wallets)
       .where(eq(wallets.id, walletId))
-      .limit(1);
+      .get();
 
     if (!wallet) {
       throw new Error("Wallet not found.");
     }
 
     if (!wallet.isArchived) {
-      await tx
-        .update(wallets)
+      tx.update(wallets)
         .set({ isArchived: true, updatedAt: Date.now() })
-        .where(eq(wallets.id, walletId));
+        .where(eq(wallets.id, walletId))
+        .run();
     }
 
     return { id: walletId, isArchived: true };
@@ -116,12 +120,12 @@ export async function updateWallet(
   changes: WalletChanges,
   database: WalletDatabase = db,
 ) {
-  return database.transaction(async (tx) => {
-    const [wallet] = await tx
+  return database.transaction((tx) => {
+    const wallet = tx
       .select()
       .from(wallets)
       .where(eq(wallets.id, walletId))
-      .limit(1);
+      .get();
 
     if (!wallet) {
       throw new Error("Wallet not found.");
@@ -154,7 +158,7 @@ export async function updateWallet(
       updatedAt: Date.now(),
     };
 
-    await tx.update(wallets).set(values).where(eq(wallets.id, walletId));
+    tx.update(wallets).set(values).where(eq(wallets.id, walletId)).run();
 
     return { ...wallet, ...values };
   });
@@ -165,22 +169,22 @@ export async function restoreWallet(
   walletId: string,
   database: WalletDatabase = db,
 ) {
-  return database.transaction(async (tx) => {
-    const [wallet] = await tx
+  return database.transaction((tx) => {
+    const wallet = tx
       .select()
       .from(wallets)
       .where(eq(wallets.id, walletId))
-      .limit(1);
+      .get();
 
     if (!wallet) {
       throw new Error("Wallet not found.");
     }
 
     if (wallet.isArchived) {
-      await tx
-        .update(wallets)
+      tx.update(wallets)
         .set({ isArchived: false, updatedAt: Date.now() })
-        .where(eq(wallets.id, walletId));
+        .where(eq(wallets.id, walletId))
+        .run();
     }
 
     return { id: walletId, isArchived: false };
@@ -197,18 +201,18 @@ export async function deleteWallet(
   walletId: string,
   database: WalletDatabase = db,
 ) {
-  return database.transaction(async (tx) => {
-    const [wallet] = await tx
+  return database.transaction((tx) => {
+    const wallet = tx
       .select()
       .from(wallets)
       .where(eq(wallets.id, walletId))
-      .limit(1);
+      .get();
 
     if (!wallet) {
       throw new Error("Wallet not found.");
     }
 
-    const [transactionCount] = await tx
+    const transactionCount = tx
       .select({ count: sql<number>`count(*)` })
       .from(transactions)
       .where(
@@ -216,12 +220,14 @@ export async function deleteWallet(
           eq(transactions.walletId, walletId),
           eq(transactions.destinationWalletId, walletId),
         ),
-      );
+      )
+      .get();
 
-    const [contributionCount] = await tx
+    const contributionCount = tx
       .select({ count: sql<number>`count(*)` })
       .from(goalContributions)
-      .where(eq(goalContributions.walletId, walletId));
+      .where(eq(goalContributions.walletId, walletId))
+      .get();
 
     if (
       Number(transactionCount?.count ?? 0) > 0 ||
@@ -230,7 +236,7 @@ export async function deleteWallet(
       throw new WalletInUseError();
     }
 
-    await tx.delete(wallets).where(eq(wallets.id, walletId));
+    tx.delete(wallets).where(eq(wallets.id, walletId)).run();
 
     return { id: walletId };
   });

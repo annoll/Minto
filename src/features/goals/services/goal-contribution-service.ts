@@ -9,6 +9,10 @@ import {
   canWithdraw,
 } from "../utils/goal-calculations";
 
+// Transaction callbacks here are synchronous on purpose: the Expo SQLite driver
+// commits as soon as the callback returns, so queries after an `await` would
+// run outside the transaction and couldn't roll back.
+
 export type GoalEntryInput = {
   id: string;
   goalId: string;
@@ -27,12 +31,12 @@ export async function addGoalEntry(
     throw new Error("Amount must be a positive integer in centavos.");
   }
 
-  return database.transaction(async (tx) => {
-    const [goal] = await tx
+  return database.transaction((tx) => {
+    const goal = tx
       .select()
       .from(goals)
       .where(eq(goals.id, input.goalId))
-      .limit(1);
+      .get();
 
     if (!goal) {
       throw new Error("Goal not found.");
@@ -42,13 +46,14 @@ export async function addGoalEntry(
       throw new Error("Archived goals cannot receive new entries.");
     }
 
-    const entries = await tx
+    const entries = tx
       .select({
         type: goalContributions.type,
         amount: goalContributions.amount,
       })
       .from(goalContributions)
-      .where(eq(goalContributions.goalId, input.goalId));
+      .where(eq(goalContributions.goalId, input.goalId))
+      .all();
 
     const currentBalance = calculateGoalBalance(entries);
 
@@ -76,7 +81,7 @@ export async function addGoalEntry(
 
     const now = Date.now();
 
-    await tx.insert(goalContributions).values({
+    tx.insert(goalContributions).values({
       id: input.id,
       goalId: input.goalId,
       walletId: input.walletId ?? null,
@@ -86,15 +91,15 @@ export async function addGoalEntry(
       note: input.note ?? null,
       createdAt: now,
       updatedAt: now,
-    });
+    }).run();
 
-    await tx
-      .update(goals)
+    tx.update(goals)
       .set({
         status: nextStatus,
         updatedAt: now,
       })
-      .where(eq(goals.id, input.goalId));
+      .where(eq(goals.id, input.goalId))
+      .run();
 
     return {
       balance: nextBalance,
@@ -115,35 +120,36 @@ export async function editGoalEntry(
     throw new Error("Amount must be a positive integer in centavos.");
   }
 
-  return database.transaction(async (tx) => {
-    const [entry] = await tx
+  return database.transaction((tx) => {
+    const entry = tx
       .select()
       .from(goalContributions)
       .where(eq(goalContributions.id, entryId))
-      .limit(1);
+      .get();
 
     if (!entry) {
       throw new Error("Goal entry not found.");
     }
 
-    const [goal] = await tx
+    const goal = tx
       .select()
       .from(goals)
       .where(eq(goals.id, entry.goalId))
-      .limit(1);
+      .get();
 
     if (!goal) {
       throw new Error("Goal not found.");
     }
 
-    const entries = await tx
+    const entries = tx
       .select({
         id: goalContributions.id,
         type: goalContributions.type,
         amount: goalContributions.amount,
       })
       .from(goalContributions)
-      .where(eq(goalContributions.goalId, entry.goalId));
+      .where(eq(goalContributions.goalId, entry.goalId))
+      .all();
 
     const balanceWithoutEntry = calculateGoalBalance(
       entries.filter((item) => item.id !== entryId),
@@ -173,8 +179,7 @@ export async function editGoalEntry(
 
     const now = Date.now();
 
-    await tx
-      .update(goalContributions)
+    tx.update(goalContributions)
       .set({
         type: updates.type,
         amount: updates.amount,
@@ -183,12 +188,13 @@ export async function editGoalEntry(
         walletId: updates.walletId ?? null,
         updatedAt: now,
       })
-      .where(eq(goalContributions.id, entryId));
+      .where(eq(goalContributions.id, entryId))
+      .run();
 
-    await tx
-      .update(goals)
+    tx.update(goals)
       .set({ status: nextStatus, updatedAt: now })
-      .where(eq(goals.id, entry.goalId));
+      .where(eq(goals.id, entry.goalId))
+      .run();
 
     return {
       balance: nextBalance,
@@ -204,35 +210,36 @@ export async function deleteGoalEntry(
   entryId: string,
   database: GoalDatabase = db,
 ) {
-  return database.transaction(async (tx) => {
-    const [entry] = await tx
+  return database.transaction((tx) => {
+    const entry = tx
       .select()
       .from(goalContributions)
       .where(eq(goalContributions.id, entryId))
-      .limit(1);
+      .get();
 
     if (!entry) {
       throw new Error("Goal entry not found.");
     }
 
-    const [goal] = await tx
+    const goal = tx
       .select()
       .from(goals)
       .where(eq(goals.id, entry.goalId))
-      .limit(1);
+      .get();
 
     if (!goal) {
       throw new Error("Goal not found.");
     }
 
-    const entries = await tx
+    const entries = tx
       .select({
         id: goalContributions.id,
         type: goalContributions.type,
         amount: goalContributions.amount,
       })
       .from(goalContributions)
-      .where(eq(goalContributions.goalId, entry.goalId));
+      .where(eq(goalContributions.goalId, entry.goalId))
+      .all();
 
     const remainingEntries = entries.filter(
       (item) => item.id !== entryId,
@@ -254,17 +261,17 @@ export async function deleteGoalEntry(
 
     const now = Date.now();
 
-    await tx
-      .delete(goalContributions)
-      .where(eq(goalContributions.id, entryId));
+    tx.delete(goalContributions)
+      .where(eq(goalContributions.id, entryId))
+      .run();
 
-    await tx
-      .update(goals)
+    tx.update(goals)
       .set({
         status: nextStatus,
         updatedAt: now,
       })
-      .where(eq(goals.id, entry.goalId));
+      .where(eq(goals.id, entry.goalId))
+      .run();
 
     return {
       balance: nextBalance,

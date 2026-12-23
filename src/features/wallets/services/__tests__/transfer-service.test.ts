@@ -2,7 +2,7 @@ jest.mock("../../../../db/client", () => ({ db: {} }));
 import { asc } from "drizzle-orm";
 import { transactions, wallets } from "../../../../db/schema";
 import { createTransfer, InsufficientBalanceError } from "../transfer-service";
-import { createSqliteDatabase, sqlite } from "./sqlite-database";
+import { createSqliteDatabase, sqlite } from "../../../../db/__tests__/sqlite-database";
 
 const describeWithSqlite = sqlite ? describe : describe.skip;
 

@@ -33,50 +33,59 @@ export function createMockDatabase() {
           const rows = table === goals ? [{ ...state.goal }] : state.entries.map((entry) => ({ ...entry }));
 
           return {
-            limit: jest.fn(async (count: number) => rows.slice(0, count)),
-            then: (
-              resolve: (value: unknown[]) => unknown,
-              reject?: (reason: unknown) => unknown,
-            ) => Promise.resolve(rows).then(resolve, reject),
+            get: () => rows[0],
+            all: () => rows,
           };
         }),
       })),
     })),
 
     insert: jest.fn((table: unknown) => ({
-      values: jest.fn(async (entry: (typeof state.entries)[number]) => {
-        if (table === goalContributions) {
-          state.entries.push(entry);
-        }
-      }),
+      values: jest.fn((entry: (typeof state.entries)[number]) => ({
+        run: () => {
+          if (table === goalContributions) {
+            state.entries.push(entry);
+          }
+        },
+      })),
     })),
 
     update: jest.fn((table: unknown) => ({
       set: jest.fn((values: Record<string, unknown>) => ({
-        where: jest.fn(async () => {
-          if (table === goals) {
-            Object.assign(state.goal, values);
-          } else if (table === goalContributions && state.entries[0]) {
-            Object.assign(state.entries[0], values);
-          }
-        }),
+        where: jest.fn(() => ({
+          run: () => {
+            if (table === goals) {
+              Object.assign(state.goal, values);
+            } else if (table === goalContributions && state.entries[0]) {
+              Object.assign(state.entries[0], values);
+            }
+          },
+        })),
       })),
     })),
 
     delete: jest.fn((table: unknown) => ({
-      where: jest.fn(async () => {
-        if (table === goalContributions) {
-          state.entries.shift();
-        }
-      }),
+      where: jest.fn(() => ({
+        run: () => {
+          if (table === goalContributions) {
+            state.entries.shift();
+          }
+        },
+      })),
     })),
   };
 
   const database = {
-    transaction: jest.fn(
-      async (callback: (transaction: typeof tx) => Promise<unknown>) =>
-        callback(tx),
-    ),
+    transaction: jest.fn((callback: (transaction: typeof tx) => unknown) => {
+      const result = callback(tx);
+
+      // The real driver would commit before an async callback finished.
+      if (result instanceof Promise) {
+        throw new Error("Transaction callbacks must be synchronous.");
+      }
+
+      return result;
+    }),
   };
 
   return { database, state, tx };
