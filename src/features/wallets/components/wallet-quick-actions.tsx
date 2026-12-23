@@ -7,13 +7,11 @@ function showComingSoon(feature: string) {
   Alert.alert(feature, "This isn't available yet. It's coming soon.");
 }
 
-/** Shortcuts under the balance. Only debit and credit wallets have any. */
+/** Shortcuts under the balance: credit wallets get paid, the rest move money. */
 export function WalletQuickActions({ type }: { type: Wallet["type"] }) {
-  if (type !== "debit" && type !== "credit") return null;
-
   return (
     <View className="mt-3 flex-row flex-wrap gap-2">
-      {type === "debit" ? (
+      {type !== "credit" ? (
         <>
           <Button
             title="Transfer"
