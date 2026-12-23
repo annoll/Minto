@@ -79,3 +79,15 @@ describeWithSqlite("upgrading a database that has data", () => {
     expect(insert({ id: "n5", type: "expense", categoryId: "cat_food", amount: 100 })).not.toThrow();
   });
 });
+
+describeWithSqlite("an install that already had the first categories", () => {
+  it("gets the grid icon on both Other categories", async () => {
+    const database = createSqliteDatabase({ migrated: false });
+    await migrate(database, readMigrations(3));
+
+    await migrate(database, readMigrations());
+
+    const others = database.select().from(categories).all().filter((row) => row.name === "Other");
+    expect(others.map((row) => row.icon)).toEqual(["grid", "grid"]);
+  });
+});
