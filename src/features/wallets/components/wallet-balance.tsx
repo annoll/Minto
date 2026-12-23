@@ -9,6 +9,7 @@ import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import type { Wallet } from "../types";
 import { getCreditUsage, type CreditUsageLevel } from "../utils/credit-usage";
 import { formatCentavos, splitCentavos } from "../utils/format-centavos";
+import { WalletQuickActions } from "./wallet-quick-actions";
 
 type WalletBalanceProps = {
   wallet: Wallet;
@@ -101,6 +102,9 @@ export function WalletBalance({ wallet }: WalletBalanceProps) {
       >
         {wallet.name} · {WALLET_TYPE_LABELS[wallet.type]}
       </Text>
+
+      {/* An archived wallet has to be restored before it can be used. */}
+      {wallet.isArchived ? null : <WalletQuickActions type={wallet.type} />}
     </View>
   );
 }

@@ -52,8 +52,9 @@ export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsO
 
   return (
     <View className="flex-1">
-      {/* Takes the space left over, so the arc sits above the empty state. */}
-      <View className="flex-1 flex-row items-center">
+      {/* The arc has empty space above its highest card, so pull the row up
+          to sit the chips just under the screen header. */}
+      <View className="flex-row items-center" style={{ marginTop: 12 - ARC_TOP_INSET }}>
         <View className="flex-1 justify-center pr-2" style={{ height: ARC_HEIGHT }}>
           {/* Lines up with the highest card on the arc. */}
           <View style={{ position: "absolute", top: ARC_TOP_INSET, left: 0, right: 8 }}>
@@ -100,7 +101,8 @@ export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsO
         ) : null}
       </View>
 
-      <View className="pb-2">
+      {/* Centered in the space left under the arc. */}
+      <View className="flex-1 justify-center">
         <TransactionsEmptyState />
       </View>
     </View>

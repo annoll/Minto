@@ -1,4 +1,7 @@
+import type { ComponentProps } from "react";
 import { ActivityIndicator, Pressable, type PressableProps } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "../../theme/theme-provider";
 import { Text } from "./text";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
@@ -9,6 +12,10 @@ type ButtonProps = PressableProps & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  /** An Ionicons name, shown before the title. */
+  icon?: ComponentProps<typeof Ionicons>["name"];
+  /** Fully rounded ends instead of rounded corners. */
+  pill?: boolean;
 };
 
 const variants: Record<ButtonVariant, string> = {
@@ -43,9 +50,19 @@ export function Button({
   size = "md",
   loading = false,
   disabled = false,
+  icon,
+  pill = false,
   className,
   ...props
 }: ButtonProps) {
+  const { colors } = useTheme();
+  // Matches the title color of each variant.
+  const iconColors: Record<ButtonVariant, string> = {
+    primary: colors.onPrimary,
+    secondary: colors.textPrimary,
+    outline: colors.textPrimary,
+    ghost: colors.primary,
+  };
   const isDisabled = disabled || loading;
 
   return (
@@ -55,7 +72,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       className={[
-        "flex-row items-center justify-center rounded-xl",
+        "flex-row items-center justify-center gap-1.5",
+        pill ? "rounded-full" : "rounded-xl",
         variants[variant],
         sizes[size],
         isDisabled ? "opacity-50" : "active:opacity-80",
@@ -70,15 +88,20 @@ export function Button({
           color={variant === "primary" ? "#FFFFFF" : "#16A36A"}
         />
       ) : (
-        <Text
-          className={[
-            "font-semibold",
-            textVariants[variant],
-            textSizes[size],
-          ].join(" ")}
-        >
-          {title}
-        </Text>
+        <>
+          {icon ? (
+            <Ionicons name={icon} size={16} color={iconColors[variant]} />
+          ) : null}
+          <Text
+            className={[
+              "font-semibold",
+              textVariants[variant],
+              textSizes[size],
+            ].join(" ")}
+          >
+            {title}
+          </Text>
+        </>
       )}
     </Pressable>
   );
