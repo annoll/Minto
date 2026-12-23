@@ -1,14 +1,20 @@
+import { useState } from "react";
 import { Alert, View } from "react-native";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import type { Wallet } from "@/features/wallets/types";
+import { AdjustBalanceForm } from "./adjust-balance-form";
 
-// Transfers, adjustments and card payments aren't built yet.
+// Transfers and card payments aren't built yet.
 function showComingSoon(feature: string) {
   Alert.alert(feature, "This isn't available yet. It's coming soon.");
 }
 
 /** Shortcuts under the balance: credit wallets get paid, the rest move money. */
 export function WalletQuickActions({ type }: { type: Wallet["type"] }) {
+  const [isAdjusting, setIsAdjusting] = useState(false);
+  const closeAdjust = () => setIsAdjusting(false);
+
   return (
     <View className="mt-3 flex-row flex-wrap gap-2">
       {type !== "credit" ? (
@@ -25,7 +31,7 @@ export function WalletQuickActions({ type }: { type: Wallet["type"] }) {
             variant="secondary"
             size="sm"
             pill
-            onPress={() => showComingSoon("Adjust balance")}
+            onPress={() => setIsAdjusting(true)}
           />
         </>
       ) : (
@@ -37,6 +43,10 @@ export function WalletQuickActions({ type }: { type: Wallet["type"] }) {
           onPress={() => showComingSoon("Pay card")}
         />
       )}
+
+      <BottomSheet visible={isAdjusting} onClose={closeAdjust}>
+        <AdjustBalanceForm onClose={closeAdjust} />
+      </BottomSheet>
     </View>
   );
 }
