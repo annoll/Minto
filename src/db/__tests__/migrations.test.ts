@@ -91,3 +91,18 @@ describeWithSqlite("an install that already had the first categories", () => {
     expect(others.map((row) => row.icon)).toEqual(["grid", "grid"]);
   });
 });
+
+describeWithSqlite("default category colors", () => {
+  it("gives every category a color", () => {
+    const rows = createSqliteDatabase().select().from(categories).all();
+    const colorOf = Object.fromEntries(rows.map((row) => [row.id, row.color]));
+
+    expect(rows.every((row) => /^#[0-9A-F]{6}$/.test(row.color ?? ""))).toBe(true);
+    expect(colorOf).toMatchObject({
+      cat_food: "#F97316",
+      cat_bonus: "#F59E0B",
+      cat_other_expense: "#64748B",
+      cat_other_income: "#64748B",
+    });
+  });
+});
