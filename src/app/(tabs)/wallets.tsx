@@ -96,6 +96,7 @@ export default function WalletsScreen() {
             reload();
           }}
           onEdit={editWallet}
+          onUndone={reload}
         />
       ) : null}
     </View>

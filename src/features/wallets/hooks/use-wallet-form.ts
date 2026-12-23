@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 import {
   DEFAULT_WALLET_COLOR,
   DEFAULT_WALLET_ICON,
@@ -33,6 +34,7 @@ type UseWalletFormOptions = {
  * renders; everything it needs to read or change comes from here.
  */
 export function useWalletForm({ onSaved, wallet }: UseWalletFormOptions) {
+  const toast = useToast();
   // Read once: after this the fields belong to the user.
   const [initial] = useState(() => (wallet ? getEditFormValues(wallet) : null));
 
@@ -176,6 +178,10 @@ export function useWalletForm({ onSaved, wallet }: UseWalletFormOptions) {
         });
       }
 
+      toast.success({
+        title: wallet ? "Changes saved" : "Wallet added",
+        description: details.name,
+      });
       onSaved();
     } catch {
       setSaveError("Couldn't save this wallet. Please try again.");

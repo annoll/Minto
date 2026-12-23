@@ -47,6 +47,8 @@ type WalletDetailsOverlayProps = {
   /** Called after the closing animation has finished. */
   onClosed: () => void;
   onEdit: (wallet: Wallet) => void;
+  /** Called when an archive is undone, which can be after this has closed. */
+  onUndone: () => void;
 };
 
 /** The small card as it looks on the arc. It fades out as the big one fades in. */
@@ -104,6 +106,7 @@ export function WalletDetailsOverlay({
   origin,
   onClosed,
   onEdit,
+  onUndone,
 }: WalletDetailsOverlayProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -146,7 +149,7 @@ export function WalletDetailsOverlay({
   }, [progress, onClosed, setTabBarHidden]);
 
   // Archiving, restoring and deleting all close the details when they succeed.
-  const actions = useWalletActions(wallet, close);
+  const actions = useWalletActions(wallet, close, onUndone);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener(

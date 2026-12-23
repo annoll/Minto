@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Alert } from "react-native";
+import { useToast } from "@/components/ui/toast";
 import {
   archiveWallet,
   deleteWallet,
@@ -10,18 +11,30 @@ import type { Wallet } from "@/features/wallets/types";
 
 /**
  * Archive, restore and delete for one wallet, with the confirmation dialogs.
- * `onDone` runs after the change is saved.
+ * `onDone` runs after the change is saved. `onUndone` runs after an archive is
+ * undone from the toast, which can be after the caller has closed.
  */
-export function useWalletActions(wallet: Wallet, onDone: () => void) {
+export function useWalletActions(wallet: Wallet, onDone: () => void, onUndone: () => void) {
+  const toast = useToast();
   // Stops a second tap from running the action twice.
   const isBusy = useRef(false);
 
-  async function run(action: () => Promise<unknown>, failureTitle: string) {
+  async function run(
+    action: () => Promise<unknown>,
+    successTitle: string,
+    failureTitle: string,
+    undo?: () => void,
+  ) {
     if (isBusy.current) return;
     isBusy.current = true;
 
     try {
       await action();
+      toast.success({
+        title: successTitle,
+        description: wallet.name,
+        ...(undo ? { action: { label: "Undo", onPress: undo }, duration: 5000 } : {}),
+      });
       onDone();
     } catch (reason) {
       isBusy.current = false;
@@ -35,6 +48,19 @@ export function useWalletActions(wallet: Wallet, onDone: () => void) {
     }
   }
 
+  async function undoArchive() {
+    try {
+      await restoreWallet(wallet.id);
+      toast.success({ title: "Wallet restored", description: wallet.name });
+      onUndone();
+    } catch {
+      toast.error({
+        title: "Couldn't undo",
+        description: "You can restore it from Archived.",
+      });
+    }
+  }
+
   function confirmArchive() {
     Alert.alert(
       `Archive ${wallet.name}?`,
@@ -43,7 +69,13 @@ export function useWalletActions(wallet: Wallet, onDone: () => void) {
         { text: "Cancel", style: "cancel" },
         {
           text: "Archive",
-          onPress: () => run(() => archiveWallet(wallet.id), "Couldn't archive this wallet"),
+          onPress: () =>
+            run(
+              () => archiveWallet(wallet.id),
+              "Wallet archived",
+              "Couldn't archive this wallet",
+              undoArchive,
+            ),
         },
       ],
       { cancelable: true },
@@ -59,7 +91,12 @@ export function useWalletActions(wallet: Wallet, onDone: () => void) {
         {
           text: "Delete",
           style: "destructive",
-          onPress: () => run(() => deleteWallet(wallet.id), "Couldn't delete this wallet"),
+          onPress: () =>
+            run(
+              () => deleteWallet(wallet.id),
+              "Wallet deleted",
+              "Couldn't delete this wallet",
+            ),
         },
       ],
       { cancelable: true },
@@ -67,7 +104,11 @@ export function useWalletActions(wallet: Wallet, onDone: () => void) {
   }
 
   function restore() {
-    run(() => restoreWallet(wallet.id), "Couldn't restore this wallet");
+    run(
+      () => restoreWallet(wallet.id),
+      "Wallet restored",
+      "Couldn't restore this wallet",
+    );
   }
 
   return { confirmArchive, confirmDelete, restore };
