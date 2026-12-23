@@ -4,27 +4,35 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import type { Wallet } from "@/features/wallets/types";
 import { AdjustBalanceForm } from "./adjust-balance-form";
+import { TransferForm } from "./transfer-form";
 
-// Transfers and card payments aren't built yet.
+// Card payments aren't built yet.
 function showComingSoon(feature: string) {
   Alert.alert(feature, "This isn't available yet. It's coming soon.");
 }
 
+type WalletQuickActionsProps = {
+  wallet: Wallet;
+  /** Every wallet, to choose a transfer destination from. */
+  wallets: Wallet[];
+};
+
 /** Shortcuts under the balance: credit wallets get paid, the rest move money. */
-export function WalletQuickActions({ type }: { type: Wallet["type"] }) {
+export function WalletQuickActions({ wallet, wallets }: WalletQuickActionsProps) {
+  const [isTransferring, setIsTransferring] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
   const closeAdjust = () => setIsAdjusting(false);
 
   return (
     <View className="mt-3 flex-row flex-wrap gap-2">
-      {type !== "credit" ? (
+      {wallet.type !== "credit" ? (
         <>
           <Button
             title="Transfer"
             icon="swap-horizontal"
             size="sm"
             pill
-            onPress={() => showComingSoon("Transfer")}
+            onPress={() => setIsTransferring(true)}
           />
           <Button
             title="Adjust"
@@ -43,6 +51,10 @@ export function WalletQuickActions({ type }: { type: Wallet["type"] }) {
           onPress={() => showComingSoon("Pay card")}
         />
       )}
+
+      <BottomSheet visible={isTransferring} onClose={() => setIsTransferring(false)}>
+        <TransferForm source={wallet} wallets={wallets} />
+      </BottomSheet>
 
       <BottomSheet visible={isAdjusting} onClose={closeAdjust}>
         <AdjustBalanceForm onClose={closeAdjust} />

@@ -66,7 +66,7 @@ export function WalletsOverview({ wallets, onAddWallet, onOpenWallet }: WalletsO
           </View>
 
           {visible.length > 0 ? (
-            <WalletBalance wallet={visible[index]} />
+            <WalletBalance wallet={visible[index]} wallets={wallets} />
           ) : (
             <Text className="text-sm text-text-secondary">
               No wallets to show here yet.

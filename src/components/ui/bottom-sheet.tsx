@@ -7,6 +7,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -132,59 +133,62 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: "flex-end" }}>
-        <Animated.View
-          style={[
-            { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
-            fadeStyle,
-          ]}
-        >
-          <Animated.View style={[{ flex: 1 }, dragFadeStyle]}>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              style={{ flex: 1, backgroundColor: colors.overlay }}
-            />
+      {/* A Modal is a separate window, so gestures inside it need their own root. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: "flex-end" }}>
+          <Animated.View
+            style={[
+              { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+              fadeStyle,
+            ]}
+          >
+            <Animated.View style={[{ flex: 1 }, dragFadeStyle]}>
+              <Pressable
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                style={{ flex: 1, backgroundColor: colors.overlay }}
+              />
+            </Animated.View>
           </Animated.View>
-        </Animated.View>
 
-        <Animated.View
-          accessibilityViewIsModal
-          onAccessibilityEscape={onClose}
-          onLayout={(event) => {
-            const isFirstLayout = height.value === 0;
-            height.value = event.nativeEvent.layout.height;
-            if (isFirstLayout && visible) open();
-          }}
-          style={[
-            {
-              maxHeight: windowHeight - insets.top - 12,
-              paddingBottom: insets.bottom + 16,
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-              backgroundColor: colors.surface,
-            },
-            sheetStyle,
-          ]}
-        >
-          <View
-            {...panResponder.panHandlers}
-            style={{ height: 32, alignItems: "center", justifyContent: "center" }}
+          <Animated.View
+            accessibilityViewIsModal
+            onAccessibilityEscape={onClose}
+            onLayout={(event) => {
+              const isFirstLayout = height.value === 0;
+              height.value = event.nativeEvent.layout.height;
+              if (isFirstLayout && visible) open();
+            }}
+            style={[
+              {
+                maxHeight: windowHeight - insets.top - 12,
+                paddingBottom: insets.bottom + 16,
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                backgroundColor: colors.surface,
+              },
+              sheetStyle,
+            ]}
           >
             <View
-              style={{
-                width: 40,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: colors.borderStrong,
-              }}
-            />
-          </View>
+              {...panResponder.panHandlers}
+              style={{ height: 32, alignItems: "center", justifyContent: "center" }}
+            >
+              <View
+                style={{
+                  width: 40,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: colors.borderStrong,
+                }}
+              />
+            </View>
 
-          <View style={{ flexShrink: 1, paddingHorizontal: 20 }}>{children}</View>
-        </Animated.View>
-      </KeyboardAvoidingView>
+            <View style={{ flexShrink: 1, paddingHorizontal: 20 }}>{children}</View>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

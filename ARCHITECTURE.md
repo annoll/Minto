@@ -83,6 +83,9 @@ Current ownership:
   Tapping the selected card on the Wallets screen opens `WalletDetailsOverlay`, which morphs from the card on the same screen
   (no navigation or shared element transition); it hides the tab bar and closes with the back button or the back arrow. Its header edits, deletes and archives (or restores) the wallet.
   The Wallets screen filters by type with `WalletFilterBar` chips; "Archived" appears while something is archived.
+  Transfer opens a bottom sheet where the source card is dragged onto a destination (`transfer-form.tsx`);
+  `services/transfer-service.ts` moves the money. Service transactions that must roll back need a synchronous callback,
+  because the Expo SQLite driver commits as soon as the callback returns.
   A wallet's type and starting balance can't be edited. Delete is only allowed when no transaction or goal
   contribution refers to the wallet; otherwise it can only be archived.
   The form supports the Credit type (subtype, limit, billing/due day); an amount owed is stored as a negative balance.

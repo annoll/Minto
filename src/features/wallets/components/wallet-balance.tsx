@@ -13,9 +13,11 @@ import { WalletQuickActions } from "./wallet-quick-actions";
 
 type WalletBalanceProps = {
   wallet: Wallet;
+  /** Every wallet, for actions that involve a second one. */
+  wallets: Wallet[];
 };
 
-export function WalletBalance({ wallet }: WalletBalanceProps) {
+export function WalletBalance({ wallet, wallets }: WalletBalanceProps) {
   const { colors } = useTheme();
   const [hidden, setHidden] = useState(false);
   const isCredit = wallet.type === "credit";
@@ -104,7 +106,7 @@ export function WalletBalance({ wallet }: WalletBalanceProps) {
       </Text>
 
       {/* An archived wallet has to be restored before it can be used. */}
-      {wallet.isArchived ? null : <WalletQuickActions type={wallet.type} />}
+      {wallet.isArchived ? null : <WalletQuickActions wallet={wallet} wallets={wallets} />}
     </View>
   );
 }
