@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/text";
 import { getWalletIconName } from "@/features/wallets/data/wallet-appearance";
 import type { Wallet } from "@/features/wallets/types";
+import { getCreditUsage } from "@/features/wallets/utils/credit-usage";
 import { getReadableTextColor } from "@/features/wallets/utils/readable-text-color";
 import { formatCurrency } from "@/lib/utils";
 import { useTheme } from "@/theme/theme-provider";
@@ -49,7 +50,9 @@ export function MiniWalletCard({ wallet }: { wallet: Wallet }) {
         minimumFontScale={0.7}
         style={{ fontSize: 12, color: textColor, opacity: 0.9 }}
       >
-        {formatCurrency(wallet.balance)}
+        {wallet.type === "credit"
+          ? `Owed ${formatCurrency(getCreditUsage(wallet.balance, wallet.creditLimit).used)}`
+          : formatCurrency(wallet.balance)}
       </Text>
     </View>
   );

@@ -26,6 +26,12 @@ export const ARC_TOP_INSET = Math.round(
     (CARD_HEIGHT * 0.74) / 2,
 );
 
+/**
+ * How far the arc is moved down on the Wallets screen. Without it, the cards
+ * above the center reach into the screen header while scrolling.
+ */
+export const ARC_DROP = 28;
+
 /** Vertical distance between neighbouring cards, and the drag per card. */
 export const ARC_ITEM_SPACING =
   ARC_RADIUS * Math.sin((ARC_STEP_DEGREES * Math.PI) / 180);

@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import {
+  createCardPayment,
   createTransfer,
   InsufficientBalanceError,
+  OverpaymentError,
 } from "@/features/wallets/services/transfer-service";
 import type { Wallet } from "@/features/wallets/types";
+import { getCreditUsage } from "@/features/wallets/utils/credit-usage";
 import { checkTransferAmount } from "@/features/wallets/utils/transfer-amount";
 import { createId, formatCurrency } from "@/lib/utils";
 
@@ -15,7 +18,10 @@ type UseTransferOptions = {
   onDone: () => void;
 };
 
-/** Amount field and saving for one transfer between two chosen wallets. */
+/**
+ * Amount field and saving for money moving between two chosen wallets. It is a
+ * card payment when the destination is a credit wallet.
+ */
 export function useTransfer({ source, destination, onDone }: UseTransferOptions) {
   const toast = useToast();
   const [input, setInput] = useState("");
@@ -23,7 +29,11 @@ export function useTransfer({ source, destination, onDone }: UseTransferOptions)
   const [isSaving, setIsSaving] = useState(false);
   // Stops a second tap from transferring twice.
   const isBusy = useRef(false);
-  const { amount, error } = checkTransferAmount(input, source.balance);
+  const isPayment = destination.type === "credit";
+  const owed = isPayment
+    ? getCreditUsage(destination.balance, destination.creditLimit).used
+    : undefined;
+  const { amount, error } = checkTransferAmount(input, source.balance, owed);
 
   function changeAmount(value: string) {
     setInput(value);
@@ -36,14 +46,16 @@ export function useTransfer({ source, destination, onDone }: UseTransferOptions)
     setIsSaving(true);
 
     try {
-      await createTransfer({
+      const save = isPayment ? createCardPayment : createTransfer;
+
+      await save({
         id: createId("txn"),
         sourceWalletId: source.id,
         destinationWalletId: destination.id,
         amount,
       });
       toast.success({
-        title: `Transferred ${formatCurrency(amount)}`,
+        title: `${isPayment ? "Paid" : "Transferred"} ${formatCurrency(amount)}`,
         description: `${source.name} → ${destination.name}`,
       });
       // Stays "saving" from here on, so the closing sheet can't be used again.
@@ -53,14 +65,16 @@ export function useTransfer({ source, destination, onDone }: UseTransferOptions)
       setIsSaving(false);
       // Shown in the sheet, because a toast would be hidden behind it.
       setSaveError(
-        reason instanceof InsufficientBalanceError
+        reason instanceof InsufficientBalanceError || reason instanceof OverpaymentError
           ? reason.message
-          : "Couldn't transfer. Please try again.",
+          : "Couldn't save. Please try again.",
       );
     }
   }
 
   return {
+    isPayment,
+    owed,
     input,
     changeAmount,
     // Once saving, the balance drops and would wrongly flag the same amount.

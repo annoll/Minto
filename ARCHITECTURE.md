@@ -84,7 +84,8 @@ Current ownership:
   (no navigation or shared element transition); it hides the tab bar and closes with the back button or the back arrow. Its header edits, deletes and archives (or restores) the wallet.
   The Wallets screen filters by type with `WalletFilterBar` chips; "Archived" appears while something is archived.
   Transfer opens a bottom sheet where the source card is dragged onto a destination (`transfer-form.tsx`);
-  then `transfer-confirm.tsx` takes the amount (`use-transfer.ts`) and `services/transfer-service.ts` moves the money. Service transactions that must roll back need a synchronous callback,
+  then `transfer-confirm.tsx` takes the amount (`use-transfer.ts`) and `services/transfer-service.ts` moves the money.
+  Pay card (`pay-card-form.tsx`) is the mirror image: pick the paying wallet, drag it onto the card. Service transactions that must roll back need a synchronous callback,
   because the Expo SQLite driver commits as soon as the callback returns.
   A wallet's type and starting balance can't be edited. Delete is only allowed when no transaction or goal
   contribution refers to the wallet; otherwise it can only be archived.

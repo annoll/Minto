@@ -17,4 +17,12 @@ describe("checkTransferAmount", () => {
       error: "Only ₱1,000.00 available.",
     });
   });
+
+  it("blocks paying a card more than is owed", () => {
+    expect(checkTransferAmount("500", 100000, 50000)).toEqual({ amount: 50000 });
+    expect(checkTransferAmount("500.01", 100000, 50000)).toEqual({
+      amount: null,
+      error: "Only ₱500.00 is owed.",
+    });
+  });
 });

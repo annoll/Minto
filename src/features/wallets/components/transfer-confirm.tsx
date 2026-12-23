@@ -75,11 +75,15 @@ export function TransferConfirm({
           placeholder="0.00"
           editable={!transfer.isSaving}
           error={transfer.error}
-          helperText={`Available: ${formatCurrency(source.balance)}`}
+          helperText={
+            transfer.owed === undefined
+              ? `Available: ${formatCurrency(source.balance)}`
+              : `Owed: ${formatCurrency(transfer.owed)} · Available: ${formatCurrency(source.balance)}`
+          }
         />
 
         <Button
-          title="Confirm transfer"
+          title={transfer.isPayment ? "Confirm payment" : "Confirm transfer"}
           pill
           disabled={!transfer.canSubmit}
           loading={transfer.isSaving}

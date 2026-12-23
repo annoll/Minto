@@ -1,15 +1,11 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import type { Wallet } from "@/features/wallets/types";
 import { AdjustBalanceForm } from "./adjust-balance-form";
+import { PayCardForm } from "./pay-card-form";
 import { TransferForm } from "./transfer-form";
-
-// Card payments aren't built yet.
-function showComingSoon(feature: string) {
-  Alert.alert(feature, "This isn't available yet. It's coming soon.");
-}
 
 type WalletQuickActionsProps = {
   wallet: Wallet;
@@ -22,6 +18,7 @@ type WalletQuickActionsProps = {
 /** Shortcuts under the balance: credit wallets get paid, the rest move money. */
 export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickActionsProps) {
   const [isTransferring, setIsTransferring] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
   const closeAdjust = () => setIsAdjusting(false);
 
@@ -50,7 +47,7 @@ export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickAc
           icon="card"
           size="sm"
           pill
-          onPress={() => showComingSoon("Pay card")}
+          onPress={() => setIsPaying(true)}
         />
       )}
 
@@ -60,6 +57,17 @@ export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickAc
           wallets={wallets}
           onDone={() => {
             setIsTransferring(false);
+            onChanged();
+          }}
+        />
+      </BottomSheet>
+
+      <BottomSheet visible={isPaying} onClose={() => setIsPaying(false)}>
+        <PayCardForm
+          card={wallet}
+          wallets={wallets}
+          onDone={() => {
+            setIsPaying(false);
             onChanged();
           }}
         />

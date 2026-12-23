@@ -1,7 +1,12 @@
 jest.mock("../../../../db/client", () => ({ db: {} }));
 import { asc } from "drizzle-orm";
 import { transactions, wallets } from "../../../../db/schema";
-import { createTransfer, InsufficientBalanceError } from "../transfer-service";
+import {
+  createCardPayment,
+  createTransfer,
+  InsufficientBalanceError,
+  OverpaymentError,
+} from "../transfer-service";
 import { createSqliteDatabase, sqlite } from "../../../../db/__tests__/sqlite-database";
 
 const describeWithSqlite = sqlite ? describe : describe.skip;
@@ -107,5 +112,48 @@ describeWithSqlite("createTransfer", () => {
 
     expect(balances()).toEqual(before);
     expect(recorded()).toHaveLength(1);
+  });
+});
+
+const payment = {
+  id: "p1",
+  sourceWalletId: "gcash",
+  destinationWalletId: "card",
+  amount: 1500,
+};
+
+describeWithSqlite("createCardPayment", () => {
+  it("takes the money and lowers what is owed", async () => {
+    const { database, balances, recorded } = setup();
+
+    await createCardPayment(payment, database);
+
+    expect(balances()).toMatchObject({ gcash: 98500, card: -500 });
+    expect(recorded()).toEqual([
+      expect.objectContaining({ type: "transfer", destinationWalletId: "card" }),
+    ]);
+  });
+
+  it("allows paying exactly what is owed", async () => {
+    const { database, balances } = setup();
+
+    await createCardPayment({ ...payment, amount: 2000 }, database);
+
+    expect(balances()).toMatchObject({ gcash: 98000, card: 0 });
+  });
+
+  it.each([
+    ["more than is owed", { amount: 2001 }, OverpaymentError],
+    ["more than the balance", { sourceWalletId: "maya", amount: 501 }, InsufficientBalanceError],
+    ["a wallet that isn't a card", { destinationWalletId: "maya" }, "Only a credit wallet"],
+    ["an archived source", { sourceWalletId: "old" }, "archived"],
+  ])("refuses %s and changes nothing", async (_case, change, error) => {
+    const { database, balances, recorded } = setup();
+    const before = balances();
+
+    await expect(createCardPayment({ ...payment, ...change }, database)).rejects.toThrow(error);
+
+    expect(balances()).toEqual(before);
+    expect(recorded()).toEqual([]);
   });
 });

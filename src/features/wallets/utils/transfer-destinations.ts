@@ -11,3 +11,12 @@ export function getTransferDestinations<T extends TransferWallet>(
     (wallet) => wallet.id !== sourceId && wallet.type !== "credit" && !wallet.isArchived,
   );
 }
+
+/** The wallets a card can be paid from: ones that have money in them. */
+export function getPaymentSources<T extends TransferWallet & Pick<Wallet, "balance">>(
+  wallets: readonly T[],
+): T[] {
+  return wallets.filter(
+    (wallet) => wallet.type !== "credit" && !wallet.isArchived && wallet.balance > 0,
+  );
+}

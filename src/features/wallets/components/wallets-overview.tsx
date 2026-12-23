@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { EmptyState } from "../../../components/ui";
 import { Text } from "@/components/ui/text";
 import type { Wallet } from "../types";
-import { ARC_HEIGHT, ARC_TOP_INSET } from "../utils/arc-layout";
+import { ARC_DROP, ARC_HEIGHT, ARC_TOP_INSET } from "../utils/arc-layout";
 import {
   filterWallets,
   getWalletFilterOptions,
@@ -85,31 +85,34 @@ export function WalletsOverview({
           )}
         </View>
 
-        {visible.length > 0 ? (
-          <WalletCardArc
-            // A new filter is a new list, so the arc starts again from the top.
-            key={activeFilter}
-            wallets={visible}
-            selectedIndex={index}
-            onSelectedIndexChange={setSelectedIndex}
-            onOpenWallet={onOpenWallet}
-          />
-        ) : null}
+        {/* Moved down on its own, so the chips and balance stay where they are. */}
+        <View className="flex-row items-center" style={{ top: ARC_DROP }}>
+          {visible.length > 0 ? (
+            <WalletCardArc
+              // A new filter is a new list, so the arc starts again from the top.
+              key={activeFilter}
+              wallets={visible}
+              selectedIndex={index}
+              onSelectedIndexChange={setSelectedIndex}
+              onOpenWallet={onOpenWallet}
+            />
+          ) : null}
 
-        {visible.length <= MAX_DOTS && visible.length > 1 ? (
-          <View className="ml-1 items-center gap-1.5">
-            {visible.map((wallet, dotIndex) => (
-              <View
-                key={wallet.id}
-                className={
-                  dotIndex === index
-                    ? "h-4 w-1 rounded-full bg-text-primary"
-                    : "h-1 w-1 rounded-full bg-text-primary opacity-25"
-                }
-              />
-            ))}
-          </View>
-        ) : null}
+          {visible.length <= MAX_DOTS && visible.length > 1 ? (
+            <View className="ml-1 items-center gap-1.5">
+              {visible.map((wallet, dotIndex) => (
+                <View
+                  key={wallet.id}
+                  className={
+                    dotIndex === index
+                      ? "h-4 w-1 rounded-full bg-text-primary"
+                      : "h-1 w-1 rounded-full bg-text-primary opacity-25"
+                  }
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
       </View>
 
       {/* Centered in the space left under the arc. */}

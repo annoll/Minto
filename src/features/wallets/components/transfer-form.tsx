@@ -1,43 +1,21 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Animated, {
-  Easing,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  type SharedValue,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Text } from "@/components/ui/text";
 import type { Wallet } from "@/features/wallets/types";
 import { getTransferDestinations } from "@/features/wallets/utils/transfer-destinations";
 import { getTimingConfig } from "@/theme/reanimated-motion";
-import { useTheme } from "@/theme/theme-provider";
+import {
+  DragHint,
+  followDrag,
+  releaseDrag,
+  resetDrop,
+  useDropTarget,
+} from "./drop-target";
 import { MINI_CARD_HEIGHT, MINI_CARD_WIDTH, MiniWalletCard } from "./mini-wallet-card";
 import { TransferConfirm } from "./transfer-confirm";
 import { TransferWheel, WHEEL_HEIGHT } from "./transfer-wheel";
-
-/** How far across the card must be dragged before letting go picks the wallet. */
-const DROP_THRESHOLD = 0.6;
-
-function Chevron({ index, phase }: { index: number; phase: SharedValue<number> }) {
-  const { colors } = useTheme();
-  // A highlight that travels from the first chevron to the last.
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.25 + 0.75 * Math.max(0, 1 - Math.abs(phase.value * 4 - (index + 0.5))),
-  }));
-
-  return (
-    <Animated.View style={[{ marginHorizontal: -3 }, style]}>
-      <Ionicons name="chevron-forward" size={20} color={colors.primary} />
-    </Animated.View>
-  );
-}
 
 type TransferFormProps = {
   source: Wallet;
@@ -58,77 +36,34 @@ export function TransferForm({ source, wallets, onDone }: TransferFormProps) {
   const [destination, setDestination] = useState<Wallet | null>(null);
 
   const position = useSharedValue(0);
-  const dragX = useSharedValue(0);
-  const distance = useSharedValue(0);
-  const isArmed = useSharedValue(false);
-  const glow = useSharedValue(0);
-  const phase = useSharedValue(0);
+  const target = useDropTarget();
   // Built here because the gesture callbacks can't call getTimingConfig.
   const settle = getTimingConfig("normal", "enter");
-
-  useEffect(() => {
-    phase.value = withRepeat(
-      withTiming(1, { duration: 1200, easing: Easing.linear }),
-      -1,
-    );
-  }, [phase]);
-
-  function tick() {
-    // Not every device can vibrate, and that's fine.
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  }
 
   function choose(index: number) {
     if (canTransfer) setDestination(destinations[index] ?? null);
   }
 
   function reset() {
-    dragX.value = 0;
-    isArmed.value = false;
-    glow.value = 0;
+    resetDrop(target);
     setDestination(null);
   }
-
-  useAnimatedReaction(
-    () => isArmed.value,
-    (armed, wasArmed) => {
-      if (wasArmed === null || armed === wasArmed) return;
-
-      glow.value = withTiming(armed ? 1 : 0, settle);
-      if (armed) scheduleOnRN(tick);
-    },
-  );
 
   const pan = usePanGesture({
     enabled: canTransfer,
     activeOffsetX: [-8, 8],
     failOffsetY: [-24, 24],
     onUpdate: (event) => {
-      const x = Math.min(Math.max(event.translationX, 0), distance.value);
-
-      dragX.value = x;
-      isArmed.value = distance.value > 0 && x >= distance.value * DROP_THRESHOLD;
+      followDrag(target, event.translationX);
     },
     onDeactivate: () => {
-      if (!isArmed.value) {
-        dragX.value = withTiming(0, settle);
-        return;
-      }
-
-      dragX.value = withTiming(distance.value, settle, (finished) => {
-        if (finished) scheduleOnRN(choose, Math.round(position.value));
-      });
+      releaseDrag(target, settle, choose, Math.round(position.value));
     },
   });
 
+  const { dragX, distance, glow } = target;
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: dragX.value }],
-  }));
-
-  // The hint gets out of the way as the card moves over it.
-  const hintStyle = useAnimatedStyle(() => ({
-    opacity:
-      distance.value > 0 ? Math.max(1 - (2 * dragX.value) / distance.value, 0) : 1,
   }));
 
   return (
@@ -162,34 +97,14 @@ export function TransferForm({ source, wallets, onDone }: TransferFormProps) {
         >
           {destinations.length > 0 ? (
             <>
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  {
-                    position: "absolute",
-                    top: 0,
-                    bottom: 0,
-                    left: MINI_CARD_WIDTH,
-                    right: MINI_CARD_WIDTH,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                  hintStyle,
-                ]}
-              >
-                <View style={{ flexDirection: "row" }}>
-                  <Chevron index={0} phase={phase} />
-                  <Chevron index={1} phase={phase} />
-                  <Chevron index={2} phase={phase} />
-                </View>
-                <Text className="text-xs text-text-secondary">Drag</Text>
-              </Animated.View>
+              <DragHint target={target} />
 
               <View style={{ position: "absolute", top: 0, right: 0 }}>
                 <TransferWheel
                   wallets={destinations}
                   position={position}
                   glow={glow}
+                  chooseLabel={(name) => `Transfer to ${name}`}
                   selectedIndex={selectedIndex}
                   onSelectedIndexChange={setSelectedIndex}
                   onChoose={choose}
