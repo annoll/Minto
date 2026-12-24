@@ -1,7 +1,5 @@
-import type { ComponentProps } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { PressableScale, Text } from "@/components/ui";
+import { CategoryIcon, PressableScale, Text } from "@/components/ui";
 import { useTheme } from "@/theme/theme-provider";
 import type { Category } from "../types";
 
@@ -23,7 +21,6 @@ export function CategoryPicker({ categories, value, onChange }: CategoryPickerPr
     >
       {categories.map((category) => {
         const selected = category.id === value;
-        const color = category.color ?? colors.primary;
 
         return (
           <View key={category.id} className="w-1/4 p-1">
@@ -39,17 +36,7 @@ export function CategoryPicker({ categories, value, onChange }: CategoryPickerPr
                 backgroundColor: selected ? colors.primarySubtle : "transparent",
               }}
             >
-              <View
-                className="h-12 w-12 items-center justify-center rounded-2xl"
-                // Category colors are six-digit hex, so this adds transparency.
-                style={{ backgroundColor: `${color}26` }}
-              >
-                <Ionicons
-                  name={(category.icon ?? "grid") as ComponentProps<typeof Ionicons>["name"]}
-                  size={22}
-                  color={color}
-                />
-              </View>
+              <CategoryIcon icon={category.icon} color={category.color} />
 
               <Text
                 numberOfLines={1}

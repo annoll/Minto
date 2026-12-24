@@ -7,7 +7,9 @@ type TransactionRowProps = {
   category: string;
   amount: string;
   date?: string;
+  /** The category's Ionicons name and color. */
   icon: string;
+  color?: string;
   type: "income" | "expense";
 };
 
@@ -17,13 +19,14 @@ export function TransactionRow({
   amount,
   date,
   icon,
+  color,
   type,
 }: TransactionRowProps) {
   const isIncome = type === "income";
 
   return (
     <View className="flex-row items-center gap-3 py-3">
-      <CategoryIcon icon={icon} size="md" />
+      <CategoryIcon icon={icon} color={color} />
 
       <View className="flex-1 gap-1">
         <Text className="font-semibold text-text-primary" numberOfLines={1}>
