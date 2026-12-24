@@ -80,18 +80,6 @@ describeWithSqlite("upgrading a database that has data", () => {
   });
 });
 
-describeWithSqlite("an install that already had the first categories", () => {
-  it("gets the grid icon on both Other categories", async () => {
-    const database = createSqliteDatabase({ migrated: false });
-    await migrate(database, readMigrations(3));
-
-    await migrate(database, readMigrations());
-
-    const others = database.select().from(categories).all().filter((row) => row.name === "Other");
-    expect(others.map((row) => row.icon)).toEqual(["grid", "grid"]);
-  });
-});
-
 describeWithSqlite("default category colors", () => {
   it("gives every category a color", () => {
     const rows = createSqliteDatabase().select().from(categories).all();

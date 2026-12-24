@@ -29,27 +29,6 @@
       "when": 1798068158159,
       "tag": "0003_default_categories",
       "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1798068523433,
-      "tag": "0004_other_category_icon",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1798068974288,
-      "tag": "0005_category_colors",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1798069489235,
-      "tag": "0006_category_color_order",
-      "breakpoints": true
     }
   ]
 }
