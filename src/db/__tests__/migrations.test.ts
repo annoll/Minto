@@ -43,7 +43,11 @@ describeWithSqlite("upgrading a database that has data", () => {
 
     await migrate(database, readMigrations());
 
-    expect(database.select().from(transactions).all()).toEqual(before);
+    // `before` reads through today's schema, so a column added since then has no
+    // real value in it yet. After the upgrade it is empty.
+    expect(database.select().from(transactions).all()).toEqual(
+      before.map((row) => ({ ...row, balanceAfter: null })),
+    );
     expect(database.select().from(wallets).all()).toHaveLength(2);
   });
 

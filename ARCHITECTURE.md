@@ -99,6 +99,7 @@ Current ownership:
   Pay card (`pay-card-form.tsx`) is the mirror image: pick the paying wallet, drag it onto the card.
   Adjust (`adjust-balance-form.tsx`) sets a non-credit wallet's balance through `adjustBalance`, which records an
   `adjustment` transaction. Its `amount` is signed (the only type that can be negative) and it has no category.
+  `balanceAfter` keeps what the balance was set to, for the details screen; older adjustments have none.
   Service transactions that must roll back need a synchronous callback,
   because the Expo SQLite driver commits as soon as the callback returns.
   A wallet's type and starting balance can't be edited. Delete is only allowed when no transaction or goal

@@ -26,11 +26,18 @@ export function getTransactionDetails(entry: TransactionDetails) {
     ];
   } else if (entry.type === "adjustment") {
     screenTitle = "Adjustment";
-    rows = [
-      { label: "Wallet", value: wallet },
-      { label: "Balance", value: entry.amount < 0 ? "Lowered" : "Raised" },
-      date,
-    ];
+    rows = [{ label: "Wallet", value: wallet }];
+
+    // Older adjustments didn't save the balance, and working it out from
+    // history would be wrong once anything has been deleted.
+    if (entry.balanceAfter !== null) {
+      rows.push(
+        { label: "Previous balance", value: formatCurrency(entry.balanceAfter - entry.amount) },
+        { label: "Adjusted balance", value: formatCurrency(entry.balanceAfter) },
+      );
+    }
+
+    rows.push({ label: "Difference", value: amount }, date);
   } else {
     const isIncome = entry.type === "income";
 

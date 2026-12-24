@@ -175,6 +175,7 @@ describeWithSqlite("adjustBalance", () => {
       expect.objectContaining({
         type: "adjustment",
         amount,
+        balanceAfter: balance,
         walletId: "gcash",
         categoryId: null,
         destinationWalletId: null,

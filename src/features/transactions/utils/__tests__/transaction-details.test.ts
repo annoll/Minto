@@ -17,6 +17,7 @@ function entry(change: Partial<TransactionDetails> = {}): TransactionDetails {
     walletName: "GCash",
     walletType: "ewallet",
     walletArchived: false,
+    balanceAfter: null,
     destinationName: null,
     destinationType: null,
     destinationArchived: null,
@@ -46,7 +47,24 @@ describe("getTransactionDetails", () => {
   it("labels the rows of each type", () => {
     expect(labels({ type: "income" })).toEqual(["Category", "Received in", "Date"]);
     expect(labels({ type: "transfer", destinationName: "Maya" })).toEqual(["From", "To", "Date"]);
-    expect(labels({ type: "adjustment" })).toEqual(["Wallet", "Balance", "Date"]);
+    expect(labels({ type: "adjustment" })).toEqual(["Wallet", "Difference", "Date"]);
+  });
+
+  it("shows the balance before and after an adjustment", () => {
+    const { rows } = getTransactionDetails(
+      entry({ type: "adjustment", amount: -15000, balanceAfter: 85000 }),
+    );
+
+    expect(rows.map((row) => row.label)).toEqual([
+      "Wallet",
+      "Previous balance",
+      "Adjusted balance",
+      "Difference",
+      "Date",
+    ]);
+    expect(rows[1].value).toContain("1,000.00");
+    expect(rows[2].value).toContain("850.00");
+    expect(rows[3].value).toMatch(/^-.*150\.00/);
   });
 
   it("names a card payment", () => {

@@ -221,6 +221,7 @@ export async function adjustBalance(
           id,
           type: "adjustment",
           amount: difference,
+          balanceAfter: balance,
           walletId,
           date: now,
           createdAt: now,

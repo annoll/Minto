@@ -62,6 +62,7 @@ function selectEntries(database: TransactionDatabase) {
       walletName: wallets.name,
       walletType: wallets.type,
       walletArchived: wallets.isArchived,
+      balanceAfter: transactions.balanceAfter,
       destinationName: destination.name,
       destinationType: destination.type,
       destinationArchived: destination.isArchived,

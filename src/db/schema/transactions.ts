@@ -36,6 +36,10 @@ export const transactions = sqliteTable(
     note: text("note"),
     date: integer("date").notNull(),
 
+    // What an adjustment set the balance to. Null on every other type, and on
+    // adjustments saved before this column existed.
+    balanceAfter: integer("balance_after"),
+
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },

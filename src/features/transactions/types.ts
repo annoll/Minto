@@ -28,6 +28,8 @@ export type TransactionEntry = {
 export type TransactionDetails = TransactionEntry & {
   walletType: string;
   walletArchived: boolean;
+  /** An adjustment's new balance. Null when it wasn't recorded. */
+  balanceAfter: number | null;
   /** Null when there is no destination wallet. */
   destinationArchived: boolean | null;
 };
