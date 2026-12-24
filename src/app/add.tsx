@@ -1,12 +1,25 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AddTransactionForm } from "@/features/transactions/components/add-transaction-form";
 
 export default function AddScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { type } = useLocalSearchParams<{ type?: string }>();
+
+  if (type === "expense" || type === "income") {
+    return (
+      <AddTransactionForm
+        key={type}
+        initialType={type}
+        onClose={() => router.back()}
+        onAddWallet={() => router.push("/wallet-form")}
+      />
+    );
+  }
 
   const actions = [
     { label: "Expense", icon: "arrow-up-circle", color: "#DC5555" },
@@ -37,7 +50,12 @@ export default function AddScreen() {
         {actions.map((action) => (
           <Pressable
             key={action.label}
-            onPress={() => router.back()}
+            // Transfers aren't wired up here yet.
+            onPress={() =>
+              action.label === "Transfer"
+                ? router.back()
+                : router.setParams({ type: action.label.toLowerCase() })
+            }
             className="flex-row items-center gap-4 rounded-2xl border border-border bg-surface p-4"
           >
             <Ionicons

@@ -75,6 +75,10 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 
 Current ownership:
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
+- **transactions** — add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
+  record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
+  income can't go to a credit wallet. Uses `NumericKeypad` and, for older dates, Android's date dialog
+  (`@react-native-community/datetimepicker`).
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).
@@ -155,8 +159,8 @@ Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 ## Planned (not yet implemented)
 
 Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
-transactions, categories, budgets, insights.
-(The database schema for transactions, categories, and budgets already exists. Wallets are partly built; see above.)
+categories (management), budgets, insights, and transaction history.
+(The database schema for categories and budgets already exists. Wallets are partly built; see above.)
 
 There is also no shared `hooks/`, `utils/`, or `stores/` directory yet. Until one is justified, keep hooks and helpers
 inside the feature that owns them. If something becomes truly cross-feature, discuss before creating a new top-level folder.
