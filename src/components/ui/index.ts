@@ -16,3 +16,4 @@ export * from "./pressable-scale";
 export * from "./text";
 export * from "./bottom-sheet";
 export * from "./toast";
+export * from "./numeric-keypad";
