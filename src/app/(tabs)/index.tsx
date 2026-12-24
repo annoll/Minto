@@ -5,6 +5,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/theme-provider";
+import { Button } from "@/components/ui/button";
+import { TransactionList } from "@/features/transactions/components/transaction-list";
+
+const RECENT_COUNT = 5;
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -24,11 +28,8 @@ export default function HomeScreen() {
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
-    <View
-      className="flex-1 bg-background px-5"
-      style={{ paddingTop: insets.top + 12 }}
-    >
-      <View className="flex-row items-center justify-between">
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 12 }}>
+      <View className="flex-row items-center justify-between px-5">
         <View className="flex-1">
           <Text className="text-sm font-medium text-text-secondary">
             {date}
@@ -67,6 +68,24 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </View>
+
+      <View className="mt-6 flex-row items-center justify-between pl-5 pr-2">
+        <Text
+          accessibilityRole="header"
+          className="text-lg font-bold text-text-primary"
+        >
+          Recent transactions
+        </Text>
+        <Button
+          title="See all"
+          variant="ghost"
+          size="sm"
+          onPress={() => router.navigate("/history")}
+        />
+      </View>
+
+      {/* The bottom inset leaves room for the floating tab bar. */}
+      <TransactionList limit={RECENT_COUNT} bottomInset={insets.bottom + 110} />
     </View>
   );
 }

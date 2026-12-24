@@ -1,7 +1,7 @@
 jest.mock("../../../../db/client", () => ({ db: {} }));
 import { eq } from "drizzle-orm";
 import { transactions, wallets } from "../../../../db/schema";
-import { createEntry, listCategories } from "../transaction-service";
+import { createEntry, listCategories, listTransactions } from "../transaction-service";
 import { createSqliteDatabase, sqlite } from "../../../../db/__tests__/sqlite-database";
 
 const describeWithSqlite = sqlite ? describe : describe.skip;
@@ -122,5 +122,48 @@ describeWithSqlite("listCategories", () => {
     expect(income).toHaveLength(6);
     expect(expenses[0].name).toBe("Food");
     expect(income[0].name).toBe("Salary");
+  });
+});
+
+describeWithSqlite("listTransactions", () => {
+  it("lists every type newest first, with names", async () => {
+    const { database } = setup();
+    await createEntry(expense, database);
+    database
+      .insert(transactions)
+      .values([
+        {
+          id: "move",
+          type: "transfer",
+          amount: 100,
+          walletId: "gcash",
+          destinationWalletId: "card",
+          date: 3000,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+        {
+          id: "fix",
+          type: "adjustment",
+          amount: -50,
+          walletId: "gcash",
+          date: 2000,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ])
+      .run();
+
+    const rows = await listTransactions({}, database);
+
+    expect(rows.map((row) => row.id)).toEqual(["move", "fix", "t1"]);
+    expect(rows[0]).toMatchObject({
+      walletName: "gcash",
+      destinationName: "card",
+      destinationType: "credit",
+      categoryName: null,
+    });
+    expect(rows[2]).toMatchObject({ categoryName: "Food", destinationName: null });
+    expect(await listTransactions({ limit: 2 }, database)).toHaveLength(2);
   });
 });

@@ -9,7 +9,7 @@ import {
   getWalletFilterOptions,
   type WalletFilter,
 } from "../utils/wallet-filter";
-import { TransactionsEmptyState } from "./transactions-empty-state";
+import { TransactionsEmptyState } from "@/features/transactions/components/transactions-empty-state";
 import { WalletBalance } from "./wallet-balance";
 import { WalletCardArc } from "./wallet-card-arc";
 import type { Rect } from "./wallet-details-overlay";

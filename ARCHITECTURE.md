@@ -6,7 +6,7 @@ This document describes the architecture **as it exists today**. Items marked **
 ## Tech Stack (installed)
 
 Expo SDK 58 · React Native 0.88 · Expo Router · NativeWind v5 (Tailwind 4) · expo-sqlite + Drizzle ORM ·
-Reanimated · AsyncStorage (theme preference) · Jest (`jest-expo`).
+Reanimated · FlashList · AsyncStorage (theme preference) · Jest (`jest-expo`).
 `react-hook-form` is installed but not used in `src/` yet. `zod` is used for the wallet form, and `zustand` only for
 `components/navigation/tab-bar-store.ts`, which lets a screen hide the tab bar.
 
@@ -75,7 +75,8 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 
 Current ownership:
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
-- **transactions** — add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
+- **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
+  `DateHeader`s, on History. It loads its own data with `listTransactions`. Also add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
   record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
   income can't go to a credit wallet. The screen has a large amount, date pill, note, category row and `NumericKeypad`, with the wallet (chosen in a
   bottom sheet) beside Save. Dates use Android's date dialog
@@ -160,7 +161,7 @@ Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 ## Planned (not yet implemented)
 
 Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
-categories (management), budgets, insights, and transaction history.
+categories (management), budgets, insights, and editing or deleting transactions.
 (The database schema for categories and budgets already exists. Wallets are partly built; see above.)
 
 There is also no shared `hooks/`, `utils/`, or `stores/` directory yet. Until one is justified, keep hooks and helpers

@@ -1,7 +1,8 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
 import { categories, transactions, wallets } from "../../../db/schema";
-import type { EntryType } from "../types";
+import type { EntryType, TransactionEntry } from "../types";
 import { checkAmount } from "../utils/check-amount";
 
 type TransactionDatabase = typeof db;
@@ -42,6 +43,35 @@ export async function listCategories(
       ),
     )
     .orderBy(asc(categories.createdAt), asc(categories.id));
+}
+
+/** Transactions of every type, newest first. `limit` keeps only that many. */
+export async function listTransactions(
+  { limit }: { limit?: number } = {},
+  database: TransactionDatabase = db,
+): Promise<TransactionEntry[]> {
+  const destination = alias(wallets, "destination");
+  const query = database
+    .select({
+      id: transactions.id,
+      type: transactions.type,
+      amount: transactions.amount,
+      note: transactions.note,
+      date: transactions.date,
+      walletName: wallets.name,
+      destinationName: destination.name,
+      destinationType: destination.type,
+      categoryName: categories.name,
+      categoryIcon: categories.icon,
+      categoryColor: categories.color,
+    })
+    .from(transactions)
+    .innerJoin(wallets, eq(transactions.walletId, wallets.id))
+    .leftJoin(destination, eq(transactions.destinationWalletId, destination.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id));
+
+  return limit ? query.limit(limit) : query;
 }
 
 /**

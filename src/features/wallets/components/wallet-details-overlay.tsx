@@ -26,7 +26,7 @@ import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
 import { getReadableTextColor } from "@/features/wallets/utils/readable-text-color";
 import { useTheme } from "@/theme/theme-provider";
-import { TransactionsEmptyState } from "./transactions-empty-state";
+import { TransactionsEmptyState } from "@/features/transactions/components/transactions-empty-state";
 import { WalletBrandLogo } from "./wallet-brand-logo";
 import { WalletCardFace } from "./wallet-card-face";
 import { WalletDetailsCards } from "./wallet-details-cards";
