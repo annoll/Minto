@@ -18,7 +18,11 @@ export type TransactionListItem =
  */
 export function buildListItems(
   entries: readonly TransactionEntry[],
-  { grouped, today = Date.now() }: { grouped: boolean; today?: number },
+  {
+    grouped,
+    today = Date.now(),
+    walletId,
+  }: { grouped: boolean; today?: number; walletId?: string },
 ) {
   const items: TransactionListItem[] = [];
   const headerIndices: number[] = [];
@@ -42,7 +46,7 @@ export function buildListItems(
       key: entry.id,
       type: entry.type,
       date: grouped ? undefined : formatRelativeDate(entry.date, { today }),
-      ...describeTransaction(entry),
+      ...describeTransaction(entry, walletId),
     });
   }
 

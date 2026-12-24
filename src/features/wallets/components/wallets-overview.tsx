@@ -9,6 +9,7 @@ import {
   getWalletFilterOptions,
   type WalletFilter,
 } from "../utils/wallet-filter";
+import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { TransactionsEmptyState } from "@/features/transactions/components/transactions-empty-state";
 import { WalletBalance } from "./wallet-balance";
 import { WalletCardArc } from "./wallet-card-arc";
@@ -115,9 +116,19 @@ export function WalletsOverview({
         </View>
       </View>
 
-      {/* Centered in the space left under the arc. */}
-      <View className="flex-1 justify-center">
-        <TransactionsEmptyState />
+      {/* The selected wallet's transactions fill the space left under the arc.
+          The negative margin lets rows use the screen's full width. */}
+      <View className="-mx-5 flex-1 justify-center">
+        {visible.length > 0 ? (
+          <TransactionList
+            // Each wallet starts with its own rows, scrolled to the top.
+            key={visible[index].id}
+            walletId={visible[index].id}
+            version={visible[index].updatedAt}
+          />
+        ) : (
+          <TransactionsEmptyState />
+        )}
       </View>
     </View>
   );

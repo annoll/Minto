@@ -165,5 +165,10 @@ describeWithSqlite("listTransactions", () => {
     });
     expect(rows[2]).toMatchObject({ categoryName: "Food", destinationName: null });
     expect(await listTransactions({ limit: 2 }, database)).toHaveLength(2);
+
+    // A wallet's own list includes what was transferred into it.
+    const card = await listTransactions({ walletId: "card" }, database);
+    expect(card.map((row) => row.id)).toEqual(["move"]);
+    expect(await listTransactions({ walletId: "gcash" }, database)).toHaveLength(3);
   });
 });

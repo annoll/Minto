@@ -10,6 +10,8 @@ const entry = (changes: Partial<TransactionEntry> = {}): TransactionEntry => ({
   amount: 25000,
   note: null,
   date: today,
+  walletId: "gcash",
+  destinationWalletId: null,
   walletName: "GCash",
   destinationName: null,
   destinationType: null,
@@ -50,6 +52,24 @@ describe("describeTransaction", () => {
     expect(down.title).toBe("Balance adjustment");
     expect(down.amount).toMatch(/^-/);
     expect(describeTransaction(entry({ type: "adjustment", amount: 5000 })).amount).toMatch(/^\+/);
+  });
+});
+
+describe("describeTransaction in one wallet's list", () => {
+  it("leaves out the wallet's name", () => {
+    expect(describeTransaction(entry(), "gcash").subtitle).toBe("");
+    expect(describeTransaction(entry({ note: "Lunch" }), "gcash").subtitle).toBe("Food");
+  });
+
+  it("signs a transfer by its direction", () => {
+    const transfer = entry({
+      type: "transfer",
+      destinationWalletId: "maya",
+      destinationName: "Maya",
+    });
+
+    expect(describeTransaction(transfer, "gcash").amount).toMatch(/^-/);
+    expect(describeTransaction(transfer, "maya").amount).toMatch(/^\+/);
   });
 });
 

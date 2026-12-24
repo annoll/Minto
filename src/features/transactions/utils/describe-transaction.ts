@@ -15,10 +15,17 @@ export type TransactionDescription = {
 /**
  * What a history row says about a transaction. The note is the title when
  * there is one, otherwise the category or the kind of transaction.
+ *
+ * In one wallet's own list, pass `viewedWalletId`: the wallet's name is left
+ * out, and a transfer is signed by whether money came in or went out.
  */
-export function describeTransaction(entry: TransactionEntry): TransactionDescription {
+export function describeTransaction(
+  entry: TransactionEntry,
+  viewedWalletId?: string,
+): TransactionDescription {
   const money = formatCurrency(Math.abs(entry.amount));
   const note = entry.note?.trim();
+  const walletName = viewedWalletId ? "" : entry.walletName;
 
   if (entry.type === "transfer") {
     const isCardPayment = entry.destinationType === "credit";
@@ -26,7 +33,9 @@ export function describeTransaction(entry: TransactionEntry): TransactionDescrip
     return {
       title: note || (isCardPayment ? "Card payment" : "Transfer"),
       subtitle: `${entry.walletName} → ${entry.destinationName ?? "Unknown wallet"}`,
-      amount: money,
+      amount: !viewedWalletId
+        ? money
+        : `${entry.destinationWalletId === viewedWalletId ? "+" : "-"}${money}`,
       icon: isCardPayment ? "card" : "swap-horizontal",
       color: null,
     };
@@ -35,7 +44,7 @@ export function describeTransaction(entry: TransactionEntry): TransactionDescrip
   if (entry.type === "adjustment") {
     return {
       title: note || "Balance adjustment",
-      subtitle: entry.walletName,
+      subtitle: walletName,
       amount: `${entry.amount < 0 ? "-" : "+"}${money}`,
       icon: "options",
       color: null,
@@ -47,7 +56,7 @@ export function describeTransaction(entry: TransactionEntry): TransactionDescrip
   return {
     title: note || category,
     // The category isn't repeated when it is already the title.
-    subtitle: note ? `${category} · ${entry.walletName}` : entry.walletName,
+    subtitle: note ? [category, walletName].filter(Boolean).join(" · ") : walletName,
     amount: `${entry.type === "income" ? "+" : "-"}${money}`,
     icon: entry.categoryIcon ?? "grid",
     color: entry.categoryColor,

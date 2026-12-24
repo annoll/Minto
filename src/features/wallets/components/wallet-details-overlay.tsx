@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import {
   BackHandler,
-  ScrollView,
   View,
   useWindowDimensions,
 } from "react-native";
@@ -26,7 +25,7 @@ import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
 import { getReadableTextColor } from "@/features/wallets/utils/readable-text-color";
 import { useTheme } from "@/theme/theme-provider";
-import { TransactionsEmptyState } from "@/features/transactions/components/transactions-empty-state";
+import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { WalletBrandLogo } from "./wallet-brand-logo";
 import { WalletCardFace } from "./wallet-card-face";
 import { WalletDetailsCards } from "./wallet-details-cards";
@@ -329,19 +328,16 @@ export function WalletDetailsOverlay({
           contentStyle,
         ]}
       >
-        <ScrollView
-          contentContainerStyle={{
-            paddingHorizontal: SIDE_PADDING,
-            paddingBottom: insets.bottom + 24,
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          <WalletDetailsCards wallet={wallet} />
-
-          <View style={{ marginTop: 24 }}>
-            <TransactionsEmptyState />
-          </View>
-        </ScrollView>
+        <TransactionList
+          walletId={wallet.id}
+          version={wallet.updatedAt}
+          bottomInset={insets.bottom + 24}
+          header={
+            <View className="px-5 pb-3">
+              <WalletDetailsCards wallet={wallet} />
+            </View>
+          }
+        />
       </Animated.View>
     </View>
   );

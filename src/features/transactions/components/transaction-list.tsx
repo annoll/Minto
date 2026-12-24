@@ -26,7 +26,7 @@ const ListRow = memo(function ListRow({
     <View className="px-5">
       <TransactionRow
         title={title}
-        subtitle={date ? `${subtitle} · ${date}` : subtitle}
+        subtitle={[subtitle, date].filter(Boolean).join(" · ")}
         amount={amount}
         icon={icon}
         color={color ?? (type === "transfer" ? colors.info : colors.textSecondary)}
@@ -52,30 +52,46 @@ type TransactionListProps = {
   limit?: number;
   /** Groups by day under date headers that stick to the top. */
   grouped?: boolean;
-  /** Scrolls with the list, above the first row. Not shown when it is empty. */
+  /** Lists only one wallet's transactions. */
+  walletId?: string;
+  /** Changing it reloads the list, such as a wallet's `updatedAt`. */
+  version?: number;
+  /** Scrolls with the list, above the first row. */
   header?: ReactElement;
   /** Space below the last row, such as for the tab bar. */
   bottomInset?: number;
 };
 
-/** The transaction list used by Home and History. It loads its own data. */
+/** The transaction list of Home, History and wallets. It loads its own data. */
 export function TransactionList({
   limit,
   grouped = false,
   header,
   bottomInset = 0,
+  walletId,
+  version,
 }: TransactionListProps) {
-  const { transactions, isLoading, error } = useTransactions(limit);
+  const { transactions, isLoading, error } = useTransactions({ limit, walletId, version });
   const { items, headerIndices } = useMemo(
-    () => buildListItems(transactions, { grouped }),
-    [transactions, grouped],
+    () => buildListItems(transactions, { grouped, walletId }),
+    [transactions, grouped, walletId],
   );
 
-  if (isLoading) return <LoadingState />;
-  if (error && items.length === 0) {
-    return <EmptyState title="Couldn't load transactions" description={error} />;
+  // What stands in for the rows while there are none.
+  let status: ReactElement | null = null;
+
+  if (isLoading) {
+    // One wallet's rows load at once, so a spinner would only flash.
+    status = walletId ? <View /> : <LoadingState />;
+  } else if (items.length === 0) {
+    status = error ? (
+      <EmptyState title="Couldn't load transactions" description={error} />
+    ) : (
+      <TransactionsEmptyState />
+    );
   }
-  if (items.length === 0) return <TransactionsEmptyState />;
+
+  if (status && !header) return status;
 
   return (
     <FlashList
@@ -85,6 +101,7 @@ export function TransactionList({
       getItemType={getItemType}
       stickyHeaderIndices={headerIndices}
       ListHeaderComponent={header}
+      ListEmptyComponent={status}
       // On by default, it would keep a newly added transaction out of view.
       maintainVisibleContentPosition={{ disabled: true }}
       contentContainerStyle={{ paddingBottom: bottomInset }}

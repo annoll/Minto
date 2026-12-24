@@ -14,6 +14,8 @@ export type TransactionEntry = {
   note: string | null;
   /** Milliseconds. */
   date: number;
+  walletId: string;
+  destinationWalletId: string | null;
   walletName: string;
   destinationName: string | null;
   destinationType: string | null;
