@@ -76,7 +76,8 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 Current ownership:
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
-  `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details.
+  `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
+  with a `TopFade` at the list's top edge.
   It loads its own data with `listTransactions`. Also add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
   record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
   income can't go to a credit wallet. The screen has a large amount, date pill, note, category row and `NumericKeypad`, with the wallet (chosen in a

@@ -2,6 +2,7 @@ import { memo, useMemo, type ReactElement } from "react";
 import { View } from "react-native";
 import { FlashList, type ListRenderItem } from "@shopify/flash-list";
 import { EmptyState, LoadingState, TransactionRow } from "@/components/ui";
+import { TOP_FADE_HEIGHT, TopFade } from "@/components/ui/top-fade";
 import { useTheme } from "@/theme/theme-provider";
 import { useTransactions } from "../hooks/use-transactions";
 import { buildListItems, type TransactionListItem } from "../utils/build-list-items";
@@ -60,6 +61,8 @@ type TransactionListProps = {
   header?: ReactElement;
   /** Space below the last row, such as for the tab bar. */
   bottomInset?: number;
+  /** Softens the top edge, for a list that starts partway down the screen. */
+  fade?: boolean;
 };
 
 /** The transaction list of Home, History and wallets. It loads its own data. */
@@ -70,6 +73,7 @@ export function TransactionList({
   bottomInset = 0,
   walletId,
   version,
+  fade = false,
 }: TransactionListProps) {
   const { transactions, isLoading, error } = useTransactions({ limit, walletId, version });
   const { items, headerIndices } = useMemo(
@@ -91,9 +95,11 @@ export function TransactionList({
     );
   }
 
-  if (status && !header) return status;
+  if (status && !header) {
+    return <View style={{ paddingBottom: bottomInset }}>{status}</View>;
+  }
 
-  return (
+  const list = (
     <FlashList
       data={items}
       renderItem={renderItem}
@@ -104,8 +110,20 @@ export function TransactionList({
       ListEmptyComponent={status}
       // On by default, it would keep a newly added transaction out of view.
       maintainVisibleContentPosition={{ disabled: true }}
-      contentContainerStyle={{ paddingBottom: bottomInset }}
+      contentContainerStyle={{
+        paddingTop: fade ? TOP_FADE_HEIGHT : 0,
+        paddingBottom: bottomInset,
+      }}
       showsVerticalScrollIndicator={false}
     />
+  );
+
+  if (!fade) return list;
+
+  return (
+    <View className="flex-1">
+      {list}
+      <TopFade />
+    </View>
   );
 }

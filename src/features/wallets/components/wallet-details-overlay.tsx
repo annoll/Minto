@@ -25,6 +25,7 @@ import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
 import { getReadableTextColor } from "@/features/wallets/utils/readable-text-color";
 import { useTheme } from "@/theme/theme-provider";
+import { RecentHeading } from "@/features/transactions/components/recent-heading";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { WalletBrandLogo } from "./wallet-brand-logo";
 import { WalletCardFace } from "./wallet-card-face";
@@ -320,7 +321,8 @@ export function WalletDetailsOverlay({
         style={[
           {
             position: "absolute",
-            top: cardTop + CARD_HEIGHT + 20,
+            // The list's fade padding makes up the rest of the gap.
+            top: cardTop + CARD_HEIGHT + 4,
             right: 0,
             bottom: 0,
             left: 0,
@@ -332,9 +334,13 @@ export function WalletDetailsOverlay({
           walletId={wallet.id}
           version={wallet.updatedAt}
           bottomInset={insets.bottom + 24}
+          fade
           header={
-            <View className="px-5 pb-3">
-              <WalletDetailsCards wallet={wallet} />
+            <View className="gap-5 pb-1">
+              <View className="px-5">
+                <WalletDetailsCards wallet={wallet} />
+              </View>
+              <RecentHeading />
             </View>
           }
         />

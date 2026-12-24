@@ -9,6 +9,7 @@ import {
   getWalletFilterOptions,
   type WalletFilter,
 } from "../utils/wallet-filter";
+import { RecentHeading } from "@/features/transactions/components/recent-heading";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { TransactionsEmptyState } from "@/features/transactions/components/transactions-empty-state";
 import { WalletBalance } from "./wallet-balance";
@@ -25,6 +26,8 @@ type WalletsOverviewProps = {
   onWalletsChanged: () => void;
   onAddWallet?: () => void;
   onOpenWallet?: (wallet: Wallet, rect: Rect) => void;
+  /** Space the floating tab bar covers at the bottom. */
+  bottomInset?: number;
 };
 
 export function WalletsOverview({
@@ -32,6 +35,7 @@ export function WalletsOverview({
   onWalletsChanged,
   onAddWallet,
   onOpenWallet,
+  bottomInset = 0,
 }: WalletsOverviewProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [filter, setFilter] = useState<WalletFilter>("all");
@@ -116,19 +120,28 @@ export function WalletsOverview({
         </View>
       </View>
 
-      {/* The selected wallet's transactions fill the space left under the arc.
-          The negative margin lets rows use the screen's full width. */}
-      <View className="-mx-5 flex-1 justify-center">
-        {visible.length > 0 ? (
-          <TransactionList
-            // Each wallet starts with its own rows, scrolled to the top.
-            key={visible[index].id}
-            walletId={visible[index].id}
-            version={visible[index].updatedAt}
-          />
-        ) : (
-          <TransactionsEmptyState />
-        )}
+      {/* The selected wallet's transactions fill the space left under the arc,
+          down behind the tab bar. The negative margin lets rows use the
+          screen's full width. */}
+      <View className="-mx-5 flex-1">
+        <RecentHeading />
+
+        <View className="flex-1 justify-center">
+          {visible.length > 0 ? (
+            <TransactionList
+              // Each wallet starts with its own rows, scrolled to the top.
+              key={visible[index].id}
+              walletId={visible[index].id}
+              version={visible[index].updatedAt}
+              bottomInset={bottomInset}
+              fade
+            />
+          ) : (
+            <View style={{ paddingBottom: bottomInset }}>
+              <TransactionsEmptyState />
+            </View>
+          )}
+        </View>
       </View>
     </View>
   );

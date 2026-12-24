@@ -72,8 +72,7 @@ export default function WalletsScreen() {
         </Pressable>
       </View>
 
-      {/* Leaves room for the floating tab bar at the bottom. */}
-      <View className="flex-1" style={{ paddingBottom: insets.bottom + 110 }}>
+      <View className="flex-1">
         {isLoading ? (
           <LoadingState />
         ) : error ? (
@@ -84,6 +83,8 @@ export default function WalletsScreen() {
             onWalletsChanged={reload}
             onAddWallet={openWalletForm}
             onOpenWallet={openWalletDetails}
+            // The list scrolls behind the floating tab bar.
+            bottomInset={insets.bottom + 110}
           />
         )}
       </View>
