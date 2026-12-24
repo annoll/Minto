@@ -23,6 +23,12 @@ export default function WalletsScreen() {
   const hostRef = useRef<ComponentRef<typeof View>>(null);
   const [details, setDetails] = useState<{ wallet: Wallet; origin: Rect } | null>(null);
 
+  // The latest copy of the open wallet, so a deleted transaction shows in its
+  // balance. A deleted wallet keeps its last copy while the details close.
+  const detailsWallet = details
+    ? (wallets.find((wallet) => wallet.id === details.wallet.id) ?? details.wallet)
+    : null;
+
   function openWalletForm() {
     router.push("/wallet-form");
   }
@@ -89,9 +95,9 @@ export default function WalletsScreen() {
         )}
       </View>
 
-      {details ? (
+      {details && detailsWallet ? (
         <WalletDetailsOverlay
-          wallet={details.wallet}
+          wallet={detailsWallet}
           origin={details.origin}
           onClosed={() => {
             setDetails(null);

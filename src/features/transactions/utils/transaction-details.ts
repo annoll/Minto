@@ -1,0 +1,81 @@
+import { formatCurrency } from "../../../lib/utils/format-currency";
+import { formatLongDate } from "../../../lib/utils/format-date";
+import type { TransactionDetails } from "../types";
+import { describeTransaction } from "./describe-transaction";
+
+export type DetailRow = { label: string; value: string };
+
+/** What the details screen says about each type of transaction. */
+export function getTransactionDetails(entry: TransactionDetails) {
+  // Without the note, the description's title names the category or the kind.
+  const { title, amount, icon, color } = describeTransaction({ ...entry, note: null });
+  const note = entry.note?.trim();
+  const date = { label: "Date", value: formatLongDate(entry.date) };
+  const wallet = entry.walletName;
+  const destination = entry.destinationName ?? "Unknown wallet";
+
+  let screenTitle: string;
+  let rows: DetailRow[];
+
+  if (entry.type === "transfer") {
+    screenTitle = title;
+    rows = [
+      { label: "From", value: wallet },
+      { label: "To", value: destination },
+      date,
+    ];
+  } else if (entry.type === "adjustment") {
+    screenTitle = "Adjustment";
+    rows = [
+      { label: "Wallet", value: wallet },
+      { label: "Balance", value: entry.amount < 0 ? "Lowered" : "Raised" },
+      date,
+    ];
+  } else {
+    const isIncome = entry.type === "income";
+
+    screenTitle = isIncome ? "Income" : "Expense";
+    rows = [
+      { label: "Category", value: title },
+      { label: isIncome ? "Received in" : "Paid with", value: wallet },
+      date,
+    ];
+  }
+
+  if (note) rows.push({ label: "Note", value: note });
+
+  return { screenTitle, heading: title, amount, icon, color, rows };
+}
+
+/** Why the transaction can't be changed right now, if a wallet is archived. */
+export function getArchivedNotice(entry: TransactionDetails) {
+  const name = entry.walletArchived
+    ? entry.walletName
+    : entry.destinationArchived
+      ? entry.destinationName
+      : null;
+
+  return name ? `${name} is archived. Restore it to delete this transaction.` : null;
+}
+
+/** The delete confirmation: what will happen to the wallet balances. */
+export function getDeleteMessage(entry: TransactionDetails) {
+  const money = formatCurrency(Math.abs(entry.amount));
+  const { walletName: wallet, destinationName: destination } = entry;
+  let effect: string;
+
+  if (entry.type === "transfer") {
+    effect =
+      entry.destinationType === "credit"
+        ? `${money} goes back to ${wallet}, and is owed on ${destination} again.`
+        : `${money} moves back from ${destination} to ${wallet}.`;
+  } else if (entry.type === "expense" && entry.walletType === "credit") {
+    effect = `${money} is taken off what you owe on ${wallet}.`;
+  } else if (entry.type === "income" || (entry.type === "adjustment" && entry.amount > 0)) {
+    effect = `${money} is taken out of ${wallet}.`;
+  } else {
+    effect = `${money} goes back to ${wallet}.`;
+  }
+
+  return `${effect} This can't be undone.`;
+}

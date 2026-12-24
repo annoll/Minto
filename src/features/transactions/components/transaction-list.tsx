@@ -1,7 +1,8 @@
 import { memo, useMemo, type ReactElement } from "react";
 import { View } from "react-native";
+import { router } from "expo-router";
 import { FlashList, type ListRenderItem } from "@shopify/flash-list";
-import { EmptyState, LoadingState, TransactionRow } from "@/components/ui";
+import { EmptyState, LoadingState, PressableScale, TransactionRow } from "@/components/ui";
 import { TOP_FADE_HEIGHT, TopFade } from "@/components/ui/top-fade";
 import { useTheme } from "@/theme/theme-provider";
 import { useTransactions } from "../hooks/use-transactions";
@@ -13,6 +14,7 @@ type Row = Extract<TransactionListItem, { kind: "transaction" }>;
 
 // Every prop is a string, so a reload only re-renders the rows that changed.
 const ListRow = memo(function ListRow({
+  id,
   type,
   title,
   subtitle,
@@ -20,11 +22,18 @@ const ListRow = memo(function ListRow({
   icon,
   color,
   date,
-}: Omit<Row, "kind" | "key">) {
+}: Omit<Row, "kind" | "key"> & { id: string }) {
   const { colors } = useTheme();
 
   return (
-    <View className="px-5">
+    <PressableScale
+      // `navigate`, so a quick second tap doesn't open the screen twice.
+      onPress={() => router.navigate({ pathname: "/transaction-details", params: { id } })}
+      scaleTo={0.98}
+      accessibilityRole="button"
+      accessibilityHint="Opens the details"
+      className="px-5"
+    >
       <TransactionRow
         title={title}
         subtitle={[subtitle, date].filter(Boolean).join(" · ")}
@@ -33,7 +42,7 @@ const ListRow = memo(function ListRow({
         color={color ?? (type === "transfer" ? colors.info : colors.textSecondary)}
         highlight={type === "income"}
       />
-    </View>
+    </PressableScale>
   );
 });
 
@@ -42,7 +51,7 @@ const renderItem: ListRenderItem<TransactionListItem> = ({ item }) => {
 
   const { kind, key, ...row } = item;
 
-  return <ListRow {...row} />;
+  return <ListRow id={key} {...row} />;
 };
 
 const keyExtractor = (item: TransactionListItem) => item.key;

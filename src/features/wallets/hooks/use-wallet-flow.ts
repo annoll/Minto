@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { getWalletFlow } from "../services/wallet-service";
 
-/** Income and expense totals for one wallet. Shows zero until they load. */
-export function useWalletFlow(walletId: string) {
+/**
+ * Income and expense totals for one wallet. Shows zero until they load, and
+ * loads again when `version` changes, such as the wallet's `updatedAt`.
+ */
+export function useWalletFlow(walletId: string, version?: number) {
   const [flow, setFlow] = useState({ income: 0, expense: 0 });
 
   useEffect(() => {
@@ -19,7 +22,7 @@ export function useWalletFlow(walletId: string) {
     return () => {
       active = false;
     };
-  }, [walletId]);
+  }, [walletId, version]);
 
   return flow;
 }

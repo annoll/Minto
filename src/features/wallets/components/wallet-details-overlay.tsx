@@ -4,6 +4,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { useFocusEffect } from "expo-router";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -151,17 +152,21 @@ export function WalletDetailsOverlay({
   // Archiving, restoring and deleting all close the details when they succeed.
   const actions = useWalletActions(wallet, close, onUndone);
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        close();
-        return true;
-      },
-    );
+  // Only while this screen is in front, so Back on a transaction's details
+  // doesn't close the wallet underneath it instead.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          close();
+          return true;
+        },
+      );
 
-    return () => subscription.remove();
-  }, [close]);
+      return () => subscription.remove();
+    }, [close]),
+  );
 
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.5], [0, 1], Extrapolation.CLAMP),

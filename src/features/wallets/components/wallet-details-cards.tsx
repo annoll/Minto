@@ -39,7 +39,7 @@ function Amount({
 /** Net balance on the left, income and expense on the right. */
 function BalanceCard({ wallet }: { wallet: Wallet }) {
   const { colors } = useTheme();
-  const flow = useWalletFlow(wallet.id);
+  const flow = useWalletFlow(wallet.id, wallet.updatedAt);
 
   return (
     <Card style={{ padding: 20 }}>

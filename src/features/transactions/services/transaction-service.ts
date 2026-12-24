@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
 import { categories, transactions, wallets } from "../../../db/schema";
-import type { EntryType, TransactionEntry } from "../types";
+import type { EntryType, TransactionDetails, TransactionEntry } from "../types";
 import { checkAmount } from "../utils/check-amount";
 
 type TransactionDatabase = typeof db;
@@ -45,16 +45,12 @@ export async function listCategories(
     .orderBy(asc(categories.createdAt), asc(categories.id));
 }
 
-/**
- * Transactions of every type, newest first. `limit` keeps only that many, and
- * `walletId` only those that changed that wallet, incoming transfers included.
- */
-export async function listTransactions(
-  { limit, walletId }: { limit?: number; walletId?: string } = {},
-  database: TransactionDatabase = db,
-): Promise<TransactionEntry[]> {
-  const destination = alias(wallets, "destination");
-  const query = database
+// The destination joins the wallets table a second time, under another name.
+const destination = alias(wallets, "destination");
+
+/** Transactions with the wallet and category names that describe them. */
+function selectEntries(database: TransactionDatabase) {
+  return database
     .select({
       id: transactions.id,
       type: transactions.type,
@@ -64,8 +60,11 @@ export async function listTransactions(
       destinationWalletId: transactions.destinationWalletId,
       date: transactions.date,
       walletName: wallets.name,
+      walletType: wallets.type,
+      walletArchived: wallets.isArchived,
       destinationName: destination.name,
       destinationType: destination.type,
+      destinationArchived: destination.isArchived,
       categoryName: categories.name,
       categoryIcon: categories.icon,
       categoryColor: categories.color,
@@ -73,7 +72,18 @@ export async function listTransactions(
     .from(transactions)
     .innerJoin(wallets, eq(transactions.walletId, wallets.id))
     .leftJoin(destination, eq(transactions.destinationWalletId, destination.id))
-    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .leftJoin(categories, eq(transactions.categoryId, categories.id));
+}
+
+/**
+ * Transactions of every type, newest first. `limit` keeps only that many, and
+ * `walletId` only those that changed that wallet, incoming transfers included.
+ */
+export async function listTransactions(
+  { limit, walletId }: { limit?: number; walletId?: string } = {},
+  database: TransactionDatabase = db,
+): Promise<TransactionEntry[]> {
+  const query = selectEntries(database)
     .where(
       walletId
         ? or(
@@ -85,6 +95,86 @@ export async function listTransactions(
     .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id));
 
   return limit ? query.limit(limit) : query;
+}
+
+/** One transaction, or `null` if it no longer exists. */
+export async function getTransaction(
+  id: string,
+  database: TransactionDatabase = db,
+): Promise<TransactionDetails | null> {
+  const rows = await selectEntries(database).where(eq(transactions.id, id));
+
+  return rows[0] ?? null;
+}
+
+/** What a saved transaction added to each wallet it touched. */
+function balanceEffects(entry: typeof transactions.$inferSelect) {
+  const { type, amount, walletId, destinationWalletId } = entry;
+
+  if (type === "expense") return [{ walletId, amount: -amount }];
+  if (type === "transfer" && destinationWalletId) {
+    return [
+      { walletId, amount: -amount },
+      { walletId: destinationWalletId, amount },
+    ];
+  }
+
+  // Income, and an adjustment, which already carries its sign.
+  return [{ walletId, amount }];
+}
+
+/**
+ * Removes a transaction of any type and puts back what it did to its wallets.
+ * Refused when a wallet is archived, would go below zero, or (a card) would end
+ * up overpaid.
+ */
+export async function deleteTransaction(
+  id: string,
+  database: TransactionDatabase = db,
+) {
+  // Synchronous on purpose, like `createEntry`.
+  return database.transaction((tx) => {
+    const entry = tx.select().from(transactions).where(eq(transactions.id, id)).get();
+
+    if (!entry) throw new TransactionRuleError("This transaction no longer exists.");
+
+    const now = Date.now();
+
+    for (const effect of balanceEffects(entry)) {
+      const wallet = tx.select().from(wallets).where(eq(wallets.id, effect.walletId)).get();
+
+      if (!wallet) throw new TransactionRuleError("Wallet not found.");
+      if (wallet.isArchived) {
+        throw new TransactionRuleError(`${wallet.name} is archived. Restore it first.`);
+      }
+
+      const balance = wallet.balance - effect.amount;
+
+      if (!Number.isSafeInteger(balance)) {
+        throw new TransactionRuleError("Amount is too large.");
+      }
+      if (wallet.type !== "credit" && balance < 0 && balance < wallet.balance) {
+        throw new TransactionRuleError(
+          `${wallet.name} doesn't have enough balance to remove this.`,
+        );
+      }
+      if (wallet.type === "credit" && balance > 0 && balance > wallet.balance) {
+        throw new TransactionRuleError(
+          `${wallet.name} would be overpaid. Delete a card payment first.`,
+        );
+      }
+
+      // A later wallet failing rolls this one back too.
+      tx.update(wallets)
+        .set({ balance, updatedAt: now })
+        .where(eq(wallets.id, wallet.id))
+        .run();
+    }
+
+    tx.delete(transactions).where(eq(transactions.id, id)).run();
+
+    return entry;
+  });
 }
 
 /**

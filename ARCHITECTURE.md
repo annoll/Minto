@@ -54,6 +54,7 @@ src/app/
 │   └── history.tsx
 ├── add.tsx            Modal (slides from bottom)
 ├── wallet-form.tsx    Modal: add wallet form, or edit with `?id=` (slides from bottom)
+├── transaction-details.tsx  Pushed screen for one transaction, `?id=` (slides from right)
 └── settings.tsx       Pushed screen (slides from right)
 ```
 
@@ -78,7 +79,9 @@ Current ownership:
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
   `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
   with a `TopFade` at the list's top edge.
-  It loads its own data with `listTransactions`. Also add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
+  It loads its own data with `listTransactions`. Tapping a row opens `/transaction-details`, where
+  `deleteTransaction` removes any type and puts the wallet balances back (refused for an archived wallet, a
+  non-credit wallet that would go below zero, or a card that would be overpaid). Also add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
   record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
   income can't go to a credit wallet. The screen has a large amount, date pill, note, category row and `NumericKeypad`, with the wallet (chosen in a
   bottom sheet) beside Save. Dates use Android's date dialog
@@ -163,7 +166,7 @@ Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 ## Planned (not yet implemented)
 
 Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
-categories (management), budgets, insights, and editing or deleting transactions.
+categories (management), budgets, insights, and editing transactions.
 (The database schema for categories and budgets already exists. Wallets are partly built; see above.)
 
 There is also no shared `hooks/`, `utils/`, or `stores/` directory yet. Until one is justified, keep hooks and helpers

@@ -1,0 +1,117 @@
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  Card,
+  CategoryIcon,
+  Divider,
+  EmptyState,
+  IconButton,
+  Text,
+} from "@/components/ui";
+import { useTheme } from "@/theme/theme-provider";
+import { useDeleteTransaction } from "../hooks/use-delete-transaction";
+import { useTransaction } from "../hooks/use-transaction";
+import { getArchivedNotice, getTransactionDetails } from "../utils/transaction-details";
+
+type TransactionDetailsViewProps = {
+  id: string;
+  onClose: () => void;
+};
+
+/** One transaction of any type, with its delete action. */
+export function TransactionDetailsView({ id, onClose }: TransactionDetailsViewProps) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const { transaction, isLoading } = useTransaction(id);
+  const confirmDelete = useDeleteTransaction(onClose);
+
+  const details = transaction ? getTransactionDetails(transaction) : null;
+  const notice = transaction ? getArchivedNotice(transaction) : null;
+
+  return (
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 12 }}>
+      <View className="flex-row items-center gap-3 px-5">
+        <IconButton icon="arrow-back" label="Back" onPress={onClose} />
+
+        <Text
+          accessibilityRole="header"
+          className="flex-1 text-center text-lg font-bold text-text-primary"
+          numberOfLines={1}
+        >
+          {details?.screenTitle ?? ""}
+        </Text>
+
+        {transaction ? (
+          <IconButton
+            icon="trash"
+            label="Delete transaction"
+            tone="danger"
+            disabled={notice !== null}
+            onPress={() => confirmDelete(transaction)}
+          />
+        ) : (
+          // Keeps the title centered.
+          <View className="w-11" />
+        )}
+      </View>
+
+      {isLoading ? null : !transaction || !details ? (
+        <EmptyState
+          title="Transaction not found"
+          description="It may have been deleted."
+        />
+      ) : (
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="gap-8 px-5 pt-8">
+            <View className="items-center gap-3">
+              <CategoryIcon
+                icon={details.icon}
+                color={
+                  details.color ??
+                  (transaction.type === "transfer" ? colors.info : colors.textSecondary)
+                }
+                size="lg"
+              />
+
+              <View className="items-center gap-1 self-stretch">
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                  className={[
+                    "text-4xl font-bold",
+                    transaction.type === "income" ? "text-income" : "text-text-primary",
+                  ].join(" ")}
+                >
+                  {details.amount}
+                </Text>
+                <Text className="text-sm text-text-secondary">{details.heading}</Text>
+              </View>
+            </View>
+
+            <Card className="py-1">
+              {details.rows.map((row, index) => (
+                <View key={row.label}>
+                  {index > 0 ? <Divider /> : null}
+                  <View accessible className="flex-row justify-between gap-4 py-3.5">
+                    <Text className="text-sm text-text-secondary">{row.label}</Text>
+                    <Text className="flex-1 text-right font-semibold text-text-primary">
+                      {row.value}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
+
+            {notice ? (
+              <Text className="text-center text-sm text-text-secondary">{notice}</Text>
+            ) : null}
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  );
+}

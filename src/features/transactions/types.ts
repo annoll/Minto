@@ -23,3 +23,11 @@ export type TransactionEntry = {
   categoryIcon: string | null;
   categoryColor: string | null;
 };
+
+/** One transaction with what its details screen needs on top of a list row. */
+export type TransactionDetails = TransactionEntry & {
+  walletType: string;
+  walletArchived: boolean;
+  /** Null when there is no destination wallet. */
+  destinationArchived: boolean | null;
+};
