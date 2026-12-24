@@ -1,3 +1,5 @@
+import { formatNumber } from "./format-number";
+
 /**
  * Editing rules for a money value typed on a keypad. The value is the same
  * plain text `MoneyInput` holds ("1250.5"): digits, one optional decimal point
@@ -32,4 +34,12 @@ export function applyKeypadKey(value: string, key: KeypadKey): string {
   if (whole === "0") return key;
 
   return whole.length < MAX_WHOLE_DIGITS ? value + key : value;
+}
+
+/** The typed value with thousands separators, keeping what is still being typed. */
+export function formatTypedAmount(value: string): string {
+  const [whole = "", decimals] = value.split(".");
+  const grouped = formatNumber(Number(whole || "0"));
+
+  return decimals === undefined ? grouped : `${grouped}.${decimals}`;
 }

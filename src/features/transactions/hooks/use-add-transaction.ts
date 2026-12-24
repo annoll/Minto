@@ -9,7 +9,7 @@ import {
 import type { Wallet } from "@/features/wallets/types";
 import type { EntryType } from "../types";
 import { checkAmount } from "../utils/check-amount";
-import { resolveEntryDate, type DateChoice } from "../utils/entry-date";
+import { resolveEntryDate } from "../utils/entry-date";
 
 /** The add form's fields and saving them. `onSaved` runs after it is saved. */
 export function useAddTransaction(
@@ -22,7 +22,7 @@ export function useAddTransaction(
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [walletId, setWalletId] = useState<string | null>(null);
-  const [date, setDate] = useState<DateChoice>({ kind: "today" });
+  const [date, setDate] = useState<Date | null>(null);
   const [note, setNote] = useState("");
   const [saveError, setSaveError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);

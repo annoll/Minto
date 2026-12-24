@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { ScrollView } from "react-native";
 import { CategoryIcon, PressableScale, Text } from "@/components/ui";
 import { useTheme } from "@/theme/theme-provider";
 import type { Category } from "../types";
@@ -9,48 +9,51 @@ type CategoryPickerProps = {
   onChange: (id: string) => void;
 };
 
-/** A four-column grid of category icons; one can be selected. */
+/** A swipeable row of category pills; one can be selected. */
 export function CategoryPicker({ categories, value, onChange }: CategoryPickerProps) {
   const { colors } = useTheme();
 
   return (
-    <View
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       accessibilityRole="radiogroup"
       accessibilityLabel="Category"
-      className="flex-row flex-wrap"
+      contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
     >
       {categories.map((category) => {
         const selected = category.id === value;
+        const color = category.color ?? colors.primary;
 
         return (
-          <View key={category.id} className="w-1/4 p-1">
-            <PressableScale
-              onPress={() => onChange(category.id)}
-              accessibilityRole="radio"
-              accessibilityLabel={category.name}
-              accessibilityState={{ selected }}
-              className="items-center gap-1.5 rounded-2xl py-2"
-              style={{
-                borderWidth: 1.5,
-                borderColor: selected ? colors.primary : "transparent",
-                backgroundColor: selected ? colors.primarySubtle : "transparent",
-              }}
-            >
-              <CategoryIcon icon={category.icon} color={category.color} />
+          <PressableScale
+            key={category.id}
+            onPress={() => onChange(category.id)}
+            accessibilityRole="radio"
+            accessibilityLabel={category.name}
+            accessibilityState={{ selected }}
+            className="flex-row items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4"
+            style={{
+              borderWidth: 1.5,
+              borderColor: selected ? color : "transparent",
+              // "1F" adds transparency to the hex color.
+              backgroundColor: selected ? `${color}1F` : colors.surface,
+            }}
+          >
+            <CategoryIcon icon={category.icon} color={category.color} size="sm" />
 
-              <Text
-                numberOfLines={1}
-                className={[
-                  "px-1 text-xs",
-                  selected ? "font-semibold text-text-primary" : "text-text-secondary",
-                ].join(" ")}
-              >
-                {category.name}
-              </Text>
-            </PressableScale>
-          </View>
+            <Text
+              className={[
+                "text-sm font-semibold",
+                selected ? "text-text-primary" : "text-text-secondary",
+              ].join(" ")}
+            >
+              {category.name}
+            </Text>
+          </PressableScale>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }

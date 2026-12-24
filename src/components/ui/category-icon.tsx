@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../theme/theme-provider";
 
 const sizes = {
-  sm: { container: "h-9 w-9 rounded-xl", icon: 18 },
+  sm: { container: "h-9 w-9 rounded-full", icon: 18 },
   md: { container: "h-12 w-12 rounded-2xl", icon: 22 },
   lg: { container: "h-14 w-14 rounded-2xl", icon: 26 },
 };

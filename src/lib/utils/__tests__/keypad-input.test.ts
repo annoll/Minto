@@ -1,4 +1,4 @@
-import { applyKeypadKey, type KeypadKey } from "../keypad-input";
+import { applyKeypadKey, formatTypedAmount, type KeypadKey } from "../keypad-input";
 
 const type = (keys: KeypadKey[], start = "") => keys.reduce(applyKeypadKey, start);
 
@@ -33,5 +33,14 @@ describe("applyKeypadKey", () => {
     expect(type(["backspace"], "12.")).toBe("12");
     expect(type(["backspace"])).toBe("");
     expect(type(["clear"], "1250.50")).toBe("");
+  });
+});
+
+describe("formatTypedAmount", () => {
+  it("groups thousands and keeps a half-typed decimal", () => {
+    expect(formatTypedAmount("")).toBe("0");
+    expect(formatTypedAmount("1250")).toBe("1,250");
+    expect(formatTypedAmount("1250.")).toBe("1,250.");
+    expect(formatTypedAmount("1250.50")).toBe("1,250.50");
   });
 });

@@ -23,12 +23,9 @@ describe("resolveEntryDate", () => {
   const now = new Date(2027, 0, 1, 9, 30);
 
   it("keeps the time of day on the chosen day", () => {
-    expect(resolveEntryDate({ kind: "today" }, now)).toBe(now.getTime());
-    expect(resolveEntryDate({ kind: "yesterday" }, now)).toBe(
+    expect(resolveEntryDate(null, now)).toBe(now.getTime());
+    expect(resolveEntryDate(new Date(2026, 11, 31), now)).toBe(
       new Date(2026, 11, 31, 9, 30).getTime(),
-    );
-    expect(resolveEntryDate({ kind: "picked", day: new Date(2026, 1, 28) }, now)).toBe(
-      new Date(2026, 1, 28, 9, 30).getTime(),
     );
   });
 });

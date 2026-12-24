@@ -50,6 +50,8 @@ export function NumericKeypad({
         <View key={row[0]} className="flex-row gap-2">
           {row.map((key) => {
             const isBackspace = key === "backspace";
+            // The point and backspace sit flat, so the digits stand out.
+            const isDigit = !isBackspace && key !== ".";
 
             return (
               <PressableScale
@@ -65,9 +67,9 @@ export function NumericKeypad({
                 accessibilityHint={isBackspace ? "Hold to clear the amount" : undefined}
                 accessibilityState={{ disabled }}
                 className={[
-                  "h-14 flex-1 items-center justify-center rounded-2xl",
-                  isBackspace
-                    ? "bg-surface-secondary"
+                  "h-12 flex-1 items-center justify-center rounded-2xl",
+                  !isDigit
+                    ? "bg-transparent"
                     : tone === "background"
                       ? "bg-background"
                       : "bg-surface",

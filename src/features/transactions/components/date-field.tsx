@@ -1,43 +1,42 @@
-import { View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { FilterChip } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
-import type { DateChoice } from "../utils/entry-date";
+import { PressableScale, Text } from "@/components/ui";
+import { formatRelativeDate } from "@/lib/utils";
+import { useTheme } from "@/theme/theme-provider";
 
 type DateFieldProps = {
-  value: DateChoice;
-  onChange: (value: DateChoice) => void;
+  /** The chosen day, or null for today. */
+  value: Date | null;
+  onChange: (day: Date) => void;
+  /** Runs before the date dialog opens. */
+  onOpen?: () => void;
 };
 
-/** Today and yesterday in one tap; older days come from Android's date dialog. */
-export function DateField({ value, onChange }: DateFieldProps) {
+/** A pill showing the date; tapping it opens Android's date dialog. */
+export function DateField({ value, onChange, onOpen }: DateFieldProps) {
+  const { colors } = useTheme();
+  const label = formatRelativeDate(value ?? new Date());
+
   function openPicker() {
+    onOpen?.();
     DateTimePickerAndroid.open({
       mode: "date",
-      value: value.kind === "picked" ? value.day : new Date(),
+      value: value ?? new Date(),
       maximumDate: new Date(),
-      onValueChange: (_event, day) => onChange({ kind: "picked", day }),
+      onValueChange: (_event, day) => onChange(day),
     });
   }
 
   return (
-    <View className="flex-row flex-wrap gap-2">
-      <FilterChip
-        label="Today"
-        selected={value.kind === "today"}
-        onPress={() => onChange({ kind: "today" })}
-      />
-      <FilterChip
-        label="Yesterday"
-        selected={value.kind === "yesterday"}
-        onPress={() => onChange({ kind: "yesterday" })}
-      />
-      <FilterChip
-        icon="calendar-outline"
-        label={value.kind === "picked" ? formatDate(value.day) : "Pick date"}
-        selected={value.kind === "picked"}
-        onPress={openPicker}
-      />
-    </View>
+    <PressableScale
+      onPress={openPicker}
+      accessibilityRole="button"
+      accessibilityLabel={`Date: ${label}`}
+      hitSlop={4}
+      className="h-10 flex-row items-center gap-2 self-center rounded-full border border-border bg-surface px-4"
+    >
+      <Ionicons name="calendar-outline" size={16} color={colors.textSecondary} />
+      <Text className="text-sm font-semibold text-text-primary">{label}</Text>
+    </PressableScale>
   );
 }
