@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, type Ref, type ComponentRef } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import { fontFamily } from "../../theme/tokens";
 import { Text } from "./text";
 
 type InputProps = TextInputProps & {
+  /** Passed on to the TextInput, to focus it from code. */
+  ref?: Ref<ComponentRef<typeof TextInput>>;
   label?: string;
   error?: string;
   helperText?: string;

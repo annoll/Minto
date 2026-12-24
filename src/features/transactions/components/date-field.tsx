@@ -8,17 +8,14 @@ type DateFieldProps = {
   /** The chosen day, or null for today. */
   value: Date | null;
   onChange: (day: Date) => void;
-  /** Runs before the date dialog opens. */
-  onOpen?: () => void;
 };
 
 /** A pill showing the date; tapping it opens Android's date dialog. */
-export function DateField({ value, onChange, onOpen }: DateFieldProps) {
+export function DateField({ value, onChange }: DateFieldProps) {
   const { colors } = useTheme();
   const label = formatRelativeDate(value ?? new Date());
 
   function openPicker() {
-    onOpen?.();
     DateTimePickerAndroid.open({
       mode: "date",
       value: value ?? new Date(),

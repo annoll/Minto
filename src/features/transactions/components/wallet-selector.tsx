@@ -16,7 +16,6 @@ type WalletSelectorProps = {
   selected?: Wallet;
   /** Heading of the list, such as "Pay from". */
   title: string;
-  onOpen: () => void;
   onChange: (id: string) => void;
 };
 
@@ -25,7 +24,6 @@ export function WalletSelector({
   wallets,
   selected,
   title,
-  onOpen,
   onChange,
 }: WalletSelectorProps) {
   const { colors } = useTheme();
@@ -37,10 +35,7 @@ export function WalletSelector({
   return (
     <>
       <PressableScale
-        onPress={() => {
-          onOpen();
-          setOpen(true);
-        }}
+        onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={
           selected

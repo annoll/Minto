@@ -16,11 +16,12 @@ export function CategoryPicker({ categories, value, onChange }: CategoryPickerPr
   return (
     <ScrollView
       horizontal
+      // A ScrollView grows by default, which would stretch the pills.
+      style={{ flexGrow: 0 }}
       showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
       accessibilityRole="radiogroup"
       accessibilityLabel="Category"
-      contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+      contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: "center" }}
     >
       {categories.map((category) => {
         const selected = category.id === value;

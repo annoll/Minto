@@ -1,25 +1,22 @@
-import { useEffect, useState } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
   EmptyState,
   IconButton,
-  Input,
   LoadingState,
   NumericKeypad,
   SegmentedControl,
   Text,
 } from "@/components/ui";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
-import { useTheme } from "@/theme/theme-provider";
 import { useAddTransaction } from "../hooks/use-add-transaction";
 import { useCategories } from "../hooks/use-categories";
 import type { EntryType } from "../types";
 import { AmountDisplay } from "./amount-display";
 import { CategoryPicker } from "./category-picker";
 import { DateField } from "./date-field";
+import { NoteField } from "./note-field";
 import { WalletSelector } from "./wallet-selector";
 
 const TYPE_OPTIONS = [
@@ -33,34 +30,15 @@ type AddTransactionFormProps = {
   onAddWallet: () => void;
 };
 
-/** Whether the phone keyboard is up, which is only while writing the note. */
-function useKeyboardOpen() {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const shown = Keyboard.addListener("keyboardDidShow", () => setOpen(true));
-    const hidden = Keyboard.addListener("keyboardDidHide", () => setOpen(false));
-
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
-
-  return open;
-}
-
 export function AddTransactionForm({
   initialType,
   onClose,
   onAddWallet,
 }: AddTransactionFormProps) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
   const { wallets, isLoading, error: walletsError } = useWallets();
   const form = useAddTransaction(initialType, wallets, onClose);
   const { categories, error: categoriesError } = useCategories(form.type);
-  const keyboardOpen = useKeyboardOpen();
 
   const header = (
     <View className="flex-row items-center justify-between px-5">
@@ -105,17 +83,12 @@ export function AddTransactionForm({
   }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={{ paddingTop: insets.top + 12 }}
-    >
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 12 }}>
       {header}
 
-      {/* Scrolls only when a small screen or the keyboard leaves too little room. */}
+      {/* Scrolls only when a small screen leaves too little room. */}
       <ScrollView
         className="flex-1"
-        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, gap: 12, paddingVertical: 12 }}
       >
         <View className="flex-1 items-center justify-center gap-3">
@@ -133,27 +106,10 @@ export function AddTransactionForm({
             </Text>
           ) : null}
 
-          <DateField value={form.date} onChange={form.changeDate} onOpen={Keyboard.dismiss} />
+          <DateField value={form.date} onChange={form.changeDate} />
         </View>
 
-        <View className="justify-center px-5">
-          <Input
-            accessibilityLabel="Note"
-            value={form.note}
-            onChangeText={form.changeNote}
-            placeholder="Add a note..."
-            maxLength={100}
-            returnKeyType="done"
-            editable={!form.isSaving}
-            className="pl-11"
-          />
-          <Ionicons
-            name="create-outline"
-            size={18}
-            color={colors.textTertiary}
-            style={{ position: "absolute", left: 36 }}
-          />
-        </View>
+        <NoteField value={form.note} onChange={form.changeNote} />
 
         {categoriesError ? (
           <Text className="px-5 text-sm text-expense">{categoriesError}</Text>
@@ -169,15 +125,14 @@ export function AddTransactionForm({
 
       <View
         className="gap-3 rounded-t-3xl bg-surface-secondary px-5 pt-3"
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+        // Keeps a gap above the system navigation bar.
+        style={{ paddingBottom: insets.bottom + 12 }}
       >
-        {keyboardOpen ? null : (
-          <NumericKeypad
-            value={form.amount}
-            onChange={form.changeAmount}
-            disabled={form.isSaving}
-          />
-        )}
+        <NumericKeypad
+          value={form.amount}
+          onChange={form.changeAmount}
+          disabled={form.isSaving}
+        />
 
         <View className="flex-row gap-3">
           <View className="flex-1">
@@ -185,7 +140,6 @@ export function AddTransactionForm({
               wallets={form.walletOptions}
               selected={form.wallet}
               title={form.type === "expense" ? "Pay from" : "Receive in"}
-              onOpen={Keyboard.dismiss}
               onChange={form.changeWallet}
             />
           </View>
@@ -201,6 +155,6 @@ export function AddTransactionForm({
           </View>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
