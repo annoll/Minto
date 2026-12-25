@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenHeader } from "@/components/layout/screen-header";
-import { TransactionList } from "@/features/transactions/components/transaction-list";
+import { HistoryView } from "@/features/transactions/components/history-view";
 
 export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
@@ -13,7 +13,7 @@ export default function HistoryScreen() {
       </View>
 
       {/* The bottom inset leaves room for the floating tab bar. */}
-      <TransactionList grouped bottomInset={insets.bottom + 110} />
+      <HistoryView bottomInset={insets.bottom + 110} />
     </View>
   );
 }

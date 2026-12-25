@@ -31,10 +31,10 @@ export function FilterChip({
   const isSmall = size === "sm";
   const height = isSmall ? 30 : 36;
 
-  // Green 700 keeps the small label readable on the pale selected background in
-  // light mode, the same as the tab bar; dark mode already passes with primary.
-  const selectedColor = mode === "dark" ? colors.primary : palette.green[700];
-  const contentColor = selected ? selectedColor : colors.textSecondary;
+  // Selected chips are filled with the primary color. Light mode uses the
+  // shade one step darker, so the small white label stays readable.
+  const selectedColor = mode === "dark" ? colors.primary : palette.green[600];
+  const contentColor = selected ? colors.onPrimary : colors.textSecondary;
 
   return (
     <PressableScale
@@ -54,7 +54,7 @@ export function FilterChip({
         borderRadius: height / 2,
         borderWidth: 1,
         borderColor: selected ? selectedColor : colors.border,
-        backgroundColor: selected ? colors.primarySubtle : colors.surface,
+        backgroundColor: selected ? selectedColor : colors.surface,
       }}
     >
       {icon ? <Ionicons name={icon} size={isSmall ? 14 : 16} color={contentColor} /> : null}

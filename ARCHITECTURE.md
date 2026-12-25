@@ -80,7 +80,9 @@ Current ownership:
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
   `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
   with a `TopFade` at the list's top edge.
-  It loads its own data with `listTransactions`. Tapping a row opens `/transaction-details`, where
+  It loads its own data with `listTransactions`. History (`history-view.tsx`) loads once and draws with
+  `TransactionRows`, adding search (debounced) and type, month and wallet filters applied in memory
+  (`filter-transactions.ts`). Tapping a row opens `/transaction-details`, where
   `deleteTransaction` removes any type and puts the wallet balances back (refused for an archived wallet, a
   non-credit wallet that would go below zero, or a card that would be overpaid). The pencil there opens
   `/edit-transaction`, where `updateTransaction` saves the changes and moves each wallet by the difference, under
@@ -162,7 +164,8 @@ Current ownership:
 | Tab bar / navigation chrome             | `src/components/navigation/`                          |
 | A new table or column                   | `src/db/schema/` → export in `index.ts` → generate migration into `drizzle/` |
 | Design tokens                           | `src/theme/tokens/`                                   |
-| Shared date, currency and number formats | `src/lib/utils/`                                    |
+| Shared formats, search and month helpers | `src/lib/utils/`                                      |
+| Hooks reused across features            | `src/hooks/`                                          |
 | Tests                                   | `__tests__/` beside the code, named `*.test.ts`       |
 
 Conventions: the `@/*` alias maps to `src/*` (set in `tsconfig.json`). Older files use relative imports, and new files may use `@/`.
@@ -176,5 +179,6 @@ Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
 categories (management), budgets and insights.
 (The database schema for categories and budgets already exists. Wallets are partly built; see above.)
 
-There is also no shared `hooks/`, `utils/`, or `stores/` directory yet. Until one is justified, keep hooks and helpers
-inside the feature that owns them. If something becomes truly cross-feature, discuss before creating a new top-level folder.
+`src/hooks/` holds hooks that no feature owns (such as `use-debounced-value.ts`), and `src/lib/utils/` holds pure
+helpers any feature can use. There is no shared `stores/` directory. Keep everything else inside the feature that
+owns it.

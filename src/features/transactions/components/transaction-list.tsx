@@ -1,11 +1,12 @@
-import { memo, useMemo, type ReactElement } from "react";
+import { memo, useEffect, useMemo, useRef, type ReactElement } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { FlashList, type ListRenderItem } from "@shopify/flash-list";
+import { FlashList, type FlashListRef, type ListRenderItem } from "@shopify/flash-list";
 import { EmptyState, LoadingState, PressableScale, TransactionRow } from "@/components/ui";
 import { TOP_FADE_HEIGHT, TopFade } from "@/components/ui/top-fade";
 import { useTheme } from "@/theme/theme-provider";
 import { useTransactions } from "../hooks/use-transactions";
+import type { TransactionEntry } from "../types";
 import { buildListItems, type TransactionListItem } from "../utils/build-list-items";
 import { DateHeader } from "./date-header";
 import { TransactionsEmptyState } from "./transactions-empty-state";
@@ -74,17 +75,47 @@ type TransactionListProps = {
   fade?: boolean;
 };
 
-/** The transaction list of Home, History and wallets. It loads its own data. */
+/** The transaction list of Home and wallets. It loads its own data. */
 export function TransactionList({
   limit,
+  walletId,
+  version,
+  ...props
+}: TransactionListProps) {
+  const data = useTransactions({ limit, walletId, version });
+
+  return <TransactionRows {...data} {...props} walletId={walletId} />;
+}
+
+type TransactionRowsProps = Omit<TransactionListProps, "limit" | "version"> & {
+  transactions: TransactionEntry[];
+  isLoading: boolean;
+  error?: string;
+  /** A new value scrolls back to the top, such as when the filters change. */
+  resetKey?: unknown;
+  /** Given while filters are on, and offered when nothing matches them. */
+  onClearFilters?: () => void;
+};
+
+/** The rows of transactions that are already loaded. */
+export function TransactionRows({
+  transactions,
+  isLoading,
+  error,
   grouped = false,
   header,
   bottomInset = 0,
   walletId,
-  version,
   fade = false,
-}: TransactionListProps) {
-  const { transactions, isLoading, error } = useTransactions({ limit, walletId, version });
+  resetKey,
+  onClearFilters,
+}: TransactionRowsProps) {
+  const listRef = useRef<FlashListRef<TransactionListItem>>(null);
+
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [resetKey]);
+
   const { items, headerIndices } = useMemo(
     () => buildListItems(transactions, { grouped, walletId }),
     [transactions, grouped, walletId],
@@ -99,6 +130,15 @@ export function TransactionList({
   } else if (items.length === 0) {
     status = error ? (
       <EmptyState title="Couldn't load transactions" description={error} />
+    ) : onClearFilters ? (
+      <EmptyState
+        compact
+        icon="search"
+        title="No matches"
+        description="Try another word or filter."
+        actionLabel="Clear filters"
+        onAction={onClearFilters}
+      />
     ) : (
       <TransactionsEmptyState />
     );
@@ -110,6 +150,7 @@ export function TransactionList({
 
   const list = (
     <FlashList
+      ref={listRef}
       data={items}
       renderItem={renderItem}
       keyExtractor={keyExtractor}
@@ -124,6 +165,9 @@ export function TransactionList({
         paddingBottom: bottomInset,
       }}
       showsVerticalScrollIndicator={false}
+      // A row can be tapped while the search keyboard is open.
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
     />
   );
 
