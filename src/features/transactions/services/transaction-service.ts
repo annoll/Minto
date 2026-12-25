@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
 import { categories, transactions, wallets } from "../../../db/schema";
 import type { EntryType, TransactionDetails, TransactionEntry } from "../types";
+import { balanceEffects } from "../utils/balance-effects";
 import { checkAmount } from "../utils/check-amount";
 
 type TransactionDatabase = typeof db;
@@ -26,6 +27,31 @@ export type EntryInput = {
   /** Milliseconds. */
   date: number;
 };
+
+/** The new values of a saved transaction. Its type can't change. */
+export type TransactionChanges = { id: string; note: string } & (
+  | {
+      type: EntryType;
+      /** Integer centavos. */
+      amount: number;
+      walletId: string;
+      categoryId: string;
+      /** Milliseconds. */
+      date: number;
+    }
+  | {
+      type: "transfer";
+      amount: number;
+      walletId: string;
+      destinationWalletId: string;
+      date: number;
+    }
+  | {
+      type: "adjustment";
+      /** What the wallet really held, in centavos. */
+      balance: number;
+    }
+);
 
 /** The visible top-level categories of one type, in their seeded order. */
 export async function listCategories(
@@ -66,6 +92,7 @@ function selectEntries(database: TransactionDatabase) {
       destinationName: destination.name,
       destinationType: destination.type,
       destinationArchived: destination.isArchived,
+      categoryId: transactions.categoryId,
       categoryName: categories.name,
       categoryIcon: categories.icon,
       categoryColor: categories.color,
@@ -106,22 +133,6 @@ export async function getTransaction(
   const rows = await selectEntries(database).where(eq(transactions.id, id));
 
   return rows[0] ?? null;
-}
-
-/** What a saved transaction added to each wallet it touched. */
-function balanceEffects(entry: typeof transactions.$inferSelect) {
-  const { type, amount, walletId, destinationWalletId } = entry;
-
-  if (type === "expense") return [{ walletId, amount: -amount }];
-  if (type === "transfer" && destinationWalletId) {
-    return [
-      { walletId, amount: -amount },
-      { walletId: destinationWalletId, amount },
-    ];
-  }
-
-  // Income, and an adjustment, which already carries its sign.
-  return [{ walletId, amount }];
 }
 
 /**
@@ -244,5 +255,151 @@ export async function createEntry(
     tx.insert(transactions).values(entry).run();
 
     return entry;
+  });
+}
+
+/**
+ * Changes a transaction and moves its wallets by the difference between what it
+ * did before and what it does now, all together or not at all. Refused when a
+ * wallet is archived, would go below zero, or (a card) would end up overpaid.
+ */
+export async function updateTransaction(
+  changes: TransactionChanges,
+  database: TransactionDatabase = db,
+) {
+  // Synchronous on purpose, like `createEntry`.
+  return database.transaction((tx) => {
+    const entry = tx
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, changes.id))
+      .get();
+
+    if (!entry) throw new TransactionRuleError("This transaction no longer exists.");
+    if (entry.type !== changes.type) {
+      throw new TransactionRuleError("A transaction's type can't be changed.");
+    }
+
+    const findWallet = (walletId: string) => {
+      const wallet = tx.select().from(wallets).where(eq(wallets.id, walletId)).get();
+
+      if (!wallet) throw new TransactionRuleError("Wallet not found.");
+      if (wallet.isArchived) {
+        throw new TransactionRuleError(`${wallet.name} is archived. Restore it first.`);
+      }
+
+      return wallet;
+    };
+
+    const now = Date.now();
+    const updated = { ...entry, note: changes.note.trim() || null, updatedAt: now };
+
+    if (changes.type === "adjustment") {
+      if (entry.balanceAfter === null) {
+        throw new TransactionRuleError("This older adjustment can't be edited.");
+      }
+      if (!Number.isSafeInteger(changes.balance) || changes.balance < 0) {
+        throw new TransactionRuleError("Enter a balance of zero or more.");
+      }
+
+      // Measured from what the wallet held before this adjustment.
+      const difference = changes.balance - (entry.balanceAfter - entry.amount);
+
+      if (difference === 0) {
+        throw new TransactionRuleError(
+          "That's the previous balance. Delete the adjustment instead.",
+        );
+      }
+
+      updated.amount = difference;
+      updated.balanceAfter = changes.balance;
+    } else {
+      if (!Number.isSafeInteger(changes.amount) || changes.amount <= 0) {
+        throw new TransactionRuleError("Enter an amount above zero.");
+      }
+
+      updated.amount = changes.amount;
+      updated.walletId = changes.walletId;
+      updated.date = changes.date;
+
+      const wallet = findWallet(changes.walletId);
+
+      if (changes.type === "transfer") {
+        const destination = findWallet(changes.destinationWalletId);
+        const wasPayment =
+          !!entry.destinationWalletId &&
+          findWallet(entry.destinationWalletId).type === "credit";
+
+        if (wallet.id === destination.id) {
+          throw new TransactionRuleError("Choose two different wallets.");
+        }
+        if (wallet.type === "credit") {
+          throw new TransactionRuleError("Money can't be moved out of a credit wallet.");
+        }
+        if ((destination.type === "credit") !== wasPayment) {
+          throw new TransactionRuleError(
+            wasPayment
+              ? "A card payment has to go to a credit wallet."
+              : "Transfers can't use a credit wallet.",
+          );
+        }
+
+        updated.destinationWalletId = destination.id;
+      } else {
+        if (changes.type === "income" && wallet.type === "credit") {
+          throw new TransactionRuleError("Income can't go to a credit wallet.");
+        }
+
+        const category = tx
+          .select()
+          .from(categories)
+          .where(eq(categories.id, changes.categoryId))
+          .get();
+
+        if (!category || category.type !== changes.type) {
+          throw new TransactionRuleError("Choose a category.");
+        }
+
+        updated.categoryId = category.id;
+      }
+    }
+
+    // How far each wallet moves: the new effect minus the old one.
+    const moves = new Map<string, number>();
+
+    for (const effect of balanceEffects(entry)) {
+      moves.set(effect.walletId, (moves.get(effect.walletId) ?? 0) - effect.amount);
+    }
+    for (const effect of balanceEffects(updated)) {
+      moves.set(effect.walletId, (moves.get(effect.walletId) ?? 0) + effect.amount);
+    }
+
+    for (const [walletId, move] of moves) {
+      const wallet = findWallet(walletId);
+      const balance = wallet.balance + move;
+
+      if (!Number.isSafeInteger(balance)) {
+        throw new TransactionRuleError("Amount is too large.");
+      }
+      if (wallet.type !== "credit" && balance < 0 && move < 0) {
+        throw new TransactionRuleError(
+          `${wallet.name} doesn't have enough balance for this change.`,
+        );
+      }
+      if (wallet.type === "credit" && balance > 0 && move > 0) {
+        throw new TransactionRuleError(`${wallet.name} would be overpaid.`);
+      }
+      if (move === 0) continue;
+
+      // A later wallet failing rolls this one back too.
+      tx.update(wallets)
+        .set({ balance, updatedAt: now })
+        .where(eq(wallets.id, walletId))
+        .run();
+    }
+
+    tx.update(transactions).set(updated).where(eq(transactions.id, entry.id)).run();
+
+    return updated;
   });
 }

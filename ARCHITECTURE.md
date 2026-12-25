@@ -55,6 +55,7 @@ src/app/
 ├── add.tsx            Modal (slides from bottom)
 ├── wallet-form.tsx    Modal: add wallet form, or edit with `?id=` (slides from bottom)
 ├── transaction-details.tsx  Pushed screen for one transaction, `?id=` (slides from right)
+├── edit-transaction.tsx  Modal: edit a transaction, `?id=` (slides from bottom)
 └── settings.tsx       Pushed screen (slides from right)
 ```
 
@@ -81,7 +82,10 @@ Current ownership:
   with a `TopFade` at the list's top edge.
   It loads its own data with `listTransactions`. Tapping a row opens `/transaction-details`, where
   `deleteTransaction` removes any type and puts the wallet balances back (refused for an archived wallet, a
-  non-credit wallet that would go below zero, or a card that would be overpaid). Also add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
+  non-credit wallet that would go below zero, or a card that would be overpaid). The pencil there opens
+  `/edit-transaction`, where `updateTransaction` saves the changes and moves each wallet by the difference, under
+  the same rules; a transaction's type can't change, and an adjustment without `balance_after` can't be edited.
+  Also add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
   record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
   income can't go to a credit wallet. The screen has a large amount, date pill, note, category row and `NumericKeypad`, with the wallet (chosen in a
   bottom sheet) beside Save. Dates use Android's date dialog
@@ -169,7 +173,7 @@ Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 ## Planned (not yet implemented)
 
 Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
-categories (management), budgets, insights, and editing transactions.
+categories (management), budgets and insights.
 (The database schema for categories and budgets already exists. Wallets are partly built; see above.)
 
 There is also no shared `hooks/`, `utils/`, or `stores/` directory yet. Until one is justified, keep hooks and helpers

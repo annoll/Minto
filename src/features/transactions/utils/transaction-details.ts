@@ -62,7 +62,19 @@ export function getArchivedNotice(entry: TransactionDetails) {
       ? entry.destinationName
       : null;
 
-  return name ? `${name} is archived. Restore it to delete this transaction.` : null;
+  return name
+    ? `${name} is archived. Restore it to edit or delete this transaction.`
+    : null;
+}
+
+/**
+ * Why the transaction can be deleted but not edited. Without the saved balance,
+ * an adjustment has nothing to measure a new one from.
+ */
+export function getEditNotice(entry: TransactionDetails) {
+  return entry.type === "adjustment" && entry.balanceAfter === null
+    ? "This older adjustment didn't save its balance, so it can't be edited. Delete it and adjust again."
+    : null;
 }
 
 /** The delete confirmation: what will happen to the wallet balances. */

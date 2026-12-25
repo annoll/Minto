@@ -74,6 +74,14 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="edit-transaction"
+          options={{
+            headerShown: false,
+            presentation: "modal",
+            animation: "slide_from_bottom",
+          }}
+        />
+        <Stack.Screen
         name="transaction-details"
         options={{
           headerShown: false,

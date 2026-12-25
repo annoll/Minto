@@ -11,27 +11,36 @@ import {
 import { useTheme } from "@/theme/theme-provider";
 import { useDeleteTransaction } from "../hooks/use-delete-transaction";
 import { useTransaction } from "../hooks/use-transaction";
-import { getArchivedNotice, getTransactionDetails } from "../utils/transaction-details";
+import {
+  getArchivedNotice,
+  getEditNotice,
+  getTransactionDetails,
+} from "../utils/transaction-details";
 
 type TransactionDetailsViewProps = {
   id: string;
   onClose: () => void;
+  onEdit: () => void;
 };
 
-/** One transaction of any type, with its delete action. */
-export function TransactionDetailsView({ id, onClose }: TransactionDetailsViewProps) {
+/** One transaction of any type, with its edit and delete actions. */
+export function TransactionDetailsView({ id, onClose, onEdit }: TransactionDetailsViewProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { transaction, isLoading } = useTransaction(id);
   const confirmDelete = useDeleteTransaction(onClose);
 
   const details = transaction ? getTransactionDetails(transaction) : null;
-  const notice = transaction ? getArchivedNotice(transaction) : null;
+  const archivedNotice = transaction ? getArchivedNotice(transaction) : null;
+  const notice = archivedNotice ?? (transaction ? getEditNotice(transaction) : null);
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 12 }}>
       <View className="flex-row items-center gap-3 px-5">
-        <IconButton icon="arrow-back" label="Back" onPress={onClose} />
+        {/* Both sides are as wide, which keeps the title centered. */}
+        <View className="w-24">
+          <IconButton icon="arrow-back" label="Back" onPress={onClose} />
+        </View>
 
         <Text
           accessibilityRole="header"
@@ -41,18 +50,25 @@ export function TransactionDetailsView({ id, onClose }: TransactionDetailsViewPr
           {details?.screenTitle ?? ""}
         </Text>
 
-        {transaction ? (
-          <IconButton
-            icon="trash"
-            label="Delete transaction"
-            tone="danger"
-            disabled={notice !== null}
-            onPress={() => confirmDelete(transaction)}
-          />
-        ) : (
-          // Keeps the title centered.
-          <View className="w-11" />
-        )}
+        <View className="w-24 flex-row justify-end gap-2">
+          {transaction ? (
+            <>
+              <IconButton
+                icon="pencil"
+                label="Edit transaction"
+                disabled={notice !== null}
+                onPress={onEdit}
+              />
+              <IconButton
+                icon="trash"
+                label="Delete transaction"
+                tone="danger"
+                disabled={archivedNotice !== null}
+                onPress={() => confirmDelete(transaction)}
+              />
+            </>
+          ) : null}
+        </View>
       </View>
 
       {isLoading ? null : !transaction || !details ? (

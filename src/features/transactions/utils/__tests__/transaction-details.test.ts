@@ -1,6 +1,7 @@
 import type { TransactionDetails } from "../../types";
 import {
   getArchivedNotice,
+  getEditNotice,
   getDeleteMessage,
   getTransactionDetails,
 } from "../transaction-details";
@@ -17,6 +18,7 @@ function entry(change: Partial<TransactionDetails> = {}): TransactionDetails {
     walletName: "GCash",
     walletType: "ewallet",
     walletArchived: false,
+  categoryId: null,
     balanceAfter: null,
     destinationName: null,
     destinationType: null,
@@ -96,5 +98,15 @@ describe("getDeleteMessage", () => {
     [{ type: "adjustment" as const, amount: 5000 }, "is taken out of GCash"],
   ])("says what happens to the money (%#)", (change, words) => {
     expect(getDeleteMessage(entry(change))).toContain(words);
+  });
+});
+
+describe("getEditNotice", () => {
+  it("blocks only an adjustment that didn't save its balance", () => {
+    expect(getEditNotice(entry())).toBeNull();
+    expect(getEditNotice(entry({ type: "adjustment", balanceAfter: 500 }))).toBeNull();
+    expect(getEditNotice(entry({ type: "adjustment", balanceAfter: null }))).toMatch(
+      /can't be edited/,
+    );
   });
 });

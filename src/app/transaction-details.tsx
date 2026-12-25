@@ -5,5 +5,11 @@ export default function TransactionDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  return <TransactionDetailsView id={id} onClose={() => router.back()} />;
+  return (
+    <TransactionDetailsView
+      id={id}
+      onClose={() => router.back()}
+      onEdit={() => router.push({ pathname: "/edit-transaction", params: { id } })}
+    />
+  );
 }
