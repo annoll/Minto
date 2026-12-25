@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/theme-provider";
 import { Button } from "@/components/ui/button";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
+import { BalanceHero } from "@/features/home/components/balance-hero";
 
 const RECENT_COUNT = 5;
 
@@ -69,7 +70,11 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View className="mt-6 flex-row items-center justify-between pl-5 pr-2">
+      <View className="mt-4">
+        <BalanceHero />
+      </View>
+
+      <View className="mt-4 flex-row items-center justify-between pl-5 pr-2">
         <Text
           accessibilityRole="header"
           className="text-lg font-bold text-text-primary"

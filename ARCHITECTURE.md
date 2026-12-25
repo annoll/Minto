@@ -76,6 +76,8 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 | `__tests__/`  | Tests next to the code they cover            | `goals/services/__tests__/`              |
 
 Current ownership:
+- **home** — `BalanceHero`: the Lottie mascot (`ui/mascot.tsx`, files in `assets/lottie/`) beside the net balance
+  (`wallets/utils/net-balance.ts`), drawn with `ui/rolling-amount.tsx`.
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
   `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
