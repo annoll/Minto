@@ -139,6 +139,8 @@ Current ownership:
 - `ThemeProvider` resolves `light | dark | system`, persists the choice in AsyncStorage,
   and exposes semantic CSS variables to NativeWind (`bg-background`, `text-text-primary`, `bg-primary`, ...).
 - `useTheme()` gives `mode`, `preference`, `colors`, and setters.
+- `NavigationTheme` (`src/theme/navigation-theme.tsx`, in the root layout) passes the same colors to Expo Router's
+  navigators. Without it they paint a light gray behind screens, which flashes while going back.
 - Prefer NativeWind semantic classes; use `useTheme().colors` only where a raw color value is required (e.g. icons).
 - If you add a semantic color, keep the variable list in `theme-provider.tsx` and the `inlineVariables.exclude` list in `metro.config.js` in sync.
 

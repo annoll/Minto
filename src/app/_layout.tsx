@@ -13,6 +13,7 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { db } from "../db/client";
 import migrations from "../../drizzle/migrations";
 import { ToastProvider } from "../components/ui/toast";
+import { NavigationTheme } from "../theme/navigation-theme";
 import { ThemeProvider } from "../theme/theme-provider";
 
 export default function RootLayout() {
@@ -51,6 +52,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <ThemeProvider>
+      <NavigationTheme>
       <ToastProvider>
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -87,6 +89,7 @@ export default function RootLayout() {
       />
     </Stack>
       </ToastProvider>
+      </NavigationTheme>
     </ThemeProvider>
     </GestureHandlerRootView>
   );
