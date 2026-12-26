@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
 import { categories, transactions, wallets } from "../../../db/schema";
@@ -106,19 +106,23 @@ function selectEntries(database: TransactionDatabase) {
 /**
  * Transactions of every type, newest first. `limit` keeps only that many, and
  * `walletId` only those that changed that wallet, incoming transfers included.
+ * `since` (milliseconds) leaves out anything dated earlier.
  */
 export async function listTransactions(
-  { limit, walletId }: { limit?: number; walletId?: string } = {},
+  { limit, walletId, since }: { limit?: number; walletId?: string; since?: number } = {},
   database: TransactionDatabase = db,
 ): Promise<TransactionEntry[]> {
   const query = selectEntries(database)
     .where(
-      walletId
-        ? or(
-            eq(transactions.walletId, walletId),
-            eq(transactions.destinationWalletId, walletId),
-          )
-        : undefined,
+      and(
+        walletId
+          ? or(
+              eq(transactions.walletId, walletId),
+              eq(transactions.destinationWalletId, walletId),
+            )
+          : undefined,
+        since === undefined ? undefined : gte(transactions.date, since),
+      ),
     )
     .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id));
 

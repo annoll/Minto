@@ -6,6 +6,8 @@ import type { TransactionEntry } from "../types";
 type Options = {
   limit?: number;
   walletId?: string;
+  /** Leaves out anything dated before this time. */
+  since?: number;
   /** Changing it reloads, for changes made without leaving the screen. */
   version?: number;
 };
@@ -14,7 +16,7 @@ type Options = {
  * Loads transactions, newest first, and reloads them every time the screen
  * comes into focus.
  */
-export function useTransactions({ limit, walletId, version }: Options = {}) {
+export function useTransactions({ limit, walletId, since, version }: Options = {}) {
   const [transactions, setTransactions] = useState<TransactionEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -24,7 +26,7 @@ export function useTransactions({ limit, walletId, version }: Options = {}) {
   const reload = useCallback(() => {
     const request = ++latestRequest.current;
 
-    listTransactions({ limit, walletId })
+    listTransactions({ limit, walletId, since })
       .then((rows) => {
         if (request !== latestRequest.current) return;
         setTransactions(rows);
@@ -36,7 +38,7 @@ export function useTransactions({ limit, walletId, version }: Options = {}) {
         setError("Please try again.");
         setIsLoading(false);
       });
-  }, [limit, walletId, version]);
+  }, [limit, walletId, since, version]);
 
   useFocusEffect(reload);
 

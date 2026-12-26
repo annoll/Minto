@@ -1,11 +1,15 @@
-import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, LoadingState } from "../../components/ui";
 import { ScreenHeader } from "../../components/layout/screen-header";
+import {
+  MINI_CARD_HEIGHT,
+  MINI_CARD_WIDTH,
+} from "../../features/wallets/components/mini-wallet-card";
 import {
   WalletDetailsOverlay,
   type Rect,
@@ -22,6 +26,32 @@ export default function WalletsScreen() {
   const { wallets, isLoading, error, reload } = useWallets();
   const hostRef = useRef<ComponentRef<typeof View>>(null);
   const [details, setDetails] = useState<{ wallet: Wallet; origin: Rect } | null>(null);
+
+  const { width: windowWidth } = useWindowDimensions();
+  // Set when another tab asks for a wallet's details, such as a due reminder.
+  const { open } = useLocalSearchParams<{ open?: string }>();
+
+  useEffect(() => {
+    if (!open || isLoading) return;
+
+    const wallet = wallets.find((item) => item.id === open);
+    // Not there yet when this tab's list is older than the wallet.
+    if (!wallet) return;
+
+    // Cleared, so coming back to this tab doesn't open it again.
+    router.setParams({ open: undefined });
+
+    // No card was tapped, so it grows from a small one near the top.
+    setDetails({
+      wallet,
+      origin: {
+        x: (windowWidth - MINI_CARD_WIDTH) / 2,
+        y: insets.top + 96,
+        width: MINI_CARD_WIDTH,
+        height: MINI_CARD_HEIGHT,
+      },
+    });
+  }, [open, isLoading, wallets, router, windowWidth, insets.top]);
 
   // The latest copy of the open wallet, so a deleted transaction shows in its
   // balance. A deleted wallet keeps its last copy while the details close.
