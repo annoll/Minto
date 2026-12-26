@@ -53,12 +53,12 @@ function cardsDueSoon(wallets: readonly Wallet[], today: Date): SummarySentence[
     .slice(0, MAX_CARDS);
 }
 
-function sum(entries: readonly TransactionEntry[]) {
+export function sum(entries: readonly TransactionEntry[]) {
   return entries.reduce((total, entry) => total + entry.amount, 0);
 }
 
 /** Entries added up per category, the largest first. */
-function byCategory(entries: readonly TransactionEntry[]) {
+export function byCategory(entries: readonly TransactionEntry[]) {
   const categories = new Map<string, SummaryCategory>();
 
   for (const entry of entries) {
