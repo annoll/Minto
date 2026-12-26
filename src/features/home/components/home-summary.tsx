@@ -1,12 +1,20 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
+import Animated, {
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { Text } from "@/components/ui/text";
 import { useTransactions } from "@/features/transactions/hooks/use-transactions";
 import { WalletCardChip } from "@/features/wallets/components/wallet-card-chip";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { formatCurrency } from "@/lib/utils/format-currency";
+import { useFadeStyle, useSlideStyle } from "@/theme/reanimated-animations";
+import { getTimingConfig } from "@/theme/reanimated-motion";
+import { duration } from "@/theme/tokens";
 import { buildSummary, type SummarySentence } from "../utils/summary";
 import { CategoryStack } from "./category-stack";
 
@@ -35,25 +43,52 @@ function whenDue(days: number) {
   return `in ${days} days`;
 }
 
+/** How far below its place a sentence starts. */
+const RISE = 8;
+
+/**
+ * Fades and lifts its content into place once, each `index` a beat after the
+ * one before. It waits a moment first, so a closing screen doesn't hide it.
+ */
+function Appear({ index, children }: { index: number; children: ReactNode }) {
+  const progress = useSharedValue(0);
+  const fade = useFadeStyle(progress);
+  const slide = useSlideStyle(progress, RISE);
+
+  useEffect(() => {
+    progress.value = withDelay(
+      duration.moderate + index * duration.instant,
+      withTiming(1, getTimingConfig("normal", "enter")),
+    );
+  }, [index, progress]);
+
+  return <Animated.View style={[fade, slide]}>{children}</Animated.View>;
+}
+
 type SentenceProps = {
+  /** Its place in the list, which sets when it appears. */
+  index: number;
   /** The whole sentence, for screen readers. */
   label: string;
   onPress?: () => void;
   children: ReactNode;
 };
 
-function Sentence({ label, onPress, children }: SentenceProps) {
+function Sentence({ index, label, onPress, children }: SentenceProps) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessible
-      accessibilityRole={onPress ? "button" : "text"}
-      accessibilityLabel={label}
-      className="flex-row flex-wrap items-center gap-x-1.5 gap-y-1 active:opacity-60"
-    >
-      {children}
-    </Pressable>
+    // A sentence that says something new appears again.
+    <Appear key={label} index={index}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        accessible
+        accessibilityRole={onPress ? "button" : "text"}
+        accessibilityLabel={label}
+        className="flex-row flex-wrap items-center gap-x-1.5 gap-y-1 active:opacity-60"
+      >
+        {children}
+      </Pressable>
+    </Appear>
   );
 }
 
@@ -70,13 +105,14 @@ export function HomeSummary() {
 
   const openHistory = () => router.navigate("/history");
 
-  function render(sentence: SummarySentence) {
+  function render(sentence: SummarySentence, index: number) {
     switch (sentence.kind) {
       case "card-due": {
         const { wallet, owed, days } = sentence;
 
         return (
           <Sentence
+            index={index}
             key={wallet.id}
             label={`Your ${wallet.name} payment of ${formatCurrency(owed)} is due ${whenDue(days)}.`}
             onPress={() =>
@@ -104,6 +140,7 @@ export function HomeSummary() {
 
         return (
           <Sentence
+            index={index}
             key={sentence.kind}
             label={`${lead} ${formatCurrency(total)} ${when}.`}
             onPress={openHistory}
@@ -121,6 +158,7 @@ export function HomeSummary() {
 
         return (
           <Sentence
+            index={index}
             key={sentence.kind}
             label={`You spent ${formatCurrency(total)} today on ${names}.`}
             onPress={openHistory}
@@ -137,6 +175,7 @@ export function HomeSummary() {
 
         return (
           <Sentence
+            index={index}
             key={sentence.kind}
             label={`${category.name} is your top expense this month at ${formatCurrency(category.total)}.`}
             onPress={openHistory}
@@ -150,7 +189,11 @@ export function HomeSummary() {
       }
       case "no-spending":
         return (
-          <Sentence key={sentence.kind} label="No spending today. Nice one!">
+          <Sentence
+            index={index}
+            key={sentence.kind}
+            label="No spending today. Nice one!"
+          >
             {words("No spending today. Nice one!")}
           </Sentence>
         );
