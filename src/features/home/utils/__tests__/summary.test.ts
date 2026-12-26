@@ -63,7 +63,7 @@ describe("buildSummary", () => {
         entry(26, "Food", 1000),
         entry(26, "Bills", 5000),
         entry(26, "Food", 2000),
-        entry(26, "Salary", 9999, "income"),
+        entry(26, "Food", 9999, "transfer"),
       ],
       now,
     );
@@ -95,5 +95,34 @@ describe("buildSummary", () => {
     expect(
       buildSummary(wallets, [entry(3, "Food", 100)], now).map((s) => s.kind),
     ).toEqual(["card-due", "card-due", "no-spending"]);
+  });
+
+  it("announces payday before the day's spending", () => {
+    const sentences = buildSummary(
+      [],
+      [entry(26, "Salary", 2500000, "income"), entry(26, "Bonus", 100, "income")],
+      now,
+    );
+
+    expect(sentences.map((s) => s.kind)).toEqual(["income-today", "no-spending"]);
+    expect(sentences[0]).toMatchObject({ total: 2500100, payday: true });
+    expect(
+      buildSummary([], [entry(26, "Freelance", 100, "income")], now)[0],
+    ).toMatchObject({ kind: "income-today", payday: false });
+  });
+
+  it("totals the month's income when none came today", () => {
+    const sentences = buildSummary(
+      [],
+      [entry(15, "Salary", 2000, "income"), entry(3, "Food", 100)],
+      now,
+    );
+
+    expect(sentences.map((s) => s.kind)).toEqual([
+      "no-spending",
+      "month-income",
+      "top-category",
+    ]);
+    expect(sentences[1]).toMatchObject({ total: 2000 });
   });
 });

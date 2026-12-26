@@ -19,6 +19,14 @@ export type SummaryCategory = {
 
 export type SummarySentence =
   | { kind: "card-due"; wallet: Wallet; owed: number; days: number }
+  | {
+      kind: "income-today";
+      total: number;
+      categories: SummaryCategory[];
+      /** Some of it is salary. */
+      payday: boolean;
+    }
+  | { kind: "month-income"; total: number; categories: SummaryCategory[] }
   | { kind: "spent-today"; total: number; categories: SummaryCategory[] }
   | { kind: "no-spending" }
   | { kind: "top-category"; category: SummaryCategory };
@@ -45,11 +53,15 @@ function cardsDueSoon(wallets: readonly Wallet[], today: Date): SummarySentence[
     .slice(0, MAX_CARDS);
 }
 
-/** Expenses added up per category, the largest first. */
-function byCategory(expenses: readonly TransactionEntry[]) {
+function sum(entries: readonly TransactionEntry[]) {
+  return entries.reduce((total, entry) => total + entry.amount, 0);
+}
+
+/** Entries added up per category, the largest first. */
+function byCategory(entries: readonly TransactionEntry[]) {
   const categories = new Map<string, SummaryCategory>();
 
-  for (const entry of expenses) {
+  for (const entry of entries) {
     const name = entry.categoryName ?? "Other";
     const category = categories.get(name);
 
@@ -68,8 +80,10 @@ function byCategory(expenses: readonly TransactionEntry[]) {
 }
 
 /**
- * Up to three things worth saying: card payments due soon, today's spending,
- * and this month's largest category. `transactions` must hold this month's.
+ * Up to three things worth saying, in this order: card payments due soon,
+ * money received today, today's spending, money received this month (when none
+ * came today), and this month's largest spending category. `transactions` must
+ * hold this month's.
  */
 export function buildSummary(
   wallets: readonly Wallet[],
@@ -79,19 +93,39 @@ export function buildSummary(
   const sentences = cardsDueSoon(wallets, new Date(now));
   const month = new Date(now);
   const monthStart = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
-  const expenses = transactions.filter(
-    (entry) => entry.type === "expense" && entry.date >= monthStart,
-  );
-  const todays = expenses.filter((entry) => daysBetween(entry.date, now) === 0);
+  const thisMonth = transactions.filter((entry) => entry.date >= monthStart);
+  const isToday = (entry: TransactionEntry) => daysBetween(entry.date, now) === 0;
+
+  const income = thisMonth.filter((entry) => entry.type === "income");
+  const incomeToday = income.filter(isToday);
+  const expenses = thisMonth.filter((entry) => entry.type === "expense");
+  const todays = expenses.filter(isToday);
+
+  if (incomeToday.length > 0) {
+    sentences.push({
+      kind: "income-today",
+      total: sum(incomeToday),
+      categories: byCategory(incomeToday),
+      payday: incomeToday.some((entry) => entry.categoryName === "Salary"),
+    });
+  }
 
   if (todays.length > 0) {
     sentences.push({
       kind: "spent-today",
-      total: todays.reduce((total, entry) => total + entry.amount, 0),
+      total: sum(todays),
       categories: byCategory(todays),
     });
   } else {
     sentences.push({ kind: "no-spending" });
+  }
+
+  if (incomeToday.length === 0 && income.length > 0) {
+    sentences.push({
+      kind: "month-income",
+      total: sum(income),
+      categories: byCategory(income),
+    });
   }
 
   // With nothing from an earlier day, it would only repeat today.

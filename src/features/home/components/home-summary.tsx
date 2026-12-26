@@ -93,6 +93,28 @@ export function HomeSummary() {
           </Sentence>
         );
       }
+      case "income-today":
+      case "month-income": {
+        const { total, categories } = sentence;
+        const when = sentence.kind === "income-today" ? "today" : "this month";
+        const lead =
+          sentence.kind === "income-today" && sentence.payday
+            ? "Payday! You received"
+            : "You received";
+
+        return (
+          <Sentence
+            key={sentence.kind}
+            label={`${lead} ${formatCurrency(total)} ${when}.`}
+            onPress={openHistory}
+          >
+            {words(lead)}
+            <CategoryStack categories={categories} />
+            {words(formatCurrency(total), true)}
+            {words(`${when}.`)}
+          </Sentence>
+        );
+      }
       case "spent-today": {
         const { total, categories } = sentence;
         const names = categories.map((category) => category.name).join(", ");

@@ -1,16 +1,29 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Mascot } from "@/components/ui/mascot";
 import { RollingAmount } from "@/components/ui/rolling-amount";
 import { Text } from "@/components/ui/text";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { getNetBalance } from "@/features/wallets/utils/net-balance";
+import { formatCurrency } from "@/lib/utils/format-currency";
+import { useTheme } from "@/theme/theme-provider";
 import { fontSize } from "@/theme/tokens";
+import { useHiddenBalance } from "../hooks/use-hidden-balance";
 
 const MASCOT_SIZE = 128;
+/** The amount's line, kept by whatever stands in for it, so nothing jumps. */
+const AMOUNT_HEIGHT = Math.round(fontSize["5xl"] * 1.25);
 
-/** The top of Home: Minto on the left, the net balance on the right. */
+/**
+ * The top of Home: Minto on the left, the net balance on the right. Tapping the
+ * balance hides or shows it.
+ */
 export function BalanceHero() {
+  const { colors } = useTheme();
   const { wallets, isLoading, error } = useWallets();
+  const { hidden, toggle } = useHiddenBalance();
+  const balance = getNetBalance(wallets);
+  const isReady = !isLoading && !error && hidden !== null;
 
   return (
     <View className="flex-row items-center gap-1 px-5">
@@ -19,20 +32,50 @@ export function BalanceHero() {
         <Mascot size={MASCOT_SIZE} />
       </View>
 
-      <View className="flex-1 items-end gap-1">
-        <Text className="text-sm font-medium text-text-secondary">Net balance</Text>
+      <Pressable
+        onPress={toggle}
+        disabled={!isReady}
+        accessibilityRole="button"
+        accessibilityLabel={
+          !isReady
+            ? "Net balance"
+            : hidden
+              ? "Net balance, hidden. Show it"
+              : `Net balance, ${formatCurrency(balance)}. Hide it`
+        }
+        className="flex-1 items-end gap-1 active:opacity-70"
+      >
+        <View className="flex-row items-center gap-1.5">
+          <Text className="text-sm font-medium text-text-secondary">Net balance</Text>
+          {/* Shows that the amount can be tapped. */}
+          {isReady ? (
+            <Ionicons
+              name={hidden ? "eye-off-outline" : "eye-outline"}
+              size={15}
+              color={colors.textTertiary}
+            />
+          ) : null}
+        </View>
 
         {error ? (
           <Text className="text-right text-sm text-expense">
             Couldn't load your balance.
           </Text>
-        ) : isLoading ? (
-          // Holds the amount's place, so nothing jumps when it arrives.
-          <View style={{ height: fontSize["5xl"] * 1.25 }} />
+        ) : !isReady ? (
+          <View style={{ height: AMOUNT_HEIGHT }} />
+        ) : hidden ? (
+          <View className="justify-center" style={{ height: AMOUNT_HEIGHT }}>
+            <Text
+              className="text-text-primary"
+              style={{ fontSize: fontSize["4xl"], fontWeight: "700" }}
+            >
+              ₱ ••••••
+            </Text>
+          </View>
         ) : (
-          <RollingAmount value={getNetBalance(wallets)} maxSize={fontSize["5xl"]} />
+          <RollingAmount value={balance} maxSize={fontSize["5xl"]} />
         )}
-      </View>
+      </Pressable>
     </View>
   );
 }
