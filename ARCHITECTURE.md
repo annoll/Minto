@@ -76,6 +76,8 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 | `__tests__/`  | Tests next to the code they cover            | `goals/services/__tests__/`              |
 
 Current ownership:
+- **mascot** — Minto's mood: what causes it (`utils/reactions.ts`), where it lives (`mascot-store.ts`, memory only)
+  and how long it shows (`use-mascot-mood.ts`). The add and transfer hooks report to it.
 - **home** — `BalanceHero`: the Lottie mascot (`ui/mascot.tsx`, files in `assets/lottie/`) beside the net balance
   (`wallets/utils/net-balance.ts`), drawn with `ui/rolling-amount.tsx`. `HomeSummary` puts `buildSummary`
   (`home/utils/summary.ts`: card due soon, income, today's spending, top category) into sentences with inline icons. A due

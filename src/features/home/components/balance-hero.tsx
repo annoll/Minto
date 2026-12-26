@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Mascot } from "@/components/ui/mascot";
 import { RollingAmount } from "@/components/ui/rolling-amount";
 import { Text } from "@/components/ui/text";
+import { useMascotMood } from "@/features/mascot/hooks/use-mascot-mood";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { getNetBalance } from "@/features/wallets/utils/net-balance";
 import { formatCurrency } from "@/lib/utils/format-currency";
@@ -22,6 +23,7 @@ export function BalanceHero() {
   const { colors } = useTheme();
   const { wallets, isLoading, error } = useWallets();
   const { hidden, toggle } = useHiddenBalance();
+  const mood = useMascotMood();
   const balance = getNetBalance(wallets);
   const isReady = !isLoading && !error && hidden !== null;
 
@@ -29,7 +31,7 @@ export function BalanceHero() {
     <View className="flex-row items-center gap-1 px-5">
       {/* The animation has empty space around Minto, so it can sit closer to the edge. */}
       <View style={{ marginLeft: -16 }}>
-        <Mascot size={MASCOT_SIZE} />
+        <Mascot size={MASCOT_SIZE} mood={mood} />
       </View>
 
       <Pressable

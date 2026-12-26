@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
+import { useMascotStore } from "@/features/mascot/mascot-store";
+import { reactionToTransfer } from "@/features/mascot/utils/reactions";
 import {
   createCardPayment,
   createTransfer,
@@ -24,6 +26,7 @@ type UseTransferOptions = {
  */
 export function useTransfer({ source, destination, onDone }: UseTransferOptions) {
   const toast = useToast();
+  const react = useMascotStore((state) => state.react);
   const [input, setInput] = useState("");
   const [saveError, setSaveError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
@@ -58,6 +61,7 @@ export function useTransfer({ source, destination, onDone }: UseTransferOptions)
         title: `${isPayment ? "Paid" : "Transferred"} ${formatCurrency(amount)}`,
         description: `${source.name} → ${destination.name}`,
       });
+      react(reactionToTransfer(amount, destination));
       // Stays "saving" from here on, so the closing sheet can't be used again.
       onDone();
     } catch (reason) {

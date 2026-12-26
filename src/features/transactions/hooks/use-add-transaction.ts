@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
+import { useMascotStore } from "@/features/mascot/mascot-store";
+import { reactionToEntry } from "@/features/mascot/utils/reactions";
 import { parseMoneyToCentavos } from "@/features/wallets/utils/parse-money";
 import { createId, formatCurrency } from "@/lib/utils";
 import {
@@ -18,6 +20,7 @@ export function useAddTransaction(
   onSaved: () => void,
 ) {
   const toast = useToast();
+  const react = useMascotStore((state) => state.react);
   const [type, setType] = useState(initialType);
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -76,6 +79,7 @@ export function useAddTransaction(
         title: type === "expense" ? "Expense added" : "Income added",
         description: `${wallet.name}: ${formatCurrency(centavos)}`,
       });
+      react(reactionToEntry({ type, amount: centavos, categoryId }));
       onSaved();
     } catch (reason) {
       isBusy.current = false;
