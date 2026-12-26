@@ -8,25 +8,27 @@ import {
   SegmentedControl,
   Text,
 } from "@/components/ui";
+import { formatCurrency } from "@/lib/utils";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
-import { useAddTransaction } from "../hooks/use-add-transaction";
+import { useAddTransaction, type AddType } from "../hooks/use-add-transaction";
 import { useCategories } from "../hooks/use-categories";
-import type { EntryType } from "../types";
 import { AmountDisplay } from "./amount-display";
 import { CategoryPicker } from "./category-picker";
 import { DateField } from "./date-field";
 import { EntryFormLayout } from "./entry-form-layout";
 import { EntryMessage } from "./entry-message";
 import { NoteField } from "./note-field";
+import { TransferFields } from "./transfer-fields";
 import { WalletSelector } from "./wallet-selector";
 
 const TYPE_OPTIONS = [
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
+  { value: "transfer", label: "Transfer" },
 ] as const;
 
 type AddTransactionFormProps = {
-  initialType: EntryType;
+  initialType: AddType;
   onClose: () => void;
   onAddWallet: () => void;
 };
@@ -39,12 +41,19 @@ export function AddTransactionForm({
   const insets = useSafeAreaInsets();
   const { wallets, isLoading, error: walletsError } = useWallets();
   const form = useAddTransaction(initialType, wallets, onClose);
-  const { categories, error: categoriesError } = useCategories(form.type);
+  const isTransfer = form.type === "transfer";
+  // Transfers have no category; the expense ones stay loaded behind that tab.
+  const { categories, error: categoriesError } = useCategories(
+    form.type === "transfer" ? "expense" : form.type,
+  );
+  const needsWallet = isTransfer
+    ? form.transfer.sources.length === 0
+    : form.walletOptions.length === 0;
 
   const header = (
     <View className="flex-row items-center justify-between px-5">
       <IconButton icon="close" label="Close" onPress={onClose} />
-      <View className="w-48">
+      <View className="mx-3 flex-1">
         <SegmentedControl
           size="sm"
           options={TYPE_OPTIONS}
@@ -58,7 +67,7 @@ export function AddTransactionForm({
     </View>
   );
 
-  if (isLoading || walletsError || form.walletOptions.length === 0) {
+  if (isLoading || walletsError || needsWallet) {
     return (
       <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 12 }}>
         {header}
@@ -69,9 +78,11 @@ export function AddTransactionForm({
         ) : (
           <EmptyState
             icon="wallet-outline"
-            title="Add a wallet first"
+            title={isTransfer ? "Add another wallet" : "Add a wallet first"}
             description={
-              form.type === "income"
+              isTransfer
+                ? "A transfer needs two wallets, and it can't start from a credit card."
+                : form.type === "income"
                 ? "Income needs a wallet that isn't a credit card."
                 : "Every expense comes out of a wallet."
             }
@@ -90,26 +101,43 @@ export function AddTransactionForm({
       onChangeAmount={form.changeAmount}
       disabled={form.isSaving}
       actions={
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <WalletSelector
-              wallets={form.walletOptions}
-              selected={form.wallet}
-              title={form.type === "expense" ? "Pay from" : "Receive in"}
-              onChange={form.changeWallet}
-            />
+        isTransfer ? (
+          <Button
+            title={
+              !form.isPayment
+                ? "Transfer"
+                : form.centavos > 0
+                  ? `Pay ${formatCurrency(form.centavos)}`
+                  : "Pay card"
+            }
+            size="lg"
+            className="rounded-2xl"
+            disabled={!form.canSubmit}
+            loading={form.isSaving}
+            onPress={form.submit}
+          />
+        ) : (
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <WalletSelector
+                wallets={form.walletOptions}
+                selected={form.wallet}
+                title={form.type === "expense" ? "Pay from" : "Receive in"}
+                onChange={form.changeWallet}
+              />
+            </View>
+            <View className="flex-1">
+              <Button
+                title="Save"
+                size="lg"
+                className="rounded-2xl"
+                disabled={!form.canSubmit}
+                loading={form.isSaving}
+                onPress={form.submit}
+              />
+            </View>
           </View>
-          <View className="flex-1">
-            <Button
-              title="Save"
-              size="lg"
-              className="rounded-2xl"
-              disabled={!form.canSubmit}
-              loading={form.isSaving}
-              onPress={form.submit}
-            />
-          </View>
-        </View>
+        )
       }
     >
       <View className="flex-1 items-center justify-center gap-3">
@@ -118,13 +146,23 @@ export function AddTransactionForm({
         <DateField value={form.date} onChange={form.changeDate} />
       </View>
 
+      {isTransfer ? (
+        <TransferFields
+          choices={form.transfer}
+          isPayment={form.isPayment}
+          onChangeSource={form.changeSource}
+          onChangeDestination={form.changeDestination}
+          onSwap={form.swapWallets}
+        />
+      ) : null}
+
       <NoteField
         value={form.note}
         onChange={form.changeNote}
         editable={!form.isSaving}
       />
 
-      {categoriesError ? (
+      {isTransfer ? null : categoriesError ? (
         <Text className="px-5 text-sm text-expense">{categoriesError}</Text>
       ) : (
         <CategoryPicker

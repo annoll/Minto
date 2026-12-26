@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, {
@@ -11,18 +11,23 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useRouter } from "expo-router";
+// One file per icon, so the rest of the library stays out of the bundle.
+import BanknoteArrowDown from "lucide-react-native/icons/banknote-arrow-down";
+import BanknoteArrowUp from "lucide-react-native/icons/banknote-arrow-up";
+import ChevronsRightLeftOffset from "lucide-react-native/icons/chevrons-right-left-offset";
 import { useTheme } from "../../theme/theme-provider";
 
 const ACTIONS = [
-  { type: "expense", label: "Expense", icon: "arrow-up-circle-outline" },
-  { type: "income", label: "Income", icon: "arrow-down-circle-outline" },
-  { type: "transfer", label: "Transfer", icon: "swap-horizontal-outline" },
+  { type: "expense", label: "Expense", Icon: BanknoteArrowUp },
+  { type: "income", label: "Income", Icon: BanknoteArrowDown },
+  { type: "transfer", label: "Transfer", Icon: ChevronsRightLeftOffset },
 ] as const;
 
 // Matches the 62px height of the tab bar so the button is centered on it.
 const FAB_SIZE = 62;
-const SHEET_WIDTH = 248;
-const SHEET_HEIGHT = 186;
+// Narrower than it is tall: three rows of 64, 8 around them and a 1px border.
+const SHEET_WIDTH = 164;
+const SHEET_HEIGHT = 210;
 const SHEET_RADIUS = 24;
 // Tab bar height (62) + gap (12): the open sheet sits above the tab bar.
 const SHEET_RISE = 74;
@@ -57,6 +62,8 @@ export function FloatingActionButton() {
   };
 
   const sheetStyle = useAnimatedStyle(() => ({
+    // Invisible when closed, so no pale edge shows around the button.
+    opacity: interpolate(progress.value, [0, 0.15], [0, 1], Extrapolation.CLAMP),
     width: interpolate(
       progress.value,
       [0, 1],
@@ -158,7 +165,11 @@ export function FloatingActionButton() {
           {
             position: "absolute",
             right: 0,
-            backgroundColor: colors.primary,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            // Not `elevation`, which would draw the sheet over the button.
+            boxShadow: "0px 8px 24px rgba(0, 0, 0, 0.16)",
             overflow: "hidden",
             zIndex: 20,
           },
@@ -171,34 +182,22 @@ export function FloatingActionButton() {
               position: "absolute",
               left: 0,
               top: 0,
-              width: SHEET_WIDTH,
-              paddingHorizontal: 16,
-              paddingTop: 16,
+              width: SHEET_WIDTH - 2,
+              padding: 8,
             },
             contentStyle,
           ]}
         >
-          {ACTIONS.map((action) => (
+          {ACTIONS.map(({ type, label, Icon }) => (
             <Pressable
-              key={action.type}
-              onPress={() => selectAction(action.type)}
+              key={type}
+              onPress={() => selectAction(type)}
               accessibilityRole="button"
-              className="mb-2 flex-row items-center rounded-2xl bg-white/15 px-3 py-3"
+              className="flex-row items-center gap-3 rounded-2xl px-3 active:bg-surface-secondary"
+              style={{ height: 64 }}
             >
-              <Ionicons
-                name={action.icon}
-                size={22}
-                color={colors.onPrimary}
-              />
-              <Text className="ml-3 text-sm font-semibold text-on-primary">
-                {action.label}
-              </Text>
-              <View className="flex-1" />
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={colors.onPrimary}
-              />
+              <Icon size={24} color={colors.primary} />
+              <Text className="text-sm font-semibold text-text-primary">{label}</Text>
             </Pressable>
           ))}
         </Animated.View>

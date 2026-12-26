@@ -94,11 +94,13 @@ Current ownership:
   non-credit wallet that would go below zero, or a card that would be overpaid). The pencil there opens
   `/edit-transaction`, where `updateTransaction` saves the changes and moves each wallet by the difference, under
   the same rules; a transaction's type can't change, and an adjustment without `balance_after` can't be edited.
-  Also add expense and income (`/add?type=expense|income`): `services/transaction-service.ts` saves the
-  record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
+  Also the add screen (`/add?type=expense|income|transfer`, opened from the floating button's sheet). For expense and
+  income, `services/transaction-service.ts` saves the record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
   income can't go to a credit wallet. The screen has a large amount, date pill, note, category row and `NumericKeypad`, with the wallet (chosen in a
   bottom sheet) beside Save. Dates use Android's date dialog
-  (`@react-native-community/datetimepicker`).
+  (`@react-native-community/datetimepicker`). Its Transfer tab swaps the category row for From and To
+  (`transfer-fields.tsx`, choices from `getTransferChoices`) and saves through the wallets `transfer-service.ts`;
+  a credit card as To makes it a card payment.
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).

@@ -1,8 +1,20 @@
 import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { useMascotStore } from "@/features/mascot/mascot-store";
-import { reactionToEntry } from "@/features/mascot/utils/reactions";
+import {
+  reactionToEntry,
+  reactionToTransfer,
+} from "@/features/mascot/utils/reactions";
+import {
+  createCardPayment,
+  createTransfer,
+  InsufficientBalanceError,
+  OverpaymentError,
+} from "@/features/wallets/services/transfer-service";
+import { getCreditUsage } from "@/features/wallets/utils/credit-usage";
 import { parseMoneyToCentavos } from "@/features/wallets/utils/parse-money";
+import { checkTransferAmount } from "@/features/wallets/utils/transfer-amount";
+import { getTransferChoices } from "@/features/wallets/utils/transfer-destinations";
 import { createId, formatCurrency } from "@/lib/utils";
 import {
   createEntry,
@@ -13,9 +25,11 @@ import type { EntryType } from "../types";
 import { checkAmount } from "../utils/check-amount";
 import { resolveEntryDate } from "../utils/entry-date";
 
+export type AddType = EntryType | "transfer";
+
 /** The add form's fields and saving them. `onSaved` runs after it is saved. */
 export function useAddTransaction(
-  initialType: EntryType,
+  initialType: AddType,
   wallets: Wallet[],
   onSaved: () => void,
 ) {
@@ -25,6 +39,8 @@ export function useAddTransaction(
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [walletId, setWalletId] = useState<string | null>(null);
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [destinationId, setDestinationId] = useState<string | null>(null);
   const [date, setDate] = useState<Date | null>(null);
   const [note, setNote] = useState("");
   const [saveError, setSaveError] = useState<string>();
@@ -32,18 +48,44 @@ export function useAddTransaction(
   // Stops a second tap from saving twice.
   const isBusy = useRef(false);
 
+  const isTransfer = type === "transfer";
   const options = wallets.filter(
-    (wallet) => !wallet.isArchived && (type === "expense" || wallet.type !== "credit"),
+    (wallet) => !wallet.isArchived && (type !== "income" || wallet.type !== "credit"),
   );
   // With a single possible wallet there is nothing to choose.
   const wallet =
     options.find((option) => option.id === walletId) ??
     (options.length === 1 ? options[0] : undefined);
 
+  const transfer = getTransferChoices(wallets, sourceId, destinationId);
+  const { source, destination } = transfer;
+  const isPayment = destination?.type === "credit";
+
   const centavos = parseMoneyToCentavos(amount) ?? 0;
-  const check = wallet ? checkAmount(type, wallet, centavos) : {};
-  const canSubmit =
-    centavos > 0 && !!categoryId && !!wallet && !check.error && !isSaving;
+  const check: { error?: string; warning?: string } = isTransfer
+    ? source
+      ? checkTransferAmount(
+          amount,
+          source.balance,
+          destination && isPayment
+            ? getCreditUsage(destination.balance, destination.creditLimit).used
+            : undefined,
+        )
+      : {}
+    : wallet
+      ? checkAmount(type, wallet, centavos)
+      : {};
+  const isFilled = isTransfer
+    ? !!source && !!destination
+    : !!categoryId && !!wallet;
+  const canSubmit = centavos > 0 && isFilled && !check.error && !isSaving;
+
+  function swapWallets() {
+    if (!source || !destination || isPayment) return;
+    setSourceId(destination.id);
+    setDestinationId(source.id);
+    setSaveError(undefined);
+  }
 
   /** Wraps a setter so changing a field clears the last save error. */
   function change<T>(setter: (value: T) => void) {
@@ -53,39 +95,66 @@ export function useAddTransaction(
     };
   }
 
-  function changeType(next: EntryType) {
+  function changeType(next: AddType) {
     if (next === type) return;
     setType(next);
     setCategoryId(null);
     setSaveError(undefined);
   }
 
+  async function saveEntry() {
+    if (type === "transfer" || !wallet || !categoryId) return;
+
+    await createEntry({
+      id: createId("txn"),
+      type,
+      amount: centavos,
+      walletId: wallet.id,
+      categoryId,
+      note,
+      date: resolveEntryDate(date),
+    });
+    toast.success({
+      title: type === "expense" ? "Expense added" : "Income added",
+      description: `${wallet.name}: ${formatCurrency(centavos)}`,
+    });
+    react(reactionToEntry({ type, amount: centavos, categoryId }));
+  }
+
+  async function saveTransfer() {
+    if (!source || !destination) return;
+    const save = isPayment ? createCardPayment : createTransfer;
+
+    await save({
+      id: createId("txn"),
+      sourceWalletId: source.id,
+      destinationWalletId: destination.id,
+      amount: centavos,
+      note: note.trim() || null,
+      date: resolveEntryDate(date),
+    });
+    toast.success({
+      title: `${isPayment ? "Paid" : "Transferred"} ${formatCurrency(centavos)}`,
+      description: `${source.name} → ${destination.name}`,
+    });
+    react(reactionToTransfer(centavos, destination));
+  }
+
   async function submit() {
-    if (!canSubmit || !wallet || !categoryId || isBusy.current) return;
+    if (!canSubmit || isBusy.current) return;
     isBusy.current = true;
     setIsSaving(true);
 
     try {
-      await createEntry({
-        id: createId("txn"),
-        type,
-        amount: centavos,
-        walletId: wallet.id,
-        categoryId,
-        note,
-        date: resolveEntryDate(date),
-      });
-      toast.success({
-        title: type === "expense" ? "Expense added" : "Income added",
-        description: `${wallet.name}: ${formatCurrency(centavos)}`,
-      });
-      react(reactionToEntry({ type, amount: centavos, categoryId }));
+      await (isTransfer ? saveTransfer() : saveEntry());
       onSaved();
     } catch (reason) {
       isBusy.current = false;
       setIsSaving(false);
       setSaveError(
-        reason instanceof TransactionRuleError
+        reason instanceof TransactionRuleError ||
+          reason instanceof InsufficientBalanceError ||
+          reason instanceof OverpaymentError
           ? reason.message
           : "Couldn't save. Please try again.",
       );
@@ -102,11 +171,18 @@ export function useAddTransaction(
     walletOptions: options,
     wallet,
     changeWallet: change(setWalletId),
+    transfer,
+    isPayment,
+    changeSource: change(setSourceId),
+    changeDestination: change(setDestinationId),
+    swapWallets,
+    centavos,
     date,
     changeDate: change(setDate),
     note,
     changeNote: change(setNote),
-    error: saveError ?? check.error,
+    // Once saving, the balance drops and would wrongly flag the same amount.
+    error: isSaving ? undefined : (saveError ?? check.error),
     warning: check.warning,
     canSubmit,
     isSaving,
