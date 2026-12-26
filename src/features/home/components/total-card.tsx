@@ -8,6 +8,8 @@ import { formatCurrency } from "@/lib/utils/format-currency";
 
 type TotalCardProps = {
   label: string;
+  /** The period, for screen readers: "this month". */
+  when: string;
   /** Integer centavos. */
   amount: number;
   icon: ComponentProps<typeof Ionicons>["name"];
@@ -16,13 +18,13 @@ type TotalCardProps = {
 };
 
 /** A labelled total with a soft fade of its color rising from the bottom. */
-export function TotalCard({ label, amount, icon, color }: TotalCardProps) {
+export function TotalCard({ label, when, amount, icon, color }: TotalCardProps) {
   const fadeId = useId();
 
   return (
     <View
       accessible
-      accessibilityLabel={`${label} this month, ${formatCurrency(amount)}`}
+      accessibilityLabel={`${label} ${when}, ${formatCurrency(amount)}`}
       className="flex-1 justify-center gap-1 overflow-hidden rounded-3xl bg-surface p-3.5"
     >
       <View

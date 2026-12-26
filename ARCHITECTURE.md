@@ -79,7 +79,7 @@ Current ownership:
 - **home** — `BalanceHero`: the Lottie mascot (`ui/mascot.tsx`, files in `assets/lottie/`) beside the net balance
   (`wallets/utils/net-balance.ts`), drawn with `ui/rolling-amount.tsx`. `HomeSummary` puts `buildSummary`
   (`home/utils/summary.ts`: card due soon, income, today's spending, top category) into sentences with inline icons. A due
-  sentence opens `/wallets?open=<id>`. Tapping the balance hides it (`use-hidden-balance.ts`, AsyncStorage). `MonthCards` shows this month's expense,
+  sentence opens `/wallets?open=<id>`. Tapping the balance hides it (`use-hidden-balance.ts`, AsyncStorage). `OverviewCards` shows the week's, month's or year's expense,
   income and top categories, drawn with the reusable `ui/chart/DonutChart`.
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky

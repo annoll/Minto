@@ -1,0 +1,16 @@
+/** The calendar week, month or year that is still running, in local time. */
+export type Period = "week" | "month" | "year";
+
+/** The first moment of the period `now` is in. A week starts on Monday. */
+export function getPeriodStart(period: Period, now: number = Date.now()): number {
+  const date = new Date(now);
+  const year = date.getFullYear();
+
+  if (period === "year") return new Date(year, 0, 1).getTime();
+  if (period === "month") return new Date(year, date.getMonth(), 1).getTime();
+
+  // `getDay` counts from Sunday, so Monday is moved to zero.
+  const sinceMonday = (date.getDay() + 6) % 7;
+
+  return new Date(year, date.getMonth(), date.getDate() - sinceMonday).getTime();
+}

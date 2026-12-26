@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { BalanceHero } from "@/features/home/components/balance-hero";
 import { HomeSummary } from "@/features/home/components/home-summary";
-import { MonthCards } from "@/features/home/components/month-cards";
+import { OverviewCards } from "@/features/home/components/overview-cards";
 
 const RECENT_COUNT = 5;
 
@@ -82,7 +82,7 @@ export default function HomeScreen() {
           <View className="gap-4">
             <BalanceHero />
             <HomeSummary />
-            <MonthCards />
+            <OverviewCards />
 
             <View className="flex-row items-center justify-between pl-5 pr-2">
               <Text

@@ -1,4 +1,11 @@
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { getTimingConfig } from "../../theme/reanimated-motion";
 import { Text } from "./text";
 
 export type SegmentedOption<T extends string> = {
@@ -15,7 +22,10 @@ type SegmentedControlProps<T extends string> = {
   size?: "md" | "sm";
 };
 
-/** A row of 2 to 4 mutually exclusive options, like iOS's segmented control. */
+/**
+ * A row of 2 to 4 mutually exclusive options, like iOS's segmented control.
+ * The highlight slides to the selected one.
+ */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -24,43 +34,74 @@ export function SegmentedControl<T extends string>({
   size = "md",
 }: SegmentedControlProps<T>) {
   const isSmall = size === "sm";
+  const rounded = isSmall ? "rounded-full" : "rounded-lg";
+  const index = options.findIndex((option) => option.value === value);
+  // Segments are equally wide, so the row's width places the highlight.
+  const [rowWidth, setRowWidth] = useState(0);
+  const segmentWidth = rowWidth / options.length;
+  // Starts on the selection, so nothing slides when the control appears.
+  const position = useSharedValue(index);
+
+  useEffect(() => {
+    position.value = withTiming(index, getTimingConfig("normal"));
+  }, [index, position]);
+
+  const highlightStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: position.value * segmentWidth }],
+  }));
 
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
       className={[
-        "flex-row bg-surface-secondary p-1",
+        "bg-surface-secondary p-1",
         isSmall ? "rounded-full" : "rounded-xl",
       ].join(" ")}
     >
-      {options.map((option) => {
-        const selected = option.value === value;
-
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            hitSlop={isSmall ? 6 : undefined}
-            className={[
-              "flex-1 items-center justify-center border",
-              isSmall ? "h-8 rounded-full" : "h-10 rounded-lg",
-              selected ? "border-border bg-surface" : "border-transparent",
-            ].join(" ")}
+      <View
+        className="flex-row"
+        onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+      >
+        {segmentWidth > 0 && index >= 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              { position: "absolute", top: 0, bottom: 0, left: 0, width: segmentWidth },
+              highlightStyle,
+            ]}
           >
-            <Text
+            <View className={`flex-1 border border-border bg-surface ${rounded}`} />
+          </Animated.View>
+        ) : null}
+
+        {options.map((option) => {
+          const selected = option.value === value;
+
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => onChange(option.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              hitSlop={isSmall ? 6 : undefined}
               className={[
-                "text-sm font-semibold",
-                selected ? "text-text-primary" : "text-text-secondary",
+                "flex-1 items-center justify-center",
+                isSmall ? "h-8" : "h-10",
               ].join(" ")}
             >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Text
+                className={[
+                  "text-sm font-semibold",
+                  selected ? "text-text-primary" : "text-text-secondary",
+                ].join(" ")}
+              >
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
