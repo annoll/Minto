@@ -1,0 +1,60 @@
+type OverviewCategory = {
+  id: string;
+  name: string;
+  icon: string | null;
+  color: string | null;
+};
+
+type OverviewBudget = {
+  categoryId: string | null;
+  /** Integer centavos. */
+  amount: number;
+  repeats: boolean;
+};
+
+export type BudgetItem = {
+  category: OverviewCategory;
+  /** Integer centavos, or null when none is set. */
+  budget: number | null;
+  repeats: boolean;
+  spent: number;
+  /** How much of the budget is used, from 0 to 1. */
+  progress: number;
+  /** Centavos spent past the budget. 0 while within it. */
+  over: number;
+};
+
+export type BudgetOverview = {
+  items: BudgetItem[];
+  totalBudget: number;
+  /** Includes categories without a budget. */
+  totalSpent: number;
+};
+
+/** Every category beside its budget and what was spent on it. */
+export function getBudgetOverview(
+  categories: readonly OverviewCategory[],
+  budgets: readonly OverviewBudget[],
+  spending: Readonly<Record<string, number>>,
+): BudgetOverview {
+  const items = categories.map((category) => {
+    const match = budgets.find((budget) => budget.categoryId === category.id);
+    const budget = match?.amount ?? null;
+    const spent = spending[category.id] ?? 0;
+
+    return {
+      category,
+      budget,
+      repeats: match?.repeats ?? true,
+      spent,
+      progress: budget ? Math.min(spent / budget, 1) : 0,
+      over: budget === null ? 0 : Math.max(spent - budget, 0),
+    };
+  });
+
+  return {
+    items,
+    totalBudget: items.reduce((total, item) => total + (item.budget ?? 0), 0),
+    totalSpent: items.reduce((total, item) => total + item.spent, 0),
+  };
+}

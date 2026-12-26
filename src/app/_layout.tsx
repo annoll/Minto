@@ -89,6 +89,21 @@ export default function RootLayout() {
         }}
       />
       <Stack.Screen
+        name="budgets"
+        options={{
+          headerShown: false,
+          animation: "slide_from_right",
+        }}
+      />
+      <Stack.Screen
+        name="budget-form"
+        options={{
+          headerShown: false,
+          presentation: "modal",
+          animation: "slide_from_bottom",
+        }}
+      />
+      <Stack.Screen
         name="settings"
         options={{
           headerShown: false,

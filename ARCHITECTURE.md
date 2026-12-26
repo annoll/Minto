@@ -56,7 +56,9 @@ src/app/
 ├── wallet-form.tsx    Modal: add wallet form, or edit with `?id=` (slides from bottom)
 ├── transaction-details.tsx  Pushed screen for one transaction, `?id=` (slides from right)
 ├── edit-transaction.tsx  Modal: edit a transaction, `?id=` (slides from bottom)
-└── settings.tsx       Pushed screen (slides from right)
+├── settings.tsx       Pushed screen (slides from right); has the Budgets row
+├── budgets.tsx        Pushed screen: total and per-category budgets (slides from right)
+└── budget-form.tsx    Modal: set one category's budget, `?categoryId=` (slides from bottom)
 ```
 
 Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error or loading
@@ -101,6 +103,11 @@ Current ownership:
   (`@react-native-community/datetimepicker`). Its Transfer tab swaps the category row for From and To
   (`transfer-fields.tsx`, choices from `getTransferChoices`) and saves through the wallets `transfer-service.ts`;
   a credit card as To makes it a card payment.
+- **budgets** — weekly, monthly and yearly budgets per expense category (`budgets` table). `budget-service.ts`
+  saves them: a repeating budget's `endDate` is far in the future, a one-time one ends with its period.
+  `getBudgetOverview` pairs each category with its budget and spending; spending without a budget still counts
+  in the total. `BudgetsView` draws it with `ui/chart/StackedBar` and `ProgressRing`; `budget-period-store.ts`
+  holds the chosen period.
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).
@@ -185,7 +192,7 @@ Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 ## Planned (not yet implemented)
 
 Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
-categories (management), budgets and insights.
+categories (management) and insights.
 (The database schema for categories and budgets already exists. Wallets are partly built; see above.)
 
 `src/hooks/` holds hooks that no feature owns (such as `use-debounced-value.ts`), and `src/lib/utils/` holds pure

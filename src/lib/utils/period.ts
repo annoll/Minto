@@ -14,3 +14,18 @@ export function getPeriodStart(period: Period, now: number = Date.now()): number
 
   return new Date(year, date.getMonth(), date.getDate() - sinceMonday).getTime();
 }
+
+/** The last millisecond of the period `now` is in. */
+export function getPeriodEnd(period: Period, now: number = Date.now()): number {
+  const start = new Date(getPeriodStart(period, now));
+  const year = start.getFullYear();
+  const month = start.getMonth();
+  const next =
+    period === "year"
+      ? new Date(year + 1, 0, 1)
+      : period === "month"
+        ? new Date(year, month + 1, 1)
+        : new Date(year, month, start.getDate() + 7);
+
+  return next.getTime() - 1;
+}
