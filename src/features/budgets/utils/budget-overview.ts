@@ -1,3 +1,5 @@
+import { sumSpending, type Expense } from "./spending";
+
 type OverviewCategory = {
   id: string;
   name: string;
@@ -10,6 +12,8 @@ type OverviewBudget = {
   /** Integer centavos. */
   amount: number;
   repeats: boolean;
+  /** When counting starts partway through the period, or null. */
+  since: number | null;
 };
 
 export type BudgetItem = {
@@ -17,6 +21,7 @@ export type BudgetItem = {
   /** Integer centavos, or null when none is set. */
   budget: number | null;
   repeats: boolean;
+  since: number | null;
   spent: number;
   /** How much of the budget is used, from 0 to 1. */
   progress: number;
@@ -35,8 +40,14 @@ export type BudgetOverview = {
 export function getBudgetOverview(
   categories: readonly OverviewCategory[],
   budgets: readonly OverviewBudget[],
-  spending: Readonly<Record<string, number>>,
+  expenses: readonly Expense[],
 ): BudgetOverview {
+  const spending = sumSpending(
+    expenses,
+    Object.fromEntries(
+      budgets.map((budget) => [budget.categoryId ?? "", budget.since ?? undefined]),
+    ),
+  );
   const items = categories.map((category) => {
     const match = budgets.find((budget) => budget.categoryId === category.id);
     const budget = match?.amount ?? null;
@@ -46,6 +57,7 @@ export function getBudgetOverview(
       category,
       budget,
       repeats: match?.repeats ?? true,
+      since: match?.since ?? null,
       spent,
       progress: budget ? Math.min(spent / budget, 1) : 0,
       over: budget === null ? 0 : Math.max(spent - budget, 0),

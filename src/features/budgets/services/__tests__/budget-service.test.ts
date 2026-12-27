@@ -1,9 +1,10 @@
 jest.mock("../../../../db/client", () => ({ db: {} }));
 import { transactions, wallets } from "../../../../db/schema";
 import { createSqliteDatabase, sqlite } from "../../../../db/__tests__/sqlite-database";
+import { sumSpending } from "../../utils/spending";
 import {
-  getSpendingByCategory,
   listBudgets,
+  listPeriodExpenses,
   removeBudget,
   saveBudget,
 } from "../budget-service";
@@ -95,11 +96,39 @@ describeWithSqlite("budget service", () => {
       ])
       .run();
 
-    expect(await getSpendingByCategory("month", now, database)).toEqual({
-      cat_food: 350,
-    });
-    expect(await getSpendingByCategory("week", now, database)).toEqual({
-      cat_food: 250,
-    });
+    const spent = async (period: "month" | "week") =>
+      sumSpending(await listPeriodExpenses(period, now, database));
+
+    expect(await spent("month")).toEqual({ cat_food: 350 });
+    expect(await spent("week")).toEqual({ cat_food: 250 });
+  });
+
+  it("can start counting today, for the running period only", async () => {
+    const database = createSqliteDatabase();
+    await saveBudget({ ...food, countFrom: "later" }, now, database);
+
+    expect(await listBudgets("month", now, database)).toMatchObject([
+      { since: new Date(2026, 11, 16).getTime() },
+    ]);
+    expect(await listBudgets("month", at(12, 5), database)).toMatchObject([
+      { since: null },
+    ]);
+  });
+
+  it("keeps its start day when edited, until told otherwise", async () => {
+    const database = createSqliteDatabase();
+    const started = new Date(2026, 11, 16).getTime();
+    await saveBudget({ ...food, countFrom: "later" }, now, database);
+
+    await saveBudget({ ...food, amount: 100 }, at(11, 20), database);
+    await saveBudget({ ...food, amount: 200, countFrom: "later" }, at(11, 21), database);
+    expect(await listBudgets("month", at(11, 21), database)).toMatchObject([
+      { amount: 200, since: started },
+    ]);
+
+    await saveBudget({ ...food, countFrom: "period" }, at(11, 22), database);
+    expect(await listBudgets("month", at(11, 22), database)).toMatchObject([
+      { since: null },
+    ]);
   });
 });

@@ -6,8 +6,11 @@ const category = (id: string) => ({ id, name: id, icon: null, color: null });
 it("counts spending in categories without a budget in the total", () => {
   const overview = getBudgetOverview(
     [category("food"), category("fun"), category("care")],
-    [{ categoryId: "food", amount: 1000, repeats: true }],
-    { food: 1500, fun: 200 },
+    [{ categoryId: "food", amount: 1000, repeats: true, since: null }],
+    [
+      { categoryId: "food", amount: 1500, date: 10 },
+      { categoryId: "fun", amount: 200, date: 10 },
+    ],
   );
 
   expect(overview.totalBudget).toBe(1000);
@@ -22,4 +25,18 @@ it("ends a period just before the next one starts", () => {
   expect(getPeriodEnd("week", now)).toBe(new Date(2026, 11, 21).getTime() - 1);
   expect(getPeriodEnd("month", now)).toBe(new Date(2027, 0, 1).getTime() - 1);
   expect(getPeriodEnd("year", now)).toBe(new Date(2027, 0, 1).getTime() - 1);
+});
+
+it("leaves out what was spent before a budget's start", () => {
+  const overview = getBudgetOverview(
+    [category("food")],
+    [{ categoryId: "food", amount: 1000, repeats: true, since: 100 }],
+    [
+      { categoryId: "food", amount: 700, date: 99 },
+      { categoryId: "food", amount: 300, date: 100 },
+    ],
+  );
+
+  expect(overview.totalSpent).toBe(300);
+  expect(overview.items[0]).toMatchObject({ spent: 300, since: 100 });
 });

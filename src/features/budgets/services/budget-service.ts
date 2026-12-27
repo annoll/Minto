@@ -1,7 +1,8 @@
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "../../../db/client";
 import { budgets, categories, transactions } from "../../../db/schema";
 import {
+  getDayStart,
   getPeriodEnd,
   getPeriodStart,
   type Period,
@@ -41,19 +42,27 @@ export async function listBudgets(
       ),
     );
 
-  return rows.map((row) => ({ ...row, repeats: row.endDate === NO_END }));
+  const periodStart = getPeriodStart(period, now);
+
+  return rows.map((row) => ({
+    ...row,
+    repeats: row.endDate === NO_END,
+    // When counting starts partway through the running period.
+    since: row.startDate > periodStart ? row.startDate : null,
+  }));
 }
 
-/** Centavos spent per category in the running week, month or year. */
-export async function getSpendingByCategory(
+/** The expenses of the running week, month or year. */
+export async function listPeriodExpenses(
   period: Period,
   now: number = Date.now(),
   database: BudgetDatabase = db,
-): Promise<Record<string, number>> {
-  const rows = await database
+) {
+  return database
     .select({
       categoryId: transactions.categoryId,
-      total: sql<number>`sum(${transactions.amount})`.mapWith(Number),
+      amount: transactions.amount,
+      date: transactions.date,
     })
     .from(transactions)
     .where(
@@ -62,10 +71,7 @@ export async function getSpendingByCategory(
         gte(transactions.date, getPeriodStart(period, now)),
         lte(transactions.date, getPeriodEnd(period, now)),
       ),
-    )
-    .groupBy(transactions.categoryId);
-
-  return Object.fromEntries(rows.map((row) => [row.categoryId ?? "", row.total]));
+    );
 }
 
 export type BudgetInput = {
@@ -77,6 +83,12 @@ export type BudgetInput = {
   amount: number;
   /** Off keeps it to the running period only. */
   repeats: boolean;
+  /**
+   * Which expenses of the running period count: all of them, or those from
+   * today (or from the later day the budget already starts on). Left out, an
+   * existing budget stays as it is and a new one counts them all.
+   */
+  countFrom?: "period" | "later";
 };
 
 /**
@@ -88,7 +100,7 @@ export async function saveBudget(
   now: number = Date.now(),
   database: BudgetDatabase = db,
 ) {
-  const { id, categoryId, period, amount, repeats } = input;
+  const { id, categoryId, period, amount, repeats, countFrom } = input;
 
   if (!Number.isSafeInteger(amount) || amount <= 0) {
     throw new Error("Amount must be a positive integer in centavos.");
@@ -108,8 +120,21 @@ export async function saveBudget(
     const match = currentBudget(categoryId, period, now);
     const endDate = repeats ? NO_END : getPeriodEnd(period, now);
 
-    if (tx.select().from(budgets).where(match).get()) {
-      tx.update(budgets).set({ amount, endDate, updatedAt: now }).where(match).run();
+    const existing = tx.select().from(budgets).where(match).get();
+    const periodStart = getPeriodStart(period, now);
+    let startDate = existing?.startDate ?? periodStart;
+
+    if (countFrom === "period") {
+      startDate = Math.min(startDate, periodStart);
+    } else if (countFrom === "later" && startDate <= periodStart) {
+      startDate = getDayStart(now);
+    }
+
+    if (existing) {
+      tx.update(budgets)
+        .set({ amount, startDate, endDate, updatedAt: now })
+        .where(match)
+        .run();
       return;
     }
 
@@ -119,7 +144,7 @@ export async function saveBudget(
         categoryId,
         amount,
         period: STORED_PERIOD[period],
-        startDate: getPeriodStart(period, now),
+        startDate,
         endDate,
         createdAt: now,
         updatedAt: now,

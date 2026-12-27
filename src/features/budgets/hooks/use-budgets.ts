@@ -2,8 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { listCategories } from "@/features/transactions/services/transaction-service";
 import type { Period } from "@/lib/utils/period";
-import { getSpendingByCategory, listBudgets } from "../services/budget-service";
+import { listBudgets, listPeriodExpenses } from "../services/budget-service";
 import { getBudgetOverview, type BudgetOverview } from "../utils/budget-overview";
+import type { Expense } from "../utils/spending";
+
+type Loaded = { period: Period; overview: BudgetOverview; expenses: Expense[] };
 
 /**
  * Loads each expense category's budget and spending for the running period, and
@@ -11,7 +14,7 @@ import { getBudgetOverview, type BudgetOverview } from "../utils/budget-overview
  * loads, the previous one stays, so check `loadedPeriod`.
  */
 export function useBudgets(period: Period) {
-  const [data, setData] = useState<{ period: Period; overview: BudgetOverview }>();
+  const [data, setData] = useState<Loaded>();
   const [error, setError] = useState<string>();
   // Only the newest request may update the state.
   const latestRequest = useRef(0);
@@ -23,11 +26,13 @@ export function useBudgets(period: Period) {
     Promise.all([
       listCategories("expense"),
       listBudgets(period, now),
-      getSpendingByCategory(period, now),
+      listPeriodExpenses(period, now),
     ])
-      .then(([categories, budgets, spending]) => {
+      .then(([categories, budgets, expenses]) => {
         if (request !== latestRequest.current) return;
-        setData({ period, overview: getBudgetOverview(categories, budgets, spending) });
+        const overview = getBudgetOverview(categories, budgets, expenses);
+
+        setData({ period, overview, expenses });
         setError(undefined);
       })
       .catch(() => {
@@ -37,5 +42,10 @@ export function useBudgets(period: Period) {
 
   useFocusEffect(reload);
 
-  return { overview: data?.overview, loadedPeriod: data?.period, error };
+  return {
+    overview: data?.overview,
+    expenses: data?.expenses ?? [],
+    loadedPeriod: data?.period,
+    error,
+  };
 }

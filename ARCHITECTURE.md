@@ -104,7 +104,8 @@ Current ownership:
   (`transfer-fields.tsx`, choices from `getTransferChoices`) and saves through the wallets `transfer-service.ts`;
   a credit card as To makes it a card payment.
 - **budgets** — weekly, monthly and yearly budgets per expense category (`budgets` table). `budget-service.ts`
-  saves them: a repeating budget's `endDate` is far in the future, a one-time one ends with its period.
+  saves them: a repeating budget's `endDate` is far in the future, a one-time one ends with its period; a
+  `startDate` partway through the running period leaves out that category's earlier expenses.
   `getBudgetOverview` pairs each category with its budget and spending; spending without a budget still counts
   in the total. `BudgetsView` draws it with `ui/chart/StackedBar` and `ProgressRing`; `budget-period-store.ts`
   holds the chosen period.

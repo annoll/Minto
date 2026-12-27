@@ -29,3 +29,10 @@ export function getPeriodEnd(period: Period, now: number = Date.now()): number {
 
   return next.getTime() - 1;
 }
+
+/** The first moment of the day `now` is in. */
+export function getDayStart(now: number = Date.now()): number {
+  const date = new Date(now);
+
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}

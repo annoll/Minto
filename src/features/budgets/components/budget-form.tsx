@@ -2,6 +2,7 @@ import { Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { Divider } from "@/components/ui/divider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -11,6 +12,7 @@ import { AmountDisplay } from "@/features/transactions/components/amount-display
 import { EntryFormLayout } from "@/features/transactions/components/entry-form-layout";
 import { EntryMessage } from "@/features/transactions/components/entry-message";
 import { formatCurrency } from "@/lib/utils/format-currency";
+import { formatShortDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
 import { palette } from "@/theme/tokens/colors";
 import { useBudgetForm } from "../hooks/use-budget-form";
@@ -71,6 +73,12 @@ export function BudgetForm({ categoryId, onClose }: BudgetFormProps) {
     );
   }
 
+  const sinceLabel = form.since === null ? "today" : formatShortDate(form.since);
+  const startOptions = [
+    { value: "period", label: `Start of ${form.period}` },
+    { value: "later", label: form.since === null ? "Today" : sinceLabel },
+  ] as const;
+
   return (
     <EntryFormLayout
       header={header}
@@ -89,13 +97,16 @@ export function BudgetForm({ categoryId, onClose }: BudgetFormProps) {
       }
     >
       <View className="flex-1 items-center justify-center gap-2">
-        <CategoryIcon icon={form.category.icon} color={form.category.color} size="lg" />
-        <Text className="text-base font-semibold text-text-primary">
-          {form.category.name}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          <CategoryIcon icon={form.category.icon} color={form.category.color} size="sm" />
+          <Text className="text-base font-semibold text-text-primary">
+            {form.category.name}
+          </Text>
+        </View>
         <AmountDisplay value={form.amount} />
         <Text className="text-sm text-text-secondary">
-          {formatCurrency(form.spent)} spent this {form.period}
+          {formatCurrency(form.spent)} spent{" "}
+          {form.countFrom === "later" ? `since ${sinceLabel}` : `this ${form.period}`}
         </Text>
         <EntryMessage error={form.error} />
       </View>
@@ -109,25 +120,42 @@ export function BudgetForm({ categoryId, onClose }: BudgetFormProps) {
         />
       </View>
 
-      <View className="mx-5 flex-row items-center gap-3 rounded-2xl bg-surface p-4">
-        <View className="flex-1">
+      <View className="mx-5 gap-3 rounded-2xl bg-surface p-4">
+        <View className="gap-2">
           <Text className="text-sm font-semibold text-text-primary">
-            Repeat every {form.period}
+            Start counting from
           </Text>
-          <Text className="text-xs text-text-secondary">
-            {form.repeats
-              ? `Also used in the ${form.period}s after this one`
-              : `Only for this ${form.period}`}
-          </Text>
+          <SegmentedControl
+            size="sm"
+            accessibilityLabel="Start counting from"
+            options={startOptions}
+            value={form.countFrom}
+            onChange={form.changeCountFrom}
+          />
         </View>
-        <Switch
-          accessibilityLabel={`Repeat every ${form.period}`}
-          value={form.repeats}
-          onValueChange={form.changeRepeats}
-          disabled={!form.isReady || form.isSaving}
-          trackColor={{ false: colors.borderStrong, true: colors.primary }}
-          thumbColor={palette.neutral[0]}
-        />
+
+        <Divider />
+
+        <View className="flex-row items-center gap-3">
+          <View className="flex-1">
+            <Text className="text-sm font-semibold text-text-primary">
+              Repeat every {form.period}
+            </Text>
+            <Text className="text-xs text-text-secondary">
+              {form.repeats
+                ? `Also used in the ${form.period}s after this one`
+                : `Only for this ${form.period}`}
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel={`Repeat every ${form.period}`}
+            value={form.repeats}
+            onValueChange={form.changeRepeats}
+            disabled={!form.isReady || form.isSaving}
+            trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            thumbColor={palette.neutral[0]}
+          />
+        </View>
       </View>
     </EntryFormLayout>
   );

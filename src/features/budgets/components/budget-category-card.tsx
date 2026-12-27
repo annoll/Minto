@@ -5,6 +5,7 @@ import { PressableScale } from "@/components/ui/pressable-scale";
 import { ProgressRing } from "@/components/ui/chart";
 import { Text } from "@/components/ui/text";
 import { formatCurrency } from "@/lib/utils/format-currency";
+import { formatShortDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
 import type { BudgetItem } from "../utils/budget-overview";
 
@@ -29,6 +30,8 @@ export function BudgetCategoryCard({ item, onPress }: BudgetCategoryCardProps) {
   const { category, budget, progress, over } = item;
   const color = category.color ?? colors.primary;
   const status = getStatus(item);
+  // Says why this card may not match what History shows.
+  const since = item.since === null ? null : `Since ${formatShortDate(item.since)}`;
 
   return (
     <PressableScale
@@ -36,7 +39,7 @@ export function BudgetCategoryCard({ item, onPress }: BudgetCategoryCardProps) {
       accessibilityRole="button"
       accessibilityLabel={`${category.name}, ${status}${
         budget === null ? "" : ` of ${formatCurrency(budget)}`
-      }`}
+      }${since ? `, ${since}` : ""}`}
       className="flex-1 items-center gap-2 rounded-3xl bg-surface px-2 py-4"
     >
       <View>
@@ -70,6 +73,7 @@ export function BudgetCategoryCard({ item, onPress }: BudgetCategoryCardProps) {
         >
           {status}
         </Text>
+        {since ? <Text className="text-xs text-text-tertiary">{since}</Text> : null}
       </View>
     </PressableScale>
   );
