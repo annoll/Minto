@@ -49,7 +49,7 @@ function BudgetRow({ item, onPress }: { item: PeriodBudgetItem; onPress: () => v
       )} spent of ${formatCurrency(budget)}, ${status}`}
       className="flex-row items-center gap-3 py-1"
     >
-      <BudgetRing item={item} size={48} thickness={4} iconSize={22} />
+      <BudgetRing item={item} size={40} thickness={3.5} iconSize={18} />
 
       <View className="flex-1">
         <Text numberOfLines={1} className="text-sm font-semibold text-text-primary">
@@ -64,7 +64,7 @@ function BudgetRow({ item, onPress }: { item: PeriodBudgetItem; onPress: () => v
         </Text>
         <Text
           numberOfLines={1}
-          className={`text-xs ${over > 0 ? "text-expense" : "text-text-secondary"}`}
+          className={`text-xs font-medium ${over > 0 ? "text-expense" : "text-primary"}`}
         >
           {status}
         </Text>

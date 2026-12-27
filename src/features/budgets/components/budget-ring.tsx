@@ -17,6 +17,9 @@ export function BudgetRing({ item, size, thickness, iconSize = 28 }: BudgetRingP
   const { colors } = useTheme();
   const { category, budget, progress, over } = item;
   const color = category.color ?? colors.primary;
+  // A small ring needs a smaller mark, or it covers the icon.
+  const isSmall = size !== undefined && size < 56;
+  const badge = isSmall ? 16 : 22;
 
   return (
     <View>
@@ -37,10 +40,17 @@ export function BudgetRing({ item, size, thickness, iconSize = 28 }: BudgetRingP
       {/* The ring keeps the category's color, so going over gets its own mark. */}
       {over > 0 ? (
         <View
-          className="h-[22px] w-[22px] items-center justify-center rounded-full"
-          style={{ position: "absolute", top: -2, right: -4, backgroundColor: colors.expense }}
+          className="items-center justify-center rounded-full"
+          style={{
+            position: "absolute",
+            top: -2,
+            right: -4,
+            width: badge,
+            height: badge,
+            backgroundColor: colors.expense,
+          }}
         >
-          <Ionicons name="alert" size={14} color={colors.textInverse} />
+          <Ionicons name="alert" size={isSmall ? 11 : 14} color={colors.textInverse} />
         </View>
       ) : null}
     </View>
