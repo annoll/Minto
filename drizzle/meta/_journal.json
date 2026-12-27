@@ -36,6 +36,13 @@
       "when": 1798156430506,
       "tag": "0004_adjustment_balance",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798380963479,
+      "tag": "0005_goal_wallet",
+      "breakpoints": true
     }
   ]
 }

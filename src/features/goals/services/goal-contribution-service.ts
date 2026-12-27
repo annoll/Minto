@@ -8,6 +8,8 @@ import {
   calculateGoalStatus,
   canWithdraw,
 } from "../utils/goal-calculations";
+import { GoalRuleError } from "../utils/goal-rule-error";
+import { moveWalletBalance, walletDelta } from "./goal-wallet";
 
 // Transaction callbacks here are synchronous on purpose: the Expo SQLite driver
 // commits as soon as the callback returns, so queries after an `await` would
@@ -23,12 +25,21 @@ export type GoalEntryInput = {
   note?: string | null;
 };
 
+/** Otherwise what is saved could go back to a wallet it never came from. */
+function assertSameLink(entryWalletId?: string | null, goalWalletId?: string | null) {
+  if ((entryWalletId ?? null) !== (goalWalletId ?? null)) {
+    throw new GoalRuleError(
+      "This entry was made before the wallet link changed, so it stays.",
+    );
+  }
+}
+
 export async function addGoalEntry(
   input: GoalEntryInput,
   database: GoalDatabase = db,
 ) {
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
-    throw new Error("Amount must be a positive integer in centavos.");
+    throw new GoalRuleError("Amount must be a positive integer in centavos.");
   }
 
   return database.transaction((tx) => {
@@ -39,11 +50,11 @@ export async function addGoalEntry(
       .get();
 
     if (!goal) {
-      throw new Error("Goal not found.");
+      throw new GoalRuleError("Goal not found.");
     }
 
     if (goal.status === "archived") {
-      throw new Error("Archived goals cannot receive new entries.");
+      throw new GoalRuleError("Archived goals cannot receive new entries.");
     }
 
     const entries = tx
@@ -61,7 +72,7 @@ export async function addGoalEntry(
       input.type === "withdrawal" &&
       !canWithdraw(currentBalance, input.amount)
     ) {
-      throw new Error("Withdrawal exceeds the available goal balance.");
+      throw new GoalRuleError("Withdrawal exceeds the available goal balance.");
     }
 
     const nextBalance =
@@ -70,7 +81,7 @@ export async function addGoalEntry(
         : currentBalance - input.amount;
 
     if (!Number.isSafeInteger(nextBalance) || nextBalance < 0) {
-      throw new Error("Invalid goal balance.");
+      throw new GoalRuleError("Invalid goal balance.");
     }
 
     const nextStatus = calculateGoalStatus(
@@ -79,7 +90,16 @@ export async function addGoalEntry(
       goal.status,
     );
 
+    // Money must move through the wallet the goal is really linked to.
+    if ((input.walletId ?? null) !== (goal.walletId ?? null)) {
+      throw new GoalRuleError("The wallet link changed. Reopen the goal and try again.");
+    }
+
     const now = Date.now();
+
+    if (input.walletId) {
+      moveWalletBalance(tx, input.walletId, walletDelta(input), now);
+    }
 
     tx.insert(goalContributions).values({
       id: input.id,
@@ -117,7 +137,7 @@ export async function editGoalEntry(
   database: GoalDatabase = db,
 ) {
   if (!Number.isSafeInteger(updates.amount) || updates.amount <= 0) {
-    throw new Error("Amount must be a positive integer in centavos.");
+    throw new GoalRuleError("Amount must be a positive integer in centavos.");
   }
 
   return database.transaction((tx) => {
@@ -128,7 +148,7 @@ export async function editGoalEntry(
       .get();
 
     if (!entry) {
-      throw new Error("Goal entry not found.");
+      throw new GoalRuleError("Goal entry not found.");
     }
 
     const goal = tx
@@ -138,8 +158,11 @@ export async function editGoalEntry(
       .get();
 
     if (!goal) {
-      throw new Error("Goal not found.");
+      throw new GoalRuleError("Goal not found.");
     }
+
+    assertSameLink(entry.walletId, goal.walletId);
+    assertSameLink(updates.walletId, goal.walletId);
 
     const entries = tx
       .select({
@@ -159,7 +182,7 @@ export async function editGoalEntry(
       updates.type === "withdrawal" &&
       !canWithdraw(balanceWithoutEntry, updates.amount)
     ) {
-      throw new Error("Withdrawal exceeds the available goal balance.");
+      throw new GoalRuleError("Withdrawal exceeds the available goal balance.");
     }
 
     const nextBalance =
@@ -168,7 +191,7 @@ export async function editGoalEntry(
         : balanceWithoutEntry - updates.amount;
 
     if (!Number.isSafeInteger(nextBalance) || nextBalance < 0) {
-      throw new Error("Invalid goal balance.");
+      throw new GoalRuleError("Invalid goal balance.");
     }
 
     const nextStatus = calculateGoalStatus(
@@ -178,6 +201,18 @@ export async function editGoalEntry(
     );
 
     const now = Date.now();
+    const changes = new Map<string, number>();
+
+    if (entry.walletId) changes.set(entry.walletId, -walletDelta(entry));
+    if (updates.walletId) {
+      changes.set(
+        updates.walletId,
+        (changes.get(updates.walletId) ?? 0) + walletDelta(updates),
+      );
+    }
+    for (const [walletId, delta] of changes) {
+      moveWalletBalance(tx, walletId, delta, now);
+    }
 
     tx.update(goalContributions)
       .set({
@@ -218,7 +253,7 @@ export async function deleteGoalEntry(
       .get();
 
     if (!entry) {
-      throw new Error("Goal entry not found.");
+      throw new GoalRuleError("Goal entry not found.");
     }
 
     const goal = tx
@@ -228,8 +263,10 @@ export async function deleteGoalEntry(
       .get();
 
     if (!goal) {
-      throw new Error("Goal not found.");
+      throw new GoalRuleError("Goal not found.");
     }
+
+    assertSameLink(entry.walletId, goal.walletId);
 
     const entries = tx
       .select({
@@ -248,7 +285,7 @@ export async function deleteGoalEntry(
     const nextBalance = calculateGoalBalance(remainingEntries);
 
     if (!Number.isSafeInteger(nextBalance) || nextBalance < 0) {
-      throw new Error(
+      throw new GoalRuleError(
         "Cannot delete this entry because it would make the goal balance negative.",
       );
     }
@@ -260,6 +297,10 @@ export async function deleteGoalEntry(
     );
 
     const now = Date.now();
+
+    if (entry.walletId) {
+      moveWalletBalance(tx, entry.walletId, -walletDelta(entry), now);
+    }
 
     tx.delete(goalContributions)
       .where(eq(goalContributions.id, entryId))

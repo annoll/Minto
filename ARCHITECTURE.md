@@ -21,7 +21,7 @@ Reanimated · FlashList · AsyncStorage (theme preference) · Jest (`jest-expo`)
 │   │   ├── layout/       Screen-level layout pieces (screen-header)
 │   │   └── navigation/   Navigation chrome (custom-tab-bar, floating-action-button)
 │   ├── features/     Feature-owned logic and UI
-│   │   ├── goals/        services/, utils/ (+ __tests__/)
+│   │   ├── goals/        components/, data/, hooks/, services/, utils/ (+ __tests__/)
 │   │   └── settings/     components/, data/
 │   ├── db/           SQLite client and Drizzle schema
 │   │   ├── client.ts
@@ -59,7 +59,9 @@ src/app/
 ├── settings.tsx       Pushed screen (slides from right); has the Budgets row
 ├── budgets.tsx        Pushed screen: total and per-category budgets (slides from right)
 ├── budget-form.tsx    Modal: set one category's budget, `?categoryId=` (slides from bottom)
-└── wardrobe.tsx       Pushed screen: dress the mascot (slides from right)
+├── wardrobe.tsx       Pushed screen: dress the mascot (slides from right)
+├── goals.tsx          Pushed screen: savings goals, from a Settings row (slides from right)
+└── goal-form.tsx      Modal: new goal, or one goal with `?id=` (slides from bottom)
 ```
 
 Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error or loading
@@ -90,7 +92,11 @@ Current ownership:
   sentence opens `/wallets?open=<id>`. Tapping the balance hides it (`use-hidden-balance.ts`, AsyncStorage). `OverviewCards` shows the week's, month's or year's expense,
   income and top categories, drawn with the reusable `ui/chart/DonutChart`. `BudgetCard` shows the budget left over the
   three most used budgets.
-- **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
+- **goals** — savings goals. `GoalsView` shows a ring of everything saved and one card per goal; `GoalForm` creates,
+  edits and deletes a goal and adds or withdraws money. A goal may be linked to a non-credit wallet
+  (`goals.wallet_id`): adding money then takes it from that wallet, withdrawing puts it back, and deleting the goal
+  or an entry reverses it (`services/goal-wallet.ts`). These moves are goal entries, not transactions, so History
+  doesn't list them. The link only changes while nothing is saved. Icons and their colors are in `data/goal-icons.ts`.
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
   `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
   with a `TopFade` at the list's top edge.

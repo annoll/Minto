@@ -16,6 +16,8 @@ export const goals = sqliteTable(
     targetDate: integer("target_date"),
     icon: text("icon").notNull(),
     color: text("color").notNull(),
+    /** Money added comes out of this wallet. No foreign key: a wallet with entries can't be deleted. */
+    walletId: text("wallet_id"),
 
     status: text("status", {
       enum: ["active", "completed", "archived"],

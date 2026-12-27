@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../../db/client";
-import { goalContributions, transactions, wallets } from "../../../db/schema";
+import { goalContributions, goals, transactions, wallets } from "../../../db/schema";
 import {
   validateWalletInput,
   type CreditSubtype,
@@ -305,6 +305,9 @@ export async function deleteWallet(
     ) {
       throw new WalletInUseError();
     }
+
+    // A goal linked to it, with nothing from it yet, is simply unlinked.
+    tx.update(goals).set({ walletId: null }).where(eq(goals.walletId, walletId)).run();
 
     tx.delete(wallets).where(eq(wallets.id, walletId)).run();
 

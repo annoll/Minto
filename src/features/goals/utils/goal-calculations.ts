@@ -37,3 +37,23 @@ export function canWithdraw(
     withdrawalAmount <= currentBalance
   );
 }
+
+/**
+ * All goals together. `progress`, from 0 to 1, doesn't let what one goal has
+ * past its target make up for another.
+ */
+export function getGoalTotals(
+  goals: readonly { saved: number; targetAmount: number }[],
+) {
+  let saved = 0;
+  let target = 0;
+  let counted = 0;
+
+  for (const goal of goals) {
+    saved += goal.saved;
+    target += goal.targetAmount;
+    counted += Math.min(goal.saved, goal.targetAmount);
+  }
+
+  return { saved, target, progress: target > 0 ? counted / target : 0 };
+}

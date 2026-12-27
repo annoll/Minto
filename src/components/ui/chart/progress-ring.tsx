@@ -19,6 +19,8 @@ type ProgressRingProps = {
   thickness?: number;
   /** A thin broken ring, for when there is nothing to measure against. */
   dashed?: boolean;
+  /** A faint disc of the color behind the middle. On by default. */
+  filled?: boolean;
   /** Shown in the middle. */
   children?: ReactNode;
 };
@@ -30,6 +32,7 @@ export function ProgressRing({
   size = 76,
   thickness = 6,
   dashed = false,
+  filled = true,
   children,
 }: ProgressRingProps) {
   const center = size / 2;
@@ -53,7 +56,7 @@ export function ProgressRing({
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size}>
-        <Circle cx={center} cy={center} r={radius} fill={color} fillOpacity={0.1} />
+        <Circle cx={center} cy={center} r={radius} fill={color} fillOpacity={filled ? 0.1 : 0} />
         <Circle
           cx={center}
           cy={center}
