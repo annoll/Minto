@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
+import { isOverBudget } from "@/features/budgets/services/budget-overview-service";
 import { useMascotStore } from "@/features/mascot/mascot-store";
 import {
   reactionToEntry,
@@ -105,6 +106,8 @@ export function useAddTransaction(
   async function saveEntry() {
     if (type === "transfer" || !wallet || !categoryId) return;
 
+    const entryDate = resolveEntryDate(date);
+
     await createEntry({
       id: createId("txn"),
       type,
@@ -112,13 +115,17 @@ export function useAddTransaction(
       walletId: wallet.id,
       categoryId,
       note,
-      date: resolveEntryDate(date),
+      date: entryDate,
     });
     toast.success({
       title: type === "expense" ? "Expense added" : "Income added",
       description: `${wallet.name}: ${formatCurrency(centavos)}`,
     });
-    react(reactionToEntry({ type, amount: centavos, categoryId }));
+    // It is already saved, so failing to check must not read as a failed save.
+    const overBudget =
+      type === "expense" &&
+      (await isOverBudget({ categoryId, date: entryDate }).catch(() => false));
+    react(reactionToEntry({ type, amount: centavos, categoryId, overBudget }));
   }
 
   async function saveTransfer() {

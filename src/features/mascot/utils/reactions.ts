@@ -1,7 +1,7 @@
 /** How Minto feels about what was just done. */
 import type { MascotMood } from "../../../components/ui/mascot";
 
-/** One expense above this, in centavos, makes Minto sad. */
+/** One expense above this, in centavos, makes Minto sad, as going over budget does. */
 export const BIG_EXPENSE = 200_000;
 
 /** How long a passing mood is shown on Home. Idle and sad don't pass. */
@@ -21,6 +21,8 @@ export function reactionToEntry(entry: {
   type: "expense" | "income";
   amount: number;
   categoryId: string;
+  /** The expense left its category past a budget. */
+  overBudget?: boolean;
 }): Reaction {
   if (entry.type === "income") {
     const mood = entry.categoryId === "cat_salary" ? "celebrate" : "excited";
@@ -28,7 +30,9 @@ export function reactionToEntry(entry: {
     return { mood, cheers: true };
   }
 
-  return { mood: entry.amount > BIG_EXPENSE ? "sad" : "excited", cheers: false };
+  const isSad = entry.overBudget || entry.amount > BIG_EXPENSE;
+
+  return { mood: isSad ? "sad" : "excited", cheers: false };
 }
 
 /**

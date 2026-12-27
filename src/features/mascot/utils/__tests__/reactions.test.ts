@@ -11,6 +11,12 @@ describe("mascot reactions", () => {
     expect(expense(200_001).mood).toBe("sad");
   });
 
+  it("is sad over budget, however small the expense", () => {
+    const entry = { type: "expense" as const, amount: 100, categoryId: "cat_food" };
+
+    expect(reactionToEntry({ ...entry, overBudget: true }).mood).toBe("sad");
+  });
+
   it("celebrates salary and is excited by other income", () => {
     expect(income("cat_salary")).toEqual({ mood: "celebrate", cheers: true });
     expect(income("cat_bonus")).toEqual({ mood: "excited", cheers: true });

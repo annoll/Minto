@@ -1,9 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { listCategories } from "@/features/transactions/services/transaction-service";
 import type { Period } from "@/lib/utils/period";
-import { listBudgets, listPeriodExpenses } from "../services/budget-service";
-import { getBudgetOverview, type BudgetOverview } from "../utils/budget-overview";
+import { loadBudgetOverview } from "../services/budget-overview-service";
+import type { BudgetOverview } from "../utils/budget-overview";
 import type { Expense } from "../utils/spending";
 
 type Loaded = { period: Period; overview: BudgetOverview; expenses: Expense[] };
@@ -21,16 +20,10 @@ export function useBudgets(period: Period) {
 
   const reload = useCallback(() => {
     const request = ++latestRequest.current;
-    const now = Date.now();
 
-    Promise.all([
-      listCategories("expense"),
-      listBudgets(period, now),
-      listPeriodExpenses(period, now),
-    ])
-      .then(([categories, budgets, expenses]) => {
+    loadBudgetOverview(period)
+      .then(({ overview, expenses }) => {
         if (request !== latestRequest.current) return;
-        const overview = getBudgetOverview(categories, budgets, expenses);
 
         setData({ period, overview, expenses });
         setError(undefined);

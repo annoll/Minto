@@ -84,7 +84,8 @@ Current ownership:
   (`wallets/utils/net-balance.ts`), drawn with `ui/rolling-amount.tsx`. `HomeSummary` puts `buildSummary`
   (`home/utils/summary.ts`: card due soon, income, today's spending, top category) into sentences with inline icons. A due
   sentence opens `/wallets?open=<id>`. Tapping the balance hides it (`use-hidden-balance.ts`, AsyncStorage). `OverviewCards` shows the week's, month's or year's expense,
-  income and top categories, drawn with the reusable `ui/chart/DonutChart`.
+  income and top categories, drawn with the reusable `ui/chart/DonutChart`. `BudgetCard` shows the budget left over the
+  three most used budgets.
 - **goals** — contribution/withdrawal logic and calculations (logic only; no screens or components yet).
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
   `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
@@ -108,7 +109,9 @@ Current ownership:
   `startDate` partway through the running period leaves out that category's earlier expenses.
   `getBudgetOverview` pairs each category with its budget and spending; spending without a budget still counts
   in the total. `BudgetsView` draws it with `ui/chart/StackedBar` and `ProgressRing`; `budget-period-store.ts`
-  holds the chosen period.
+  holds the chosen period. Home's `BudgetCard` (`features/home/`) adds up all three periods (`use-budget-summary.ts`,
+  `utils/budget-summary.ts`): an expense counts once per budget it falls under, and categories without a budget are
+  left out. A new expense that leaves its category past a budget makes the mascot sad (`isOverBudget`).
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).

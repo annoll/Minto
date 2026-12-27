@@ -15,13 +15,8 @@ import { formatCurrency } from "@/lib/utils/format-currency";
 import { formatShortDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
 import { palette } from "@/theme/tokens/colors";
+import { BUDGET_PERIODS } from "../data/period-options";
 import { useBudgetForm } from "../hooks/use-budget-form";
-
-const PERIODS = [
-  { value: "week", label: "Weekly" },
-  { value: "month", label: "Monthly" },
-  { value: "year", label: "Yearly" },
-] as const;
 
 type BudgetFormProps = {
   categoryId: string;
@@ -114,7 +109,7 @@ export function BudgetForm({ categoryId, onClose }: BudgetFormProps) {
       <View className="px-5">
         <SegmentedControl
           accessibilityLabel="Budget period"
-          options={PERIODS}
+          options={BUDGET_PERIODS}
           value={form.period}
           onChange={form.changePeriod}
         />
