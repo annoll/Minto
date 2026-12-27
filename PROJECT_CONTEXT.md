@@ -62,7 +62,7 @@ Goals
 
 - Goals are optional.
 - Support contributions and withdrawals.
-- Goal contributions do not directly change wallet balances.
+- Goal contributions change a wallet balance only when the goal is linked to that wallet; unlinked goals just record.
 - Reaching a target may trigger a celebration.
 - Archived goals remain archived until manually restored.
 
