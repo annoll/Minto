@@ -1,9 +1,11 @@
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { Mascot } from "@/components/ui/mascot";
 import { RollingAmount } from "@/components/ui/rolling-amount";
 import { Text } from "@/components/ui/text";
 import { useMascotMood } from "@/features/mascot/hooks/use-mascot-mood";
+import { useWornOutfits } from "@/features/mascot/outfit-store";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { getNetBalance } from "@/features/wallets/utils/net-balance";
 import { formatCurrency } from "@/lib/utils/format-currency";
@@ -16,23 +18,31 @@ const MASCOT_SIZE = 128;
 const AMOUNT_HEIGHT = Math.round(fontSize["5xl"] * 1.25);
 
 /**
- * The top of Home: Minto on the left, the net balance on the right. Tapping the
- * balance hides or shows it.
+ * The top of Home: Minto on the left, the net balance on the right. Tapping
+ * Minto opens the wardrobe; tapping the balance hides or shows it.
  */
 export function BalanceHero() {
   const { colors } = useTheme();
   const { wallets, isLoading, error } = useWallets();
   const { hidden, toggle } = useHiddenBalance();
   const mood = useMascotMood();
+  const outfits = useWornOutfits();
+  const router = useRouter();
   const balance = getNetBalance(wallets);
   const isReady = !isLoading && !error && hidden !== null;
 
   return (
     <View className="flex-row items-center gap-1 px-5">
       {/* The animation has empty space around Minto, so it can sit closer to the edge. */}
-      <View style={{ marginLeft: -16 }}>
-        <Mascot size={MASCOT_SIZE} mood={mood} />
-      </View>
+      <Pressable
+        onPress={() => router.push("/wardrobe")}
+        accessibilityRole="button"
+        accessibilityLabel="Minto's wardrobe"
+        className="active:opacity-80"
+        style={{ marginLeft: -16 }}
+      >
+        <Mascot size={MASCOT_SIZE} mood={mood} outfits={outfits} />
+      </Pressable>
 
       <Pressable
         onPress={toggle}

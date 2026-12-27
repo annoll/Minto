@@ -58,7 +58,8 @@ src/app/
 ├── edit-transaction.tsx  Modal: edit a transaction, `?id=` (slides from bottom)
 ├── settings.tsx       Pushed screen (slides from right); has the Budgets row
 ├── budgets.tsx        Pushed screen: total and per-category budgets (slides from right)
-└── budget-form.tsx    Modal: set one category's budget, `?categoryId=` (slides from bottom)
+├── budget-form.tsx    Modal: set one category's budget, `?categoryId=` (slides from bottom)
+└── wardrobe.tsx       Pushed screen: dress the mascot (slides from right)
 ```
 
 Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error or loading
@@ -79,7 +80,10 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 
 Current ownership:
 - **mascot** — Minto's mood: what causes it (`utils/reactions.ts`), where it lives (`mascot-store.ts`, memory only)
-  and how long it shows (`use-mascot-mood.ts`). The add and transfer hooks report to it.
+  and how long it shows (`use-mascot-mood.ts`). The add and transfer hooks report to it. `WardrobeView` (opened by
+  tapping Minto on Home) picks one outfit per slot (`data/outfits.ts`, files in `assets/lottie/outfits/`), kept in
+  AsyncStorage (`outfit-store.ts`). `ui/dress-mascot.ts` adds each outfit's shapes to the rig groups it names, so it
+  moves with every mood.
 - **home** — `BalanceHero`: the Lottie mascot (`ui/mascot.tsx`, files in `assets/lottie/`) beside the net balance
   (`wallets/utils/net-balance.ts`), drawn with `ui/rolling-amount.tsx`. `HomeSummary` puts `buildSummary`
   (`home/utils/summary.ts`: card due soon, income, today's spending, top category) into sentences with inline icons. A due
