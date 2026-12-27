@@ -118,6 +118,13 @@ export default function RootLayout() {
         }}
       />
       <Stack.Screen
+        name="goal-details"
+        options={{
+          headerShown: false,
+          animation: "slide_from_right",
+        }}
+      />
+      <Stack.Screen
         name="goal-form"
         options={{
           headerShown: false,

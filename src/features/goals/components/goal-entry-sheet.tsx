@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/text";
 import { parseMoneyToCentavos } from "@/features/wallets/utils/parse-money";
 import type { Wallet } from "@/features/wallets/types";
 import { formatCurrency } from "@/lib/utils/format-currency";
-import type { GoalEntryType } from "../hooks/use-goal-form";
+import type { GoalEntryType } from "../hooks/use-goal-details";
 
 type GoalEntrySheetProps = {
   /** What is being added, or null while the sheet is closed. */

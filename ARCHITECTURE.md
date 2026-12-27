@@ -61,7 +61,8 @@ src/app/
 ├── budget-form.tsx    Modal: set one category's budget, `?categoryId=` (slides from bottom)
 ├── wardrobe.tsx       Pushed screen: dress the mascot (slides from right)
 ├── goals.tsx          Pushed screen: savings goals, from a Settings row (slides from right)
-└── goal-form.tsx      Modal: new goal, or one goal with `?id=` (slides from bottom)
+├── goal-details.tsx   Pushed screen: one goal (`?id=`), its money and history (slides from right)
+└── goal-form.tsx      Modal: new goal, or edit one with `?id=` (slides from bottom)
 ```
 
 Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error or loading
@@ -92,8 +93,8 @@ Current ownership:
   sentence opens `/wallets?open=<id>`. Tapping the balance hides it (`use-hidden-balance.ts`, AsyncStorage). `OverviewCards` shows the week's, month's or year's expense,
   income and top categories, drawn with the reusable `ui/chart/DonutChart`. `BudgetCard` shows the budget left over the
   three most used budgets.
-- **goals** — savings goals. `GoalsView` shows a ring of everything saved and one card per goal; `GoalForm` creates,
-  edits and deletes a goal and adds or withdraws money. A goal may be linked to a non-credit wallet
+- **goals** — savings goals. `GoalsView` shows a ring of everything saved and one card per goal; `GoalDetails` shows one
+  goal, adds or withdraws money, lists its history and deletes it; `GoalForm` only creates and edits. A goal may be linked to a non-credit wallet
   (`goals.wallet_id`): adding money then takes it from that wallet, withdrawing puts it back, and deleting the goal
   or an entry reverses it (`services/goal-wallet.ts`). These moves are goal entries, not transactions, so History
   doesn't list them. The link only changes while nothing is saved. Icons and their colors are in `data/goal-icons.ts`.

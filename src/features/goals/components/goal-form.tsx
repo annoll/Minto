@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from "react";
-import { ScrollView, Switch, useWindowDimensions, View } from "react-native";
+import { Keyboard, ScrollView, Switch, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,15 +13,12 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Text } from "@/components/ui/text";
 import { EntryMessage } from "@/features/transactions/components/entry-message";
-import { formatCurrency } from "@/lib/utils/format-currency";
-import { formatDate, formatShortDate } from "@/lib/utils/format-date";
+import { formatDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
 import { palette } from "@/theme/tokens/colors";
-import { GOAL_ICONS } from "../data/goal-icons";
-import { useGoalForm, type GoalEntryType } from "../hooks/use-goal-form";
-import { GoalEntrySheet } from "./goal-entry-sheet";
-
-const ICON_GAP = 8;
+import { getGoalIcon } from "../data/goal-icons";
+import { useGoalForm } from "../hooks/use-goal-form";
+import { GoalIconSheet } from "./goal-icon-sheet";
 
 type GoalFormProps = {
   /** Left out for a new goal. */
@@ -29,15 +26,13 @@ type GoalFormProps = {
   onClose: () => void;
 };
 
-/** Sets a new goal, or shows one to edit it and move money in and out. */
+/** Sets a new goal, or changes one. Its money is handled on the details screen. */
 export function GoalForm({ goalId, onClose }: GoalFormProps) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const form = useGoalForm(goalId, onClose);
-  const [entryType, setEntryType] = useState<GoalEntryType | null>(null);
-  // Five to a row, inside the screen's padding.
-  const iconWidth = Math.floor((width - 40 - ICON_GAP * 4) / 5);
+  const [isPickingIcon, setIsPickingIcon] = useState(false);
+  const { icon, color, label } = getGoalIcon(form.icon);
 
   const header = (
     <View className="flex-row items-center gap-3 px-5">
@@ -46,20 +41,10 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
         accessibilityRole="header"
         className="flex-1 text-center text-lg font-bold text-text-primary"
       >
-        {goalId ? "Goal" : "New goal"}
+        {goalId ? "Edit goal" : "New goal"}
       </Text>
-      {form.goal ? (
-        <IconButton
-          icon="trash"
-          label="Delete goal"
-          tone="danger"
-          disabled={form.isSaving}
-          onPress={form.confirmDelete}
-        />
-      ) : (
-        // Keeps the title centered.
-        <View className="w-11" />
-      )}
+      {/* Keeps the title centered. */}
+      <View className="w-11" />
     </View>
   );
 
@@ -97,38 +82,21 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
         contentContainerStyle={{ gap: 16, padding: 20 }}
         showsVerticalScrollIndicator={false}
       >
-        {form.goal ? (
-          <View className="items-center gap-3 rounded-3xl bg-surface p-4">
-            <View className="items-center">
-              <Text className="text-xs text-text-secondary">Saved</Text>
-              <Text className="text-3xl font-bold text-text-primary">
-                {formatCurrency(form.saved)}
-              </Text>
-            </View>
-            <View className="flex-row gap-3">
-              <Button
-                title="Add money"
-                pill
-                className="flex-1"
-                disabled={form.isSaving || form.isLinkChanged}
-                onPress={() => setEntryType("contribution")}
-              />
-              <Button
-                title="Withdraw"
-                variant="outline"
-                pill
-                className="flex-1"
-                disabled={form.isSaving || form.isLinkChanged || form.saved === 0}
-                onPress={() => setEntryType("withdrawal")}
-              />
-            </View>
-            {form.isLinkChanged ? (
-              <Text className="text-xs text-text-secondary">
-                Save the wallet change first.
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
+        <View className="items-center gap-1">
+          <PressableScale
+            onPress={() => {
+              Keyboard.dismiss();
+              setIsPickingIcon(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Icon: ${label}. Change`}
+            className="h-20 w-20 items-center justify-center rounded-3xl"
+            style={{ backgroundColor: `${color}26` }}
+          >
+            <Ionicons name={icon as ComponentProps<typeof Ionicons>["name"]} size={40} color={color} />
+          </PressableScale>
+          <Text className="text-xs text-text-tertiary">Tap to change icon</Text>
+        </View>
 
         <Input
           label="Name"
@@ -167,18 +135,20 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
           ) : null}
         </View>
 
-        <View className="gap-3 rounded-2xl bg-surface p-4">
+        <View className="gap-3">
           <View className="flex-row items-center gap-3">
             <View className="flex-1">
-              <Text className="text-sm font-semibold text-text-primary">Link to wallet</Text>
+              <Text className="text-sm font-semibold text-text-primary">
+                Take money from a wallet
+              </Text>
               <Text className="text-xs text-text-secondary">
                 {form.saved > 0
                   ? "Withdraw everything to change this"
-                  : "Money you add comes out of the wallet"}
+                  : "Money you add comes out of it"}
               </Text>
             </View>
             <Switch
-              accessibilityLabel="Link to wallet"
+              accessibilityLabel="Take money from a wallet"
               value={form.linked}
               onValueChange={(linked) => form.change({ linked })}
               disabled={form.saved > 0 || form.isSaving}
@@ -206,64 +176,6 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
             </Text>
           )}
         </View>
-
-        <View className="flex-row flex-wrap" style={{ gap: ICON_GAP }}>
-          {GOAL_ICONS.map((option) => {
-            const selected = option.icon === form.icon;
-
-            return (
-              <PressableScale
-                key={option.icon}
-                onPress={() => form.change({ icon: option.icon })}
-                accessibilityRole="button"
-                accessibilityLabel={option.label}
-                accessibilityState={{ selected }}
-                className="h-12 items-center justify-center rounded-2xl"
-                style={{
-                  width: iconWidth,
-                  backgroundColor: `${option.color}26`,
-                  borderWidth: 2,
-                  borderColor: selected ? option.color : "transparent",
-                }}
-              >
-                <Ionicons
-                  name={option.icon as ComponentProps<typeof Ionicons>["name"]}
-                  size={22}
-                  color={option.color}
-                />
-              </PressableScale>
-            );
-          })}
-        </View>
-
-        {form.goal?.entries.length ? (
-          <View className="gap-1">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              History
-            </Text>
-            {form.goal.entries.map((entry) => {
-              const added = entry.type === "contribution";
-
-              return (
-                <View key={entry.id} className="flex-row items-center gap-3">
-                  <Text className="flex-1 text-sm text-text-primary">
-                    {added ? "Added" : "Withdrew"} · {formatShortDate(entry.date)}
-                  </Text>
-                  <Text className={`text-sm font-semibold ${added ? "text-income" : "text-expense"}`}>
-                    {added ? "+" : "−"}
-                    {formatCurrency(entry.amount)}
-                  </Text>
-                  <IconButton
-                    icon="trash"
-                    label={`Delete ${added ? "added" : "withdrawn"} ${formatCurrency(entry.amount)}`}
-                    disabled={form.isSaving}
-                    onPress={() => form.confirmDeleteEntry(entry)}
-                  />
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
       </ScrollView>
 
       <View className="gap-2 px-5 pt-2" style={{ paddingBottom: insets.bottom + 12 }}>
@@ -278,13 +190,11 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
         />
       </View>
 
-      <GoalEntrySheet
-        type={entryType}
-        saved={form.saved}
-        wallet={form.savedWallet}
-        isSaving={form.isSaving}
-        onSubmit={form.addEntry}
-        onClose={() => setEntryType(null)}
+      <GoalIconSheet
+        visible={isPickingIcon}
+        selected={icon}
+        onSelect={(next) => form.change({ icon: next })}
+        onClose={() => setIsPickingIcon(false)}
       />
     </View>
   );
