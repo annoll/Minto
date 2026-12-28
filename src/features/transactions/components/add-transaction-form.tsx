@@ -8,6 +8,7 @@ import {
   SegmentedControl,
   Text,
 } from "@/components/ui";
+import { useIsTyping } from "@/hooks/use-is-typing";
 import { formatCurrency } from "@/lib/utils";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { useAddTransaction, type AddType } from "../hooks/use-add-transaction";
@@ -39,6 +40,8 @@ export function AddTransactionForm({
   onAddWallet,
 }: AddTransactionFormProps) {
   const insets = useSafeAreaInsets();
+  // The note uses the system keyboard, so the keypad gets out of the way.
+  const [isTypingNote, setIsTypingNote] = useIsTyping();
   const { wallets, isLoading, error: walletsError } = useWallets();
   const form = useAddTransaction(initialType, wallets, onClose);
   const isTransfer = form.type === "transfer";
@@ -100,6 +103,7 @@ export function AddTransactionForm({
       amount={form.amount}
       onChangeAmount={form.changeAmount}
       disabled={form.isSaving}
+      keypadHidden={isTypingNote}
       actions={
         isTransfer ? (
           <Button
@@ -141,7 +145,7 @@ export function AddTransactionForm({
       }
     >
       <View className="flex-1 items-center justify-center gap-3">
-        <AmountDisplay value={form.amount} />
+        <AmountDisplay value={form.amount} showCursor={!isTypingNote} />
         <EntryMessage error={form.error} warning={form.warning} />
         <DateField value={form.date} onChange={form.changeDate} />
       </View>
@@ -160,6 +164,7 @@ export function AddTransactionForm({
         value={form.note}
         onChange={form.changeNote}
         editable={!form.isSaving}
+        onFocusChange={setIsTypingNote}
       />
 
       {isTransfer ? null : categoriesError ? (

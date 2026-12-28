@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { Keyboard, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
@@ -13,6 +13,7 @@ import { Text } from "@/components/ui/text";
 import { AmountDisplay } from "@/features/transactions/components/amount-display";
 import { EntryFormLayout } from "@/features/transactions/components/entry-form-layout";
 import { EntryMessage } from "@/features/transactions/components/entry-message";
+import { useIsTyping } from "@/hooks/use-is-typing";
 import { formatDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
 import { getGoalIcon } from "../data/goal-icons";
@@ -35,23 +36,7 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
   const form = useGoalForm(goalId, onClose);
   const [isPickingIcon, setIsPickingIcon] = useState(false);
   // The name uses the system keyboard, so the keypad gets out of the way.
-  const [isTypingName, setIsTypingName] = useState(false);
-
-  useEffect(() => {
-    // Focus alone misses a keyboard closed with the back button, or reopened
-    // by tapping the still focused field.
-    const shown = Keyboard.addListener("keyboardDidShow", () => setIsTypingName(true));
-    const hidden = Keyboard.addListener("keyboardDidHide", () => {
-      // Also takes the cursor out of the name, so only one place has it.
-      Keyboard.dismiss();
-      setIsTypingName(false);
-    });
-
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
+  const [isTypingName, setIsTypingName] = useIsTyping();
   const { icon, color, label } = getGoalIcon(form.icon);
 
   const header = (

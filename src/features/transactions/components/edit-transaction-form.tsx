@@ -9,6 +9,7 @@ import {
   getPaymentSources,
   getTransferDestinations,
 } from "@/features/wallets/utils/transfer-destinations";
+import { useIsTyping } from "@/hooks/use-is-typing";
 import { formatCurrency } from "@/lib/utils";
 import { useCategories } from "../hooks/use-categories";
 import { useEditTransaction } from "../hooks/use-edit-transaction";
@@ -101,6 +102,8 @@ type EditFieldsProps = {
 function EditFields({ entry, wallets, onClose }: EditFieldsProps) {
   const form = useEditTransaction(entry, wallets, onClose);
   const { values } = form;
+  // The note uses the system keyboard, so the keypad gets out of the way.
+  const [isTypingNote, setIsTypingNote] = useIsTyping();
   const active = wallets.filter((wallet) => !wallet.isArchived);
   const find = (id: string | null) => active.find((wallet) => wallet.id === id);
   const wallet = find(values.walletId);
@@ -143,6 +146,7 @@ function EditFields({ entry, wallets, onClose }: EditFieldsProps) {
       amount={values.amount}
       onChangeAmount={(amount) => form.change({ amount })}
       disabled={form.isSaving}
+      keypadHidden={isTypingNote}
       actions={actions}
     >
       <View className="flex-1 items-center justify-center gap-3">
@@ -151,7 +155,7 @@ function EditFields({ entry, wallets, onClose }: EditFieldsProps) {
             Correct balance of {entry.walletName}
           </Text>
         ) : null}
-        <AmountDisplay value={values.amount} />
+        <AmountDisplay value={values.amount} showCursor={!isTypingNote} />
         <EntryMessage error={form.error} warning={form.warning} />
 
         {entry.type === "adjustment" ? (
@@ -165,6 +169,7 @@ function EditFields({ entry, wallets, onClose }: EditFieldsProps) {
         value={values.note}
         onChange={(note) => form.change({ note })}
         editable={!form.isSaving}
+        onFocusChange={setIsTypingNote}
       />
 
       {entry.type === "transfer" ? (
