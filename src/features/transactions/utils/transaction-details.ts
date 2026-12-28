@@ -43,7 +43,10 @@ export function getTransactionDetails(entry: TransactionDetails) {
 
     screenTitle = isIncome ? "Income" : "Expense";
     rows = [
-      { label: "Category", value: title },
+      { label: "Category", value: entry.categoryName ?? "Uncategorized" },
+      ...(entry.subcategoryName
+        ? [{ label: "Subcategory", value: entry.subcategoryName }]
+        : []),
       { label: isIncome ? "Received in" : "Paid with", value: wallet },
       date,
     ];

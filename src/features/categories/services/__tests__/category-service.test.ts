@@ -6,10 +6,15 @@ import {
   createEntry,
   listCategories,
   listTransactions,
+  updateTransaction,
 } from "../../../transactions/services/transaction-service";
 import {
   createCategory,
+  createSubcategory,
   getCategory,
+  listSubcategories,
+  renameSubcategory,
+  setSubcategoryHidden,
   removeCategory,
   updateCategory,
 } from "../category-service";
@@ -69,8 +74,8 @@ describeWithSqlite("category service", () => {
 
     await expect(add("  ")).rejects.toThrow("name");
     await expect(add("x".repeat(21))).rejects.toThrow("20");
-    await expect(add("pets")).rejects.toThrow("already");
-    await expect(add("food")).rejects.toThrow("already");
+    await expect(add("pets")).rejects.toThrow("already used");
+    await expect(add("food")).rejects.toThrow("already used");
   });
 
   it("renames a category, but not a built-in one", async () => {
@@ -111,5 +116,101 @@ describeWithSqlite("category service", () => {
     const kept = await listCategories("expense", database, { keepId: "cat_pets" });
     expect(kept.map((category) => category.id)).toContain("cat_pets");
     await createCategory({ ...pets, id: "cat_pets_2" }, database);
+  });
+});
+
+const vet = { id: "sub_vet", parentId: "cat_pets", name: "Vet" };
+
+describeWithSqlite("subcategories", () => {
+  it("belongs to its parent and has no look of its own", async () => {
+    const database = await setUp();
+    await createSubcategory(vet, database);
+    await createSubcategory({ id: "sub_food", parentId: "cat_food", name: "Vet" }, database);
+
+    expect(await listSubcategories("expense", database)).toMatchObject([
+      { id: "sub_vet", parentCategoryId: "cat_pets", type: "expense", icon: null },
+      { id: "sub_food", parentCategoryId: "cat_food" },
+    ]);
+    // Not offered as a category, and its name is still free for one.
+    expect(await names(database)).not.toContain("Vet");
+    await createCategory({ ...pets, id: "cat_vet", name: "Vet" }, database);
+  });
+
+  it("refuses a repeated name or a second level", async () => {
+    const database = await setUp();
+    await createSubcategory(vet, database);
+
+    await expect(
+      createSubcategory({ ...vet, id: "sub_2", name: "vet" }, database),
+    ).rejects.toThrow("already used");
+    await expect(
+      createSubcategory({ id: "sub_3", parentId: "sub_vet", name: "Shots" }, database),
+    ).rejects.toThrow("no longer exists");
+    await renameSubcategory("sub_vet", "Clinic", database);
+    expect(await getCategory("sub_vet", database)).toMatchObject({ name: "Clinic" });
+  });
+
+  it("is saved with a transaction and kept after hiding", async () => {
+    const database = await setUp();
+    await createSubcategory(vet, database);
+    await spendOnPets(database);
+    const change = {
+      id: "t1",
+      type: "expense" as const,
+      amount: 500,
+      walletId: "w1",
+      categoryId: "cat_pets",
+      date: Date.now(),
+      note: "",
+    };
+
+    await updateTransaction({ ...change, subcategoryId: "sub_vet" }, database);
+    await setSubcategoryHidden("sub_vet", true, database);
+    // Editing something else keeps the hidden one it already had.
+    await updateTransaction({ ...change, amount: 600 }, database);
+
+    expect(await listTransactions(undefined, database)).toMatchObject([
+      { categoryName: "Pets", subcategoryName: "Vet", subcategoryId: "sub_vet" },
+    ]);
+
+    // Moving to another category drops it.
+    await updateTransaction({ ...change, categoryId: "cat_food" }, database);
+    expect(await listTransactions(undefined, database)).toMatchObject([
+      { categoryName: "Food", subcategoryName: null },
+    ]);
+  });
+
+  it("is only accepted under its own parent, while in use", async () => {
+    const database = await setUp();
+    await createSubcategory(vet, database);
+    await spendOnPets(database);
+    const add = (categoryId: string) =>
+      createEntry(
+        {
+          id: "t2",
+          type: "expense",
+          amount: 100,
+          walletId: "w1",
+          categoryId,
+          subcategoryId: "sub_vet",
+          date: Date.now(),
+        },
+        database,
+      );
+
+    await expect(add("cat_food")).rejects.toThrow("subcategory");
+    await setSubcategoryHidden("sub_vet", true, database);
+    await expect(add("cat_pets")).rejects.toThrow("subcategory");
+    await setSubcategoryHidden("sub_vet", false, database);
+    await add("cat_pets");
+  });
+
+  it("goes with its parent when that one is deleted", async () => {
+    const database = await setUp();
+    await createSubcategory(vet, database);
+
+    await removeCategory("cat_pets", database);
+
+    expect(await listSubcategories("expense", database)).toEqual([]);
   });
 });

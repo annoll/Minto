@@ -173,11 +173,13 @@ export function CategoryForm({
                   className="h-12 items-center justify-center"
                   style={{ width: "16.66%" }}
                 >
+                  {/* Always has a color and radius: adding one later loses the corners. */}
                   <View
-                    className={[
-                      "h-11 w-11 items-center justify-center rounded-2xl",
-                      selected ? "bg-primary-subtle" : "",
-                    ].join(" ")}
+                    className="h-11 w-11 items-center justify-center"
+                    style={{
+                      borderRadius: 16,
+                      backgroundColor: selected ? colors.primarySubtle : "transparent",
+                    }}
                   >
                     <Ionicons
                       name={option.icon}

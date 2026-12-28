@@ -28,6 +28,7 @@ export function useEditTransaction(
     walletId: entry.walletId,
     destinationWalletId: entry.destinationWalletId,
     categoryId: entry.categoryId,
+    subcategoryId: entry.subcategoryId ?? null,
     note: entry.note ?? "",
     date: entry.date,
   }));

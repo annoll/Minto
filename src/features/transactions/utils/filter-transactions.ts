@@ -43,6 +43,7 @@ export function filterTransactions(
         texts: [
           entry.note,
           entry.categoryName,
+          entry.subcategoryName ?? null,
           entry.walletName,
           entry.destinationName,
           kindOf(entry),

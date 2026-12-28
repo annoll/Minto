@@ -2,13 +2,14 @@ import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { listCategories } from "@/features/transactions/services/transaction-service";
 import type { Category, EntryType } from "@/features/transactions/types";
+import { listSubcategories } from "../services/category-service";
 
 /**
- * The categories of one type, reloaded every time the screen comes into focus.
- * Undefined while loading.
+ * The categories and subcategories of one type, reloaded every time the screen
+ * comes into focus. Undefined while loading.
  */
 export function useCategoryList(type: EntryType) {
-  const [rows, setRows] = useState<Category[]>();
+  const [data, setData] = useState<{ rows: Category[]; subcategories: Category[] }>();
   const [error, setError] = useState<string>();
   // Only the newest request may update the state.
   const latestRequest = useRef(0);
@@ -16,10 +17,10 @@ export function useCategoryList(type: EntryType) {
   const reload = useCallback(() => {
     const request = ++latestRequest.current;
 
-    listCategories(type)
-      .then((loaded) => {
+    Promise.all([listCategories(type), listSubcategories(type)])
+      .then(([rows, subcategories]) => {
         if (request !== latestRequest.current) return;
-        setRows(loaded);
+        setData({ rows, subcategories });
         setError(undefined);
       })
       .catch(() => {
@@ -30,7 +31,12 @@ export function useCategoryList(type: EntryType) {
   useFocusEffect(reload);
 
   // Rows of the other type are never shown while these load.
-  const categories = rows?.every((row) => row.type === type) ? rows : undefined;
+  const isCurrent = !!data?.rows.every((row) => row.type === type);
 
-  return { categories, error };
+  return {
+    categories: isCurrent ? data?.rows : undefined,
+    subcategories: isCurrent ? (data?.subcategories ?? []) : [],
+    error,
+    reload,
+  };
 }

@@ -95,6 +95,9 @@ Current ownership:
 - **categories** — adds, edits and removes the user's own categories (`services/category-service.ts`). Built-in ones
   are locked. Removing deletes the category's budgets; one with transactions is only hidden (`isHidden`), so history
   keeps its name, edit still offers it and the budget total still counts its spending.
+  Subcategories are `categories` rows with a `parentCategoryId` (one level), a name and no icon or color of their own;
+  they are added, renamed, hidden and shown from a sheet on the same screen. A transaction keeps the parent in
+  `categoryId` and the optional child in `subcategoryId`, so budgets and summaries count by parent.
 - **mascot** — Minto's mood: what causes it (`utils/reactions.ts`), where it lives (`mascot-store.ts`, memory only)
   and how long it shows (`use-mascot-mood.ts`). The add and transfer hooks report to it. `WardrobeView` (opened by
   tapping Minto on Home) picks one outfit per slot (`data/outfits.ts`, files in `assets/lottie/outfits/`), kept in

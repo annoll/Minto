@@ -23,6 +23,8 @@ export type EntryInput = {
   amount: number;
   walletId: string;
   categoryId: string;
+  /** One of the category's subcategories. */
+  subcategoryId?: string | null;
   note?: string | null;
   /** Milliseconds. */
   date: number;
@@ -36,6 +38,8 @@ export type TransactionChanges = { id: string; note: string } & (
       amount: number;
       walletId: string;
       categoryId: string;
+      /** Left out, it stays as it is unless the category changes. */
+      subcategoryId?: string | null;
       /** Milliseconds. */
       date: number;
     }
@@ -80,8 +84,30 @@ export async function listCategories(
   return rows.sort((a, b) => isOther(a.id) - isOther(b.id));
 }
 
-// The destination joins the wallets table a second time, under another name.
+// These tables are joined a second time, under other names.
 const destination = alias(wallets, "destination");
+const subcategory = alias(categories, "subcategory");
+
+/**
+ * The subcategory to save, once it is one of the category's and still in use.
+ * `current` is the one the transaction already has, which may be hidden.
+ */
+function checkSubcategory(
+  database: Pick<TransactionDatabase, "select">,
+  id: string | null,
+  categoryId: string,
+  current?: string | null,
+) {
+  if (!id) return null;
+
+  const found = database.select().from(categories).where(eq(categories.id, id)).get();
+
+  if (found?.parentCategoryId !== categoryId || (found.isHidden && id !== current)) {
+    throw new TransactionRuleError("Choose a subcategory again.");
+  }
+
+  return id;
+}
 
 /** Transactions with the wallet and category names that describe them. */
 function selectEntries(database: TransactionDatabase) {
@@ -105,11 +131,14 @@ function selectEntries(database: TransactionDatabase) {
       categoryName: categories.name,
       categoryIcon: categories.icon,
       categoryColor: categories.color,
+      subcategoryId: transactions.subcategoryId,
+      subcategoryName: subcategory.name,
     })
     .from(transactions)
     .innerJoin(wallets, eq(transactions.walletId, wallets.id))
     .leftJoin(destination, eq(transactions.destinationWalletId, destination.id))
-    .leftJoin(categories, eq(transactions.categoryId, categories.id));
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .leftJoin(subcategory, eq(transactions.subcategoryId, subcategory.id));
 }
 
 /**
@@ -242,6 +271,7 @@ export async function createEntry(
     const { error } = checkAmount(type, wallet, amount);
     if (error) throw new TransactionRuleError(error);
 
+    const subcategoryId = checkSubcategory(tx, input.subcategoryId ?? null, categoryId);
     const balance = wallet.balance + (type === "income" ? amount : -amount);
 
     if (!Number.isSafeInteger(balance)) {
@@ -255,6 +285,7 @@ export async function createEntry(
       amount,
       walletId,
       categoryId,
+      subcategoryId,
       note: input.note?.trim() || null,
       date,
       createdAt: now,
@@ -373,7 +404,15 @@ export async function updateTransaction(
           throw new TransactionRuleError("Choose a category.");
         }
 
+        const kept = category.id === entry.categoryId ? entry.subcategoryId : null;
+
         updated.categoryId = category.id;
+        updated.subcategoryId = checkSubcategory(
+          tx,
+          changes.subcategoryId === undefined ? kept : changes.subcategoryId,
+          category.id,
+          entry.subcategoryId,
+        );
       }
     }
 

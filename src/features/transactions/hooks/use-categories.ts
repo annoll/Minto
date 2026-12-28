@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { listSubcategories } from "@/features/categories/services/category-service";
 import { listCategories } from "../services/transaction-service";
 import type { Category, EntryType } from "../types";
 
@@ -30,4 +31,32 @@ export function useCategories(type: EntryType, keepId?: string | null) {
 
   // Rows of the previous type are never offered while the new ones load.
   return { categories: categories.filter((item) => item.type === type), error };
+}
+
+/**
+ * All subcategories of one entry type that can be picked, plus `keepId` even if
+ * hidden. None while loading, or if they can't be loaded.
+ */
+export function useSubcategories(type: EntryType, keepId?: string | null) {
+  const [rows, setRows] = useState<Category[]>([]);
+
+  useEffect(() => {
+    let active = true;
+
+    listSubcategories(type)
+      .then((loaded) => {
+        if (active) setRows(loaded);
+      })
+      .catch(() => {
+        if (active) setRows([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [type]);
+
+  return rows.filter(
+    (row) => row.type === type && (!row.isHidden || row.id === keepId),
+  );
 }

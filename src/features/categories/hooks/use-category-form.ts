@@ -97,7 +97,7 @@ export function useCategoryForm(
 
     Alert.alert(
       "Delete this category?",
-      "Past transactions keep its name. Its budgets are removed.",
+      "Past transactions keep its name. Its budgets and subcategories are removed.",
       [
         { text: "Cancel", style: "cancel" },
         {

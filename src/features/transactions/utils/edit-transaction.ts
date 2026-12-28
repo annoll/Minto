@@ -12,6 +12,7 @@ export type EditValues = {
   walletId: string;
   destinationWalletId: string | null;
   categoryId: string | null;
+  subcategoryId?: string | null;
   note: string;
   /** Milliseconds. */
   date: number;
@@ -110,7 +111,8 @@ export function checkEdit(
     if (!categoryId) return { changes: null };
 
     warning = check.warning;
-    changes = { id, type, note, date, amount, walletId, categoryId };
+    const { subcategoryId } = values;
+    changes = { id, type, note, date, amount, walletId, categoryId, subcategoryId };
   }
 
   // Lowering or moving a transaction can leave its old wallet short.

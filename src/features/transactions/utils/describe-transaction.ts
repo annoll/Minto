@@ -51,7 +51,9 @@ export function describeTransaction(
     };
   }
 
-  const category = entry.categoryName ?? "Uncategorized";
+  const category = [entry.categoryName ?? "Uncategorized", entry.subcategoryName]
+    .filter(Boolean)
+    .join(" · ");
 
   return {
     title: note || category,

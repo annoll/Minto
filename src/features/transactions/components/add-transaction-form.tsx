@@ -12,13 +12,14 @@ import { useIsTyping } from "@/hooks/use-is-typing";
 import { formatCurrency } from "@/lib/utils";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { useAddTransaction, type AddType } from "../hooks/use-add-transaction";
-import { useCategories } from "../hooks/use-categories";
+import { useCategories, useSubcategories } from "../hooks/use-categories";
 import { AmountDisplay } from "./amount-display";
 import { CategoryPicker } from "./category-picker";
 import { DateField } from "./date-field";
 import { EntryFormLayout } from "./entry-form-layout";
 import { EntryMessage } from "./entry-message";
 import { NoteField } from "./note-field";
+import { SubcategoryPicker } from "./subcategory-picker";
 import { TransferFields } from "./transfer-fields";
 import { WalletSelector } from "./wallet-selector";
 
@@ -47,6 +48,9 @@ export function AddTransactionForm({
   const isTransfer = form.type === "transfer";
   // Transfers have no category; the expense ones stay loaded behind that tab.
   const { categories, error: categoriesError } = useCategories(
+    form.type === "transfer" ? "expense" : form.type,
+  );
+  const subcategories = useSubcategories(
     form.type === "transfer" ? "expense" : form.type,
   );
   const needsWallet = isTransfer
@@ -175,6 +179,15 @@ export function AddTransactionForm({
           categories={categories}
           value={form.categoryId}
           onChange={form.changeCategory}
+        />
+      )}
+
+      {isTransfer ? null : (
+        <SubcategoryPicker
+          subcategories={subcategories}
+          category={categories.find((item) => item.id === form.categoryId)}
+          value={form.subcategoryId}
+          onChange={form.changeSubcategory}
         />
       )}
     </EntryFormLayout>

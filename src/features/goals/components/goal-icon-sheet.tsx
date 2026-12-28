@@ -39,11 +39,13 @@ export function GoalIconSheet({ visible, selected, onSelect, onClose }: GoalIcon
                 accessibilityRole="button"
                 accessibilityLabel={option.label}
                 accessibilityState={{ selected: isSelected }}
-                className={[
-                  "h-14 items-center justify-center rounded-2xl",
-                  isSelected ? "bg-primary-subtle" : "",
-                ].join(" ")}
-                style={{ width: cellWidth }}
+                className="h-14 items-center justify-center"
+                // Always has a color and radius: adding one later loses the corners.
+                style={{
+                  width: cellWidth,
+                  borderRadius: 16,
+                  backgroundColor: isSelected ? colors.primarySubtle : "transparent",
+                }}
               >
                 <Ionicons
                   name={option.icon as ComponentProps<typeof Ionicons>["name"]}

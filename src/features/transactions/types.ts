@@ -22,6 +22,7 @@ export type TransactionEntry = {
   categoryName: string | null;
   categoryIcon: string | null;
   categoryColor: string | null;
+  subcategoryName?: string | null;
 };
 
 /** One transaction with what its details screen needs on top of a list row. */
@@ -29,6 +30,7 @@ export type TransactionDetails = TransactionEntry & {
   walletType: string;
   walletArchived: boolean;
   categoryId: string | null;
+  subcategoryId?: string | null;
   /** An adjustment's new balance. Null when it wasn't recorded. */
   balanceAfter: number | null;
   /** Null when there is no destination wallet. */

@@ -11,7 +11,7 @@ import {
 } from "@/features/wallets/utils/transfer-destinations";
 import { useIsTyping } from "@/hooks/use-is-typing";
 import { formatCurrency } from "@/lib/utils";
-import { useCategories } from "../hooks/use-categories";
+import { useCategories, useSubcategories } from "../hooks/use-categories";
 import { useEditTransaction } from "../hooks/use-edit-transaction";
 import { useTransaction } from "../hooks/use-transaction";
 import type { EntryType, TransactionDetails } from "../types";
@@ -22,6 +22,7 @@ import { DateField } from "./date-field";
 import { EntryFormLayout } from "./entry-form-layout";
 import { EntryMessage } from "./entry-message";
 import { NoteField } from "./note-field";
+import { SubcategoryPicker } from "./subcategory-picker";
 import { WalletSelector } from "./wallet-selector";
 
 type EditTransactionFormProps = {
@@ -183,8 +184,16 @@ function EditFields({ entry, wallets, onClose }: EditFieldsProps) {
         <Categories
           type={entry.type}
           keepId={entry.categoryId}
+          keepSubcategoryId={entry.subcategoryId ?? null}
           value={values.categoryId}
-          onChange={(categoryId) => form.change({ categoryId })}
+          subcategoryId={values.subcategoryId ?? null}
+          // Another category starts without a subcategory.
+          onChange={(categoryId) => {
+            if (categoryId !== values.categoryId) {
+              form.change({ categoryId, subcategoryId: null });
+            }
+          }}
+          onChangeSubcategory={(subcategoryId) => form.change({ subcategoryId })}
         />
       ) : null}
     </EntryFormLayout>
@@ -266,19 +275,36 @@ function TransferWallets({
 function Categories({
   type,
   keepId,
+  keepSubcategoryId,
   value,
+  subcategoryId,
   onChange,
+  onChangeSubcategory,
 }: {
   type: EntryType;
   keepId: string | null;
+  keepSubcategoryId: string | null;
+  subcategoryId: string | null;
+  onChangeSubcategory: (id: string | null) => void;
   value: string | null;
   onChange: (id: string) => void;
 }) {
   const { categories, error } = useCategories(type, keepId);
+  const subcategories = useSubcategories(type, keepSubcategoryId);
 
   if (error) return <Text className="px-5 text-sm text-expense">{error}</Text>;
   // The picker scrolls to the choice when it appears, so wait for the pills.
   if (categories.length === 0) return <View className="h-12" />;
 
-  return <CategoryPicker categories={categories} value={value} onChange={onChange} />;
+  return (
+    <>
+      <CategoryPicker categories={categories} value={value} onChange={onChange} />
+      <SubcategoryPicker
+        subcategories={subcategories}
+        category={categories.find((item) => item.id === value)}
+        value={subcategoryId}
+        onChange={onChangeSubcategory}
+      />
+    </>
+  );
 }

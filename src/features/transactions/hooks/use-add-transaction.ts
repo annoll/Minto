@@ -39,6 +39,7 @@ export function useAddTransaction(
   const [type, setType] = useState(initialType);
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
   const [walletId, setWalletId] = useState<string | null>(null);
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [destinationId, setDestinationId] = useState<string | null>(null);
@@ -100,6 +101,15 @@ export function useAddTransaction(
     if (next === type) return;
     setType(next);
     setCategoryId(null);
+    setSubcategoryId(null);
+    setSaveError(undefined);
+  }
+
+  /** A subcategory belongs to one category, so another one starts without. */
+  function changeCategory(next: string) {
+    if (next === categoryId) return;
+    setCategoryId(next);
+    setSubcategoryId(null);
     setSaveError(undefined);
   }
 
@@ -114,6 +124,7 @@ export function useAddTransaction(
       amount: centavos,
       walletId: wallet.id,
       categoryId,
+      subcategoryId,
       note,
       date: entryDate,
     });
@@ -174,7 +185,9 @@ export function useAddTransaction(
     amount,
     changeAmount: change(setAmount),
     categoryId,
-    changeCategory: change(setCategoryId),
+    changeCategory,
+    subcategoryId,
+    changeSubcategory: change(setSubcategoryId),
     walletOptions: options,
     wallet,
     changeWallet: change(setWalletId),
