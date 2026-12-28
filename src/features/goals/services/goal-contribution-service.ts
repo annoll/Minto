@@ -9,7 +9,6 @@ import {
   canWithdraw,
 } from "../utils/goal-calculations";
 import { GoalRuleError } from "../utils/goal-rule-error";
-import { moveWalletBalance, walletDelta } from "./goal-wallet";
 
 // Transaction callbacks here are synchronous on purpose: the Expo SQLite driver
 // commits as soon as the callback returns, so queries after an `await` would
@@ -24,15 +23,6 @@ export type GoalEntryInput = {
   date: number;
   note?: string | null;
 };
-
-/** Otherwise what is saved could go back to a wallet it never came from. */
-function assertSameLink(entryWalletId?: string | null, goalWalletId?: string | null) {
-  if ((entryWalletId ?? null) !== (goalWalletId ?? null)) {
-    throw new GoalRuleError(
-      "This entry was made before the wallet link changed, so it stays.",
-    );
-  }
-}
 
 export async function addGoalEntry(
   input: GoalEntryInput,
@@ -90,16 +80,7 @@ export async function addGoalEntry(
       goal.status,
     );
 
-    // Money must move through the wallet the goal is really linked to.
-    if ((input.walletId ?? null) !== (goal.walletId ?? null)) {
-      throw new GoalRuleError("The wallet link changed. Reopen the goal and try again.");
-    }
-
     const now = Date.now();
-
-    if (input.walletId) {
-      moveWalletBalance(tx, input.walletId, walletDelta(input), now);
-    }
 
     tx.insert(goalContributions).values({
       id: input.id,
@@ -161,9 +142,6 @@ export async function editGoalEntry(
       throw new GoalRuleError("Goal not found.");
     }
 
-    assertSameLink(entry.walletId, goal.walletId);
-    assertSameLink(updates.walletId, goal.walletId);
-
     const entries = tx
       .select({
         id: goalContributions.id,
@@ -201,18 +179,6 @@ export async function editGoalEntry(
     );
 
     const now = Date.now();
-    const changes = new Map<string, number>();
-
-    if (entry.walletId) changes.set(entry.walletId, -walletDelta(entry));
-    if (updates.walletId) {
-      changes.set(
-        updates.walletId,
-        (changes.get(updates.walletId) ?? 0) + walletDelta(updates),
-      );
-    }
-    for (const [walletId, delta] of changes) {
-      moveWalletBalance(tx, walletId, delta, now);
-    }
 
     tx.update(goalContributions)
       .set({
@@ -266,8 +232,6 @@ export async function deleteGoalEntry(
       throw new GoalRuleError("Goal not found.");
     }
 
-    assertSameLink(entry.walletId, goal.walletId);
-
     const entries = tx
       .select({
         id: goalContributions.id,
@@ -297,10 +261,6 @@ export async function deleteGoalEntry(
     );
 
     const now = Date.now();
-
-    if (entry.walletId) {
-      moveWalletBalance(tx, entry.walletId, -walletDelta(entry), now);
-    }
 
     tx.delete(goalContributions)
       .where(eq(goalContributions.id, entryId))

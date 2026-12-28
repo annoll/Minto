@@ -59,11 +59,17 @@ export function getGoalTotals(
 }
 
 /**
- * What linked goals hold. It left a wallet but is still yours. Unlinked goals
- * only record, so their money is counted wherever it really is.
+ * The goals to show first: those closest to their target that haven't reached
+ * it, then reached ones if there is room.
  */
-export function getLinkedSavings(
-  goals: readonly { saved: number; walletId: string | null }[],
+export function getTopGoals<T extends { saved: number; targetAmount: number }>(
+  goals: readonly T[],
+  count: number,
 ) {
-  return goals.reduce((total, goal) => (goal.walletId ? total + goal.saved : total), 0);
+  const rank = (goal: T) => {
+    const ratio = goal.saved / goal.targetAmount;
+    return ratio >= 1 ? -1 : ratio;
+  };
+
+  return [...goals].sort((a, b) => rank(b) - rank(a)).slice(0, count);
 }

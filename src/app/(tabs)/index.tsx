@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { BalanceHero } from "@/features/home/components/balance-hero";
 import { BudgetCard } from "@/features/home/components/budget-card";
+import { GoalsSection } from "@/features/home/components/goals-section";
 import { HomeSummary } from "@/features/home/components/home-summary";
 import { OverviewCards } from "@/features/home/components/overview-cards";
 
@@ -85,6 +86,7 @@ export default function HomeScreen() {
             <HomeSummary />
             <OverviewCards />
             <BudgetCard />
+            <GoalsSection />
 
             <View className="flex-row items-center justify-between pl-5 pr-2">
               <Text

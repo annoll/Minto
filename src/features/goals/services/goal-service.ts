@@ -4,7 +4,6 @@ import { goalContributions, goals } from "../../../db/schema";
 import { getGoalIcon } from "../data/goal-icons";
 import { calculateGoalBalance, calculateGoalStatus } from "../utils/goal-calculations";
 import { GoalRuleError } from "../utils/goal-rule-error";
-import { getGoalWallet, moveWalletBalance, walletDelta } from "./goal-wallet";
 
 type GoalDatabase = typeof db;
 
@@ -14,7 +13,6 @@ export type GoalInput = {
   targetAmount: number;
   targetDate: number | null;
   icon: string;
-  walletId: string | null;
 };
 
 /** The goals that aren't archived, oldest first, with what each has saved. */
@@ -65,7 +63,6 @@ function toRow(input: GoalInput) {
     targetDate: input.targetDate,
     icon,
     color,
-    walletId: input.walletId,
   };
 }
 
@@ -76,20 +73,10 @@ export async function createGoal(
 ) {
   checkInput(input);
 
-  database.transaction((tx) => {
-    if (input.walletId) getGoalWallet(tx, input.walletId);
-
-    const now = Date.now();
-    tx.insert(goals)
-      .values({ id, ...toRow(input), createdAt: now, updatedAt: now })
-      .run();
-  });
+  const now = Date.now();
+  await database.insert(goals).values({ id, ...toRow(input), createdAt: now, updatedAt: now });
 }
 
-/**
- * Saves a goal. The wallet link only changes while nothing is saved, so money
- * can't go back to a wallet it never came from.
- */
 export async function updateGoal(
   id: string,
   input: GoalInput,
@@ -105,13 +92,6 @@ export async function updateGoal(
       tx.select().from(goalContributions).where(eq(goalContributions.goalId, id)).all(),
     );
 
-    if (input.walletId !== goal.walletId) {
-      if (saved > 0) {
-        throw new GoalRuleError("Withdraw everything before changing the wallet.");
-      }
-      if (input.walletId) getGoalWallet(tx, input.walletId);
-    }
-
     tx.update(goals)
       .set({
         ...toRow(input),
@@ -123,26 +103,9 @@ export async function updateGoal(
   });
 }
 
-/** Deletes a goal and its entries. Money taken from a wallet goes back to it. */
+/** Deletes a goal and its entries. */
 export async function deleteGoal(id: string, database: GoalDatabase = db) {
   database.transaction((tx) => {
-    const entries = tx
-      .select()
-      .from(goalContributions)
-      .where(eq(goalContributions.goalId, id))
-      .all();
-    const changes = new Map<string, number>();
-
-    for (const entry of entries) {
-      if (!entry.walletId) continue;
-      changes.set(entry.walletId, (changes.get(entry.walletId) ?? 0) - walletDelta(entry));
-    }
-
-    const now = Date.now();
-    for (const [walletId, delta] of changes) {
-      moveWalletBalance(tx, walletId, delta, now);
-    }
-
     tx.delete(goalContributions).where(eq(goalContributions.goalId, id)).run();
     tx.delete(goals).where(eq(goals.id, id)).run();
   });

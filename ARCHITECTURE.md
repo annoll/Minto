@@ -93,12 +93,10 @@ Current ownership:
   sentence opens `/wallets?open=<id>`. Tapping the balance hides it (`use-hidden-balance.ts`, AsyncStorage). `OverviewCards` shows the week's, month's or year's expense,
   income and top categories, drawn with the reusable `ui/chart/DonutChart`. `BudgetCard` shows the budget left over the
   three most used budgets.
-- **goals** — savings goals. `GoalsView` shows a ring of everything saved and one card per goal; `GoalDetails` shows one
-  goal, adds or withdraws money, lists its history and deletes it; `GoalForm` only creates and edits. A goal may be linked to a non-credit wallet
-  (`goals.wallet_id`): adding money then takes it from that wallet, withdrawing puts it back, and deleting the goal
-  or an entry reverses it (`services/goal-wallet.ts`). These moves are goal entries, not transactions: `listActivity`
-  (in transactions) merges them into every transaction list as "goal" rows (`services/goal-moves.ts`), Home's net
-  balance adds linked savings back, and reaching a target shows `GoalCelebration`. The link only changes while nothing is saved. Icons and their colors are in `data/goal-icons.ts`.
+- **goals** — savings goals. They only record money; no wallet balance changes. `GoalsView` shows a ring of
+  everything saved and one card per goal; `GoalDetails` shows one goal, adds or withdraws money, lists its history,
+  deletes it and shows `GoalCelebration` when the target is reached; `GoalForm` only creates and edits. Home lists up
+  to two (`features/home/components/goals-section.tsx`). Icons and their colors are in `data/goal-icons.ts`.
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
   `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
   with a `TopFade` at the list's top edge.

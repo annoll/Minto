@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Text } from "@/components/ui/text";
 import { parseMoneyToCentavos } from "@/features/wallets/utils/parse-money";
-import type { Wallet } from "@/features/wallets/types";
 import { formatCurrency } from "@/lib/utils/format-currency";
 import type { GoalEntryType } from "../hooks/use-goal-details";
 
@@ -13,8 +12,6 @@ type GoalEntrySheetProps = {
   /** What is being added, or null while the sheet is closed. */
   type: GoalEntryType | null;
   saved: number;
-  /** The linked wallet, if the goal has one. */
-  wallet?: Wallet;
   isSaving: boolean;
   onSubmit: (type: GoalEntryType, amount: number) => Promise<string | undefined>;
   onClose: () => void;
@@ -22,7 +19,7 @@ type GoalEntrySheetProps = {
 
 /** Asks how much to add to a goal, or to take out of it. */
 export function GoalEntrySheet(props: GoalEntrySheetProps) {
-  const { type, saved, wallet, isSaving, onSubmit, onClose } = props;
+  const { type, saved, isSaving, onSubmit, onClose } = props;
   const [input, setInput] = useState("");
   const [failure, setFailure] = useState<string>();
   // Kept while the sheet slides away.
@@ -32,18 +29,11 @@ export function GoalEntrySheet(props: GoalEntrySheetProps) {
 
   const isAdding = shown === "contribution";
   const amount = parseMoneyToCentavos(input) ?? 0;
-  const short = isAdding
-    ? wallet && amount > wallet.balance
-      ? `Not enough money in ${wallet.name}.`
-      : undefined
-    : amount > saved
-      ? `Only ${formatCurrency(saved)} is saved.`
-      : undefined;
-  const helper = !isAdding
-    ? `${wallet ? `Goes back to ${wallet.name}. ` : ""}Saved: ${formatCurrency(saved)}`
-    : wallet
-      ? `From ${wallet.name}: ${formatCurrency(wallet.balance)} available`
-      : "Only recorded in this goal. No wallet changes.";
+  const short =
+    !isAdding && amount > saved ? `Only ${formatCurrency(saved)} is saved.` : undefined;
+  const helper = isAdding
+    ? "Only recorded in this goal. No wallet changes."
+    : `Saved: ${formatCurrency(saved)}`;
 
   function close() {
     setInput("");

@@ -1,11 +1,10 @@
 import { useState, type ComponentProps } from "react";
-import { Keyboard, ScrollView, Switch, View } from "react-native";
+import { Keyboard, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterChip } from "@/components/ui/filter-chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -15,7 +14,6 @@ import { Text } from "@/components/ui/text";
 import { EntryMessage } from "@/features/transactions/components/entry-message";
 import { formatDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
-import { palette } from "@/theme/tokens/colors";
 import { getGoalIcon } from "../data/goal-icons";
 import { useGoalForm } from "../hooks/use-goal-form";
 import { GoalIconSheet } from "./goal-icon-sheet";
@@ -133,48 +131,6 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
               onPress={() => form.change({ targetDate: null })}
             />
           ) : null}
-        </View>
-
-        <View className="gap-3">
-          <View className="flex-row items-center gap-3">
-            <View className="flex-1">
-              <Text className="text-sm font-semibold text-text-primary">
-                Take money from a wallet
-              </Text>
-              <Text className="text-xs text-text-secondary">
-                {form.saved > 0
-                  ? "Withdraw everything to change this"
-                  : "Money you add comes out of it"}
-              </Text>
-            </View>
-            <Switch
-              accessibilityLabel="Take money from a wallet"
-              value={form.linked}
-              onValueChange={(linked) => form.change({ linked })}
-              disabled={form.saved > 0 || form.isSaving}
-              trackColor={{ false: colors.borderStrong, true: colors.primary }}
-              thumbColor={palette.neutral[0]}
-            />
-          </View>
-
-          {!form.linked ? null : form.saved > 0 ? (
-            <Text className="text-sm text-text-primary">{form.savedWallet?.name}</Text>
-          ) : form.walletOptions.length ? (
-            <View className="flex-row flex-wrap gap-2">
-              {form.walletOptions.map((wallet) => (
-                <FilterChip
-                  key={wallet.id}
-                  label={wallet.name}
-                  selected={wallet.id === form.walletId}
-                  onPress={() => form.change({ walletId: wallet.id })}
-                />
-              ))}
-            </View>
-          ) : (
-            <Text className="text-xs text-text-secondary">
-              Add a wallet first. Credit cards can't be linked.
-            </Text>
-          )}
         </View>
       </ScrollView>
 

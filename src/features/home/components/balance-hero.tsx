@@ -4,8 +4,6 @@ import { useRouter } from "expo-router";
 import { Mascot } from "@/components/ui/mascot";
 import { RollingAmount } from "@/components/ui/rolling-amount";
 import { Text } from "@/components/ui/text";
-import { useGoals } from "@/features/goals/hooks/use-goals";
-import { getLinkedSavings } from "@/features/goals/utils/goal-calculations";
 import { useMascotMood } from "@/features/mascot/hooks/use-mascot-mood";
 import { useWornOutfits } from "@/features/mascot/outfit-store";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
@@ -30,11 +28,8 @@ export function BalanceHero() {
   const mood = useMascotMood();
   const outfits = useWornOutfits();
   const router = useRouter();
-  const { goals, error: goalsError } = useGoals();
-  const inGoals = getLinkedSavings(goals ?? []);
-  const balance = getNetBalance(wallets) + inGoals;
-  const failed = !!error || !!goalsError;
-  const isReady = !isLoading && !!goals && !failed && hidden !== null;
+  const balance = getNetBalance(wallets);
+  const isReady = !isLoading && !error && hidden !== null;
 
   return (
     <View className="flex-row items-center gap-1 px-5">
@@ -58,9 +53,7 @@ export function BalanceHero() {
             ? "Net balance"
             : hidden
               ? "Net balance, hidden. Show it"
-              : `Net balance, ${formatCurrency(balance)}${
-                  inGoals > 0 ? `, includes ${formatCurrency(inGoals)} in goals` : ""
-                }. Hide it`
+              : `Net balance, ${formatCurrency(balance)}. Hide it`
         }
         className="flex-1 items-end gap-1 active:opacity-70"
       >
@@ -76,7 +69,7 @@ export function BalanceHero() {
           ) : null}
         </View>
 
-        {failed ? (
+        {error ? (
           <Text className="text-right text-sm text-expense">
             Couldn't load your balance.
           </Text>
@@ -94,12 +87,6 @@ export function BalanceHero() {
         ) : (
           <RollingAmount value={balance} maxSize={fontSize["5xl"]} />
         )}
-
-        {isReady && !hidden && inGoals > 0 ? (
-          <Text className="text-right text-xs text-text-tertiary">
-            Includes {formatCurrency(inGoals)} in goals
-          </Text>
-        ) : null}
       </Pressable>
     </View>
   );

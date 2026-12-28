@@ -104,3 +104,31 @@ describeWithSqlite("default category colors", () => {
     });
   });
 });
+
+describeWithSqlite("removing the goal wallet link", () => {
+  it("gives linked goal money back to its wallet", async () => {
+    const database = createSqliteDatabase({ migrated: false });
+    await migrate(database, readMigrations(5));
+    database
+      .insert(wallets)
+      .values({ id: "cash", name: "Cash", type: "cash", balance: 2000, createdAt: 1, updatedAt: 1 })
+      .run();
+    database.run(sql`
+      INSERT INTO goals (id, name, target_amount, icon, color, wallet_id, created_at, updated_at)
+      VALUES ('g1', 'Japan', 9000, 'airplane', '#2F86D6', 'cash', 1, 1)
+    `);
+    database.run(sql`
+      INSERT INTO goal_contributions (id, goal_id, wallet_id, type, amount, date, created_at, updated_at)
+      VALUES ('a', 'g1', 'cash', 'contribution', 3000, 1, 1, 1),
+             ('b', 'g1', 'cash', 'withdrawal', 500, 1, 1, 1),
+             ('c', 'g1', NULL, 'contribution', 100, 1, 1, 1)
+    `);
+
+    await migrate(database, readMigrations());
+
+    expect(database.select().from(wallets).all()[0]!.balance).toBe(4500);
+    expect(
+      database.all(sql`SELECT count(*), count(wallet_id) FROM goal_contributions`),
+    ).toEqual([{ "count(*)": 3, "count(wallet_id)": 0 }]);
+  });
+});

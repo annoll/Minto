@@ -14,6 +14,8 @@ type EmptyStateProps = {
   icon?: ComponentProps<typeof Ionicons>["name"];
   /** Less space around it, for a section that shares the screen. */
   compact?: boolean;
+  /** A gray icon with no circle behind it. */
+  plain?: boolean;
 };
 
 export function EmptyState({
@@ -23,6 +25,7 @@ export function EmptyState({
   onAction,
   icon,
   compact = false,
+  plain = false,
 }: EmptyStateProps) {
   const { colors } = useTheme();
 
@@ -32,12 +35,17 @@ export function EmptyState({
     >
       <View
         className={[
-          "items-center justify-center rounded-full bg-primary-subtle",
+          "items-center justify-center rounded-full",
+          plain ? "" : "bg-primary-subtle",
           compact ? "mb-3 h-12 w-12" : "mb-4 h-16 w-16",
         ].join(" ")}
       >
         {icon ? (
-          <Ionicons name={icon} size={compact ? 22 : 28} color={colors.primary} />
+          <Ionicons
+            name={icon}
+            size={plain ? (compact ? 32 : 48) : compact ? 22 : 28}
+            color={plain ? colors.textTertiary : colors.primary}
+          />
         ) : (
           <Text className="text-2xl text-primary">✳</Text>
         )}

@@ -45,7 +45,6 @@ export function filterTransactions(
           entry.categoryName,
           entry.walletName,
           entry.destinationName,
-          entry.goalName,
           kindOf(entry),
         ],
         amount: entry.amount,

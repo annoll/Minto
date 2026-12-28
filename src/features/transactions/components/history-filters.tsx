@@ -12,7 +12,6 @@ const TYPES = [
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
   { value: "transfer", label: "Transfer" },
-  { value: "goal", label: "Goal" },
   { value: "adjustment", label: "Adjustment" },
 ] as const;
 

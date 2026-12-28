@@ -13,6 +13,7 @@ import { Text } from "@/components/ui/text";
 import { formatCurrency } from "@/lib/utils/format-currency";
 import { formatDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
+import { palette } from "@/theme/tokens/colors";
 import { getGoalIcon } from "../data/goal-icons";
 import { useGoals } from "../hooks/use-goals";
 import { getGoalTotals } from "../utils/goal-calculations";
@@ -118,8 +119,10 @@ export function GoalsView({ onBack, onAdd, onSelect }: GoalsViewProps) {
               progress={totals.progress}
               color={colors.primary}
               size={232}
-              thickness={30}
+              thickness={28}
               filled={false}
+              gradient={[palette.green[300], palette.green[600]]}
+              glow
             >
               <View className="items-center" style={{ width: 150 }}>
                 <Text className="text-xs text-text-secondary">Total saved</Text>
@@ -146,7 +149,12 @@ export function GoalsView({ onBack, onAdd, onSelect }: GoalsViewProps) {
               <GoalCard key={goal.id} goal={goal} onPress={() => onSelect(goal.id)} />
             ))
           ) : (
-            <EmptyState title="No goals yet" description="Tap + to set your first one." />
+            <EmptyState
+              plain
+              icon="flag-outline"
+              title="No goals yet"
+              description="Tap + to set your first one."
+            />
           )}
         </>
       )}

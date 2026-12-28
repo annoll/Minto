@@ -32,7 +32,7 @@ export function GoalDetails({ goalId, onBack, onEdit }: GoalDetailsProps) {
   const [entryType, setEntryType] = useState<GoalEntryType | null>(null);
   const { goal } = details;
 
-  if (!goal || !details.isReady) {
+  if (!goal) {
     return (
       <View className="flex-1 bg-background px-5" style={{ paddingTop: insets.top + 12 }}>
         <ScreenHeader title="Goal" onBack={onBack} />
@@ -52,7 +52,6 @@ export function GoalDetails({ goalId, onBack, onEdit }: GoalDetailsProps) {
   const percent = Math.floor((goal.saved / goal.targetAmount) * 100);
   const status = goal.saved >= goal.targetAmount ? "Reached" : `${percent}%`;
   const due = goal.targetDate === null ? "No date" : `By ${formatDate(goal.targetDate)}`;
-  const source = details.wallet ? `From ${details.wallet.name}` : "Not linked to a wallet";
 
   return (
     <View className="flex-1 bg-background">
@@ -102,9 +101,7 @@ export function GoalDetails({ goalId, onBack, onEdit }: GoalDetailsProps) {
             trackColor={colors.surfaceSecondary}
             accessibilityLabel={`${goal.name} progress`}
           />
-          <Text className="text-xs text-text-tertiary">
-            {due} · {source}
-          </Text>
+          <Text className="text-xs text-text-tertiary">{due}</Text>
         </View>
 
         <View className="gap-2">
@@ -165,7 +162,6 @@ export function GoalDetails({ goalId, onBack, onEdit }: GoalDetailsProps) {
       <GoalEntrySheet
         type={entryType}
         saved={goal.saved}
-        wallet={details.wallet}
         isSaving={details.isSaving}
         onSubmit={details.addEntry}
         onClose={() => setEntryType(null)}
