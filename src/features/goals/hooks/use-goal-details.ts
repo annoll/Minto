@@ -28,6 +28,7 @@ export function useGoalDetails(goalId: string, onDeleted: () => void) {
   const [isSaving, setIsSaving] = useState(false);
   // Stops a second tap from saving twice.
   const isBusy = useRef(false);
+  const [isCelebrating, setIsCelebrating] = useState(false);
 
   const reload = useCallback(async () => {
     try {
@@ -79,12 +80,15 @@ export function useGoalDetails(goalId: string, onDeleted: () => void) {
         date: Date.now(),
       });
 
-      if (result.reachedTarget) react({ mood: "celebrate", cheers: true });
-      toast.success({
-        title: result.reachedTarget
-          ? "Goal reached!"
-          : `${type === "contribution" ? "Added" : "Withdrew"} ${formatCurrency(amount)}`,
-      });
+      if (result.reachedTarget) {
+        // Minto is still celebrating back on Home.
+        react({ mood: "celebrate", cheers: true });
+        setIsCelebrating(true);
+      } else {
+        toast.success({
+          title: `${type === "contribution" ? "Added" : "Withdrew"} ${formatCurrency(amount)}`,
+        });
+      }
       await Promise.all([reload(), reloadWallets()]);
     });
   }
@@ -148,6 +152,8 @@ export function useGoalDetails(goalId: string, onDeleted: () => void) {
     error,
     isSaving,
     addEntry,
+    isCelebrating,
+    endCelebration: () => setIsCelebrating(false),
     confirmDelete,
     confirmDeleteEntry,
   };

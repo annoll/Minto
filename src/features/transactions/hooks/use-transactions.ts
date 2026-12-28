@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { listTransactions } from "../services/transaction-service";
+import { listActivity } from "../services/activity-service";
 import type { TransactionEntry } from "../types";
 
 type Options = {
@@ -13,8 +13,8 @@ type Options = {
 };
 
 /**
- * Loads transactions, newest first, and reloads them every time the screen
- * comes into focus.
+ * Loads transactions and goal moves, newest first, and reloads them every time
+ * the screen comes into focus.
  */
 export function useTransactions({ limit, walletId, since, version }: Options = {}) {
   const [transactions, setTransactions] = useState<TransactionEntry[]>([]);
@@ -26,7 +26,7 @@ export function useTransactions({ limit, walletId, since, version }: Options = {
   const reload = useCallback(() => {
     const request = ++latestRequest.current;
 
-    listTransactions({ limit, walletId, since })
+    listActivity({ limit, walletId, since })
       .then((rows) => {
         if (request !== latestRequest.current) return;
         setTransactions(rows);

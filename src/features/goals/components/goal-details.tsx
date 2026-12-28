@@ -15,6 +15,7 @@ import { formatDate, formatShortDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
 import { getGoalIcon } from "../data/goal-icons";
 import { useGoalDetails, type GoalEntryType } from "../hooks/use-goal-details";
+import { GoalCelebration } from "./goal-celebration";
 import { GoalEntrySheet } from "./goal-entry-sheet";
 
 type GoalDetailsProps = {
@@ -168,6 +169,12 @@ export function GoalDetails({ goalId, onBack, onEdit }: GoalDetailsProps) {
         isSaving={details.isSaving}
         onSubmit={details.addEntry}
         onClose={() => setEntryType(null)}
+      />
+      <GoalCelebration
+        visible={details.isCelebrating}
+        name={goal.name}
+        saved={goal.saved}
+        onClose={details.endCelebration}
       />
     </View>
   );

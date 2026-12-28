@@ -57,3 +57,13 @@ export function getGoalTotals(
 
   return { saved, target, progress: target > 0 ? counted / target : 0 };
 }
+
+/**
+ * What linked goals hold. It left a wallet but is still yours. Unlinked goals
+ * only record, so their money is counted wherever it really is.
+ */
+export function getLinkedSavings(
+  goals: readonly { saved: number; walletId: string | null }[],
+) {
+  return goals.reduce((total, goal) => (goal.walletId ? total + goal.saved : total), 0);
+}

@@ -10,6 +10,8 @@ export type TransactionDescription = {
   icon: string;
   /** The category's color. Transfers and adjustments have none. */
   color: string | null;
+  /** The goal to open, for a goal row. */
+  goalId?: string;
 };
 
 /**
@@ -26,6 +28,19 @@ export function describeTransaction(
   const money = formatCurrency(Math.abs(entry.amount));
   const note = entry.note?.trim();
   const walletName = viewedWalletId ? "" : entry.walletName;
+
+  if (entry.type === "goal") {
+    const added = entry.amount < 0;
+
+    return {
+      title: `${added ? "To" : "From"} goal · ${entry.goalName}`,
+      subtitle: walletName,
+      amount: `${added ? "-" : "+"}${money}`,
+      icon: entry.categoryIcon ?? "flag",
+      color: entry.categoryColor,
+      goalId: entry.goalId,
+    };
+  }
 
   if (entry.type === "transfer") {
     const isCardPayment = entry.destinationType === "credit";

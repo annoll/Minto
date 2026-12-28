@@ -23,13 +23,20 @@ const ListRow = memo(function ListRow({
   icon,
   color,
   date,
+  goalId,
 }: Omit<Row, "kind" | "key"> & { id: string }) {
   const { colors } = useTheme();
 
   return (
     <PressableScale
       // `navigate`, so a quick second tap doesn't open the screen twice.
-      onPress={() => router.navigate({ pathname: "/transaction-details", params: { id } })}
+      onPress={() =>
+        router.navigate(
+          goalId
+            ? { pathname: "/goal-details", params: { id: goalId } }
+            : { pathname: "/transaction-details", params: { id } },
+        )
+      }
       scaleTo={0.98}
       accessibilityRole="button"
       accessibilityHint="Opens the details"
