@@ -1,7 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NumericKeypad } from "@/components/ui";
+import { getTimingConfig } from "@/theme/reanimated-motion";
 
 type EntryFormLayoutProps = {
   header: ReactNode;
@@ -12,8 +18,9 @@ type EntryFormLayoutProps = {
   onChangeAmount: (value: string) => void;
   disabled?: boolean;
   /**
-   * Hides the keypad and buttons, such as while the system keyboard is open.
-   * Their space is kept, so the fields don't move.
+   * Slides the keypad and buttons down off the screen, such as while the system
+   * keyboard is open, and back up when false. Their space is kept, so the
+   * fields don't move.
    */
   keypadHidden?: boolean;
   /** Buttons under the keypad. */
@@ -33,6 +40,18 @@ export function EntryFormLayout({
   const insets = useSafeAreaInsets();
   // The tallest the screen has been, which is its height without the keyboard.
   const [fullHeight, setFullHeight] = useState(0);
+  // How much of the keypad panel is up, from 0 to 1, and how tall it is.
+  const shown = useSharedValue(keypadHidden ? 0 : 1);
+  const panelHeight = useSharedValue(0);
+  const panelStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - shown.value) * panelHeight.value }],
+  }));
+
+  useEffect(() => {
+    shown.value = keypadHidden
+      ? withTiming(0, getTimingConfig("normal", "exit"))
+      : withTiming(1, getTimingConfig("moderate", "enter"));
+  }, [keypadHidden, shown]);
 
   return (
     <View
@@ -64,10 +83,13 @@ export function EntryFormLayout({
           {children}
         </ScrollView>
 
-        <View
+        <Animated.View
           className="gap-3 rounded-t-3xl bg-surface-secondary px-5 pt-3"
           // Keeps a gap above the system navigation bar.
-          style={{ paddingBottom: insets.bottom + 12, opacity: keypadHidden ? 0 : 1 }}
+          style={[{ paddingBottom: insets.bottom + 12 }, panelStyle]}
+          onLayout={(event) => {
+            panelHeight.value = event.nativeEvent.layout.height;
+          }}
           pointerEvents={keypadHidden ? "none" : "auto"}
           accessibilityElementsHidden={keypadHidden}
           importantForAccessibility={keypadHidden ? "no-hide-descendants" : "auto"}
@@ -75,7 +97,7 @@ export function EntryFormLayout({
           <NumericKeypad value={amount} onChange={onChangeAmount} disabled={disabled} />
 
           {actions}
-        </View>
+        </Animated.View>
       </View>
     </View>
   );
