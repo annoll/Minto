@@ -5,7 +5,10 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { NumericKeypad } from "@/components/ui";
 import { getTimingConfig } from "@/theme/reanimated-motion";
 
@@ -38,6 +41,12 @@ export function EntryFormLayout({
   actions,
 }: EntryFormLayoutProps) {
   const insets = useSafeAreaInsets();
+  // On some phones the bottom inset grows by the keyboard's height, which made
+  // the panel huge. Never take more than what the app started with.
+  const bottomInset = Math.min(
+    insets.bottom,
+    initialWindowMetrics?.insets.bottom ?? insets.bottom,
+  );
   // The tallest the screen has been, which is its height without the keyboard.
   const [fullHeight, setFullHeight] = useState(0);
   // How much of the keypad panel is up, from 0 to 1, and how tall it is.
@@ -86,7 +95,7 @@ export function EntryFormLayout({
         <Animated.View
           className="gap-3 rounded-t-3xl bg-surface-secondary px-5 pt-3"
           // Keeps a gap above the system navigation bar.
-          style={[{ paddingBottom: insets.bottom + 12 }, panelStyle]}
+          style={[{ paddingBottom: bottomInset + 12 }, panelStyle]}
           onLayout={(event) => {
             panelHeight.value = event.nativeEvent.layout.height;
           }}

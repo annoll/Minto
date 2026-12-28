@@ -10,8 +10,14 @@ import { Text } from "@/components/ui/text";
 import { formatTypedAmount } from "@/lib/utils/keypad-input";
 import { getTimingConfig } from "@/theme/reanimated-motion";
 
+type AmountDisplayProps = {
+  value: string;
+  /** Off while another field has the cursor. */
+  showCursor?: boolean;
+};
+
 /** The amount being typed on the keypad, large, with a blinking cursor. */
-export function AmountDisplay({ value }: { value: string }) {
+export function AmountDisplay({ value, showCursor = true }: AmountDisplayProps) {
   const opacity = useSharedValue(1);
   const cursorStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const text = formatTypedAmount(value);
@@ -37,7 +43,10 @@ export function AmountDisplay({ value }: { value: string }) {
       >
         {text}
       </Text>
-      <Animated.View style={cursorStyle} className="h-9 w-[3px] rounded-full bg-primary" />
+      {/* Keeps its space while hidden, so the amount doesn't shift. */}
+      <View style={{ opacity: showCursor ? 1 : 0 }}>
+        <Animated.View style={cursorStyle} className="h-9 w-[3px] rounded-full bg-primary" />
+      </View>
     </View>
   );
 }

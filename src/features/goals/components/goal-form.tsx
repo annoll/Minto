@@ -41,7 +41,11 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
     // Focus alone misses a keyboard closed with the back button, or reopened
     // by tapping the still focused field.
     const shown = Keyboard.addListener("keyboardDidShow", () => setIsTypingName(true));
-    const hidden = Keyboard.addListener("keyboardDidHide", () => setIsTypingName(false));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => {
+      // Also takes the cursor out of the name, so only one place has it.
+      Keyboard.dismiss();
+      setIsTypingName(false);
+    });
 
     return () => {
       shown.remove();
@@ -127,7 +131,7 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
 
           <View className="items-center">
             <Text className="text-xs text-text-secondary">Target amount</Text>
-            <AmountDisplay value={form.target} />
+            <AmountDisplay value={form.target} showCursor={!isTypingName} />
           </View>
 
           <EntryMessage error={form.error} />
