@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { PressableScale } from "@/components/ui/pressable-scale";
+import { SelectedBackground } from "@/components/ui/selected-background";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/theme/theme-provider";
 import { GOAL_ICONS, type GoalIcon } from "../data/goal-icons";
@@ -40,13 +41,9 @@ export function GoalIconSheet({ visible, selected, onSelect, onClose }: GoalIcon
                 accessibilityLabel={option.label}
                 accessibilityState={{ selected: isSelected }}
                 className="h-14 items-center justify-center"
-                // Always has a color and radius: adding one later loses the corners.
-                style={{
-                  width: cellWidth,
-                  borderRadius: 16,
-                  backgroundColor: isSelected ? colors.primarySubtle : "transparent",
-                }}
+                style={{ width: cellWidth }}
               >
+                {isSelected ? <SelectedBackground /> : null}
                 <Ionicons
                   name={option.icon as ComponentProps<typeof Ionicons>["name"]}
                   size={24}

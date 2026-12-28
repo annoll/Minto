@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectedBackground } from "@/components/ui/selected-background";
 import { Text } from "@/components/ui/text";
 import { EntryMessage } from "@/features/transactions/components/entry-message";
 import type { EntryType } from "@/features/transactions/types";
@@ -173,14 +174,8 @@ export function CategoryForm({
                   className="h-12 items-center justify-center"
                   style={{ width: "16.66%" }}
                 >
-                  {/* Always has a color and radius: adding one later loses the corners. */}
-                  <View
-                    className="h-11 w-11 items-center justify-center"
-                    style={{
-                      borderRadius: 16,
-                      backgroundColor: selected ? colors.primarySubtle : "transparent",
-                    }}
-                  >
+                  <View className="h-11 w-11 items-center justify-center">
+                    {selected ? <SelectedBackground /> : null}
                     <Ionicons
                       name={option.icon}
                       size={24}

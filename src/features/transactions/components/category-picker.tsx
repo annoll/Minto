@@ -52,10 +52,8 @@ export function CategoryPicker({ categories, value, onChange }: CategoryPickerPr
               accessibilityState={{ selected }}
               className="flex-row items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4"
               style={{
-                borderWidth: 1.5,
-                borderColor: selected ? color : "transparent",
-                // "1F" adds transparency to the hex color.
-                backgroundColor: selected ? `${color}1F` : colors.surface,
+                // "26" adds transparency to the hex color.
+                backgroundColor: selected ? `${color}26` : colors.surface,
               }}
             >
               <CategoryIcon icon={category.icon} color={category.color} size="sm" />
