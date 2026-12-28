@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Keyboard, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
@@ -34,6 +34,20 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
   const { colors } = useTheme();
   const form = useGoalForm(goalId, onClose);
   const [isPickingIcon, setIsPickingIcon] = useState(false);
+  // The name uses the system keyboard, so the keypad gets out of the way.
+  const [isTypingName, setIsTypingName] = useState(false);
+
+  useEffect(() => {
+    // Focus alone misses a keyboard closed with the back button, or reopened
+    // by tapping the still focused field.
+    const shown = Keyboard.addListener("keyboardDidShow", () => setIsTypingName(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setIsTypingName(false));
+
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
   const { icon, color, label } = getGoalIcon(form.icon);
 
   const header = (
@@ -81,6 +95,7 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
         amount={form.target}
         onChangeAmount={(target) => form.change({ target })}
         disabled={form.isSaving}
+        keypadHidden={isTypingName}
         actions={
           <Button
             title="Save goal"
@@ -122,6 +137,9 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
               onChangeText={(name) => form.change({ name })}
               placeholder="What are you saving for?"
               maxLength={40}
+              // Hides the keypad before the keyboard has slid up.
+              onFocus={() => setIsTypingName(true)}
+              onBlur={() => setIsTypingName(false)}
             />
 
             <View className="flex-row items-center gap-2">

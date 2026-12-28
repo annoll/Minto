@@ -11,6 +11,11 @@ type EntryFormLayoutProps = {
   amount: string;
   onChangeAmount: (value: string) => void;
   disabled?: boolean;
+  /**
+   * Hides the keypad and buttons, such as while the system keyboard is open.
+   * Their space is kept, so the fields don't move.
+   */
+  keypadHidden?: boolean;
   /** Buttons under the keypad. */
   actions: ReactNode;
 };
@@ -22,6 +27,7 @@ export function EntryFormLayout({
   amount,
   onChangeAmount,
   disabled,
+  keypadHidden = false,
   actions,
 }: EntryFormLayoutProps) {
   const insets = useSafeAreaInsets();
@@ -61,7 +67,10 @@ export function EntryFormLayout({
         <View
           className="gap-3 rounded-t-3xl bg-surface-secondary px-5 pt-3"
           // Keeps a gap above the system navigation bar.
-          style={{ paddingBottom: insets.bottom + 12 }}
+          style={{ paddingBottom: insets.bottom + 12, opacity: keypadHidden ? 0 : 1 }}
+          pointerEvents={keypadHidden ? "none" : "auto"}
+          accessibilityElementsHidden={keypadHidden}
+          importantForAccessibility={keypadHidden ? "no-hide-descendants" : "auto"}
         >
           <NumericKeypad value={amount} onChange={onChangeAmount} disabled={disabled} />
 
