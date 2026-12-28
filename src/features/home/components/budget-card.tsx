@@ -1,8 +1,7 @@
-import { useId } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Button } from "@/components/ui/button";
+import { FadeDivider } from "@/components/ui/fade-divider";
 import { StackedBar } from "@/components/ui/chart";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Text } from "@/components/ui/text";
@@ -14,25 +13,6 @@ import { useBudgetSummary } from "@/features/budgets/hooks/use-budget-summary";
 import type { PeriodBudgetItem } from "@/features/budgets/utils/budget-summary";
 import { formatCurrency } from "@/lib/utils/format-currency";
 import { useTheme } from "@/theme/theme-provider";
-
-/** A line that fades out toward both ends. */
-function FadeDivider() {
-  const { colors } = useTheme();
-  const fadeId = useId();
-
-  return (
-    <Svg width="100%" height={1}>
-      <Defs>
-        <LinearGradient id={fadeId} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor={colors.borderStrong} stopOpacity="0" />
-          <Stop offset="0.5" stopColor={colors.borderStrong} stopOpacity="1" />
-          <Stop offset="1" stopColor={colors.borderStrong} stopOpacity="0" />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height={1} fill={`url(#${fadeId})`} />
-    </Svg>
-  );
-}
 
 function BudgetRow({ item, onPress }: { item: PeriodBudgetItem; onPress: () => void }) {
   const { category, budget, spent, over, period } = item;

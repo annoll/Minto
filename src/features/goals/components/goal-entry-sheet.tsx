@@ -2,8 +2,10 @@ import { useState } from "react";
 import { View } from "react-native";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { MoneyInput } from "@/components/ui/money-input";
+import { NumericKeypad } from "@/components/ui/numeric-keypad";
 import { Text } from "@/components/ui/text";
+import { AmountDisplay } from "@/features/transactions/components/amount-display";
+import { EntryMessage } from "@/features/transactions/components/entry-message";
 import { parseMoneyToCentavos } from "@/features/wallets/utils/parse-money";
 import { formatCurrency } from "@/lib/utils/format-currency";
 import type { GoalEntryType } from "../hooks/use-goal-details";
@@ -54,18 +56,20 @@ export function GoalEntrySheet(props: GoalEntrySheetProps) {
         <Text className="text-lg font-bold text-text-primary">
           {isAdding ? "Add money" : "Withdraw"}
         </Text>
-        <MoneyInput
+        <AmountDisplay value={input} />
+        {short || failure ? (
+          <EntryMessage error={short ?? failure} />
+        ) : (
+          <EntryMessage warning={helper} />
+        )}
+        <NumericKeypad
           tone="background"
-          label="Amount"
           value={input}
-          onChangeText={(value) => {
+          onChange={(value) => {
             setInput(value);
             setFailure(undefined);
           }}
-          placeholder="0.00"
-          editable={!isSaving}
-          error={short ?? failure}
-          helperText={helper}
+          disabled={isSaving}
         />
         <Button
           title={isAdding ? "Add money" : "Withdraw"}

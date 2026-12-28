@@ -96,7 +96,7 @@ Current ownership:
 - **goals** — savings goals. They only record money; no wallet balance changes. `GoalsView` shows a ring of
   everything saved and one card per goal; `GoalDetails` shows one goal, adds or withdraws money, lists its history,
   deletes it and shows `GoalCelebration` when the target is reached; `GoalForm` only creates and edits. Home lists up
-  to two (`features/home/components/goals-section.tsx`). Icons and their colors are in `data/goal-icons.ts`.
+  to two in a card (`features/home/components/goals-section.tsx`). Icons and their colors are in `data/goal-icons.ts`.
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
   `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card arc and in the details,
   with a `TopFade` at the list's top edge.
