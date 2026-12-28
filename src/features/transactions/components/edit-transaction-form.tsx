@@ -297,7 +297,8 @@ function Categories({
   if (categories.length === 0) return <View className="h-12" />;
 
   return (
-    <>
+    // Together, so the closed subcategory row adds no gap.
+    <View>
       <CategoryPicker categories={categories} value={value} onChange={onChange} />
       <SubcategoryPicker
         subcategories={subcategories}
@@ -305,6 +306,6 @@ function Categories({
         value={subcategoryId}
         onChange={onChangeSubcategory}
       />
-    </>
+    </View>
   );
 }

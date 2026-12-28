@@ -174,21 +174,21 @@ export function AddTransactionForm({
       {isTransfer ? null : categoriesError ? (
         <Text className="px-5 text-sm text-expense">{categoriesError}</Text>
       ) : (
-        <CategoryPicker
-          key={form.type}
-          categories={categories}
-          value={form.categoryId}
-          onChange={form.changeCategory}
-        />
-      )}
-
-      {isTransfer ? null : (
-        <SubcategoryPicker
-          subcategories={subcategories}
-          category={categories.find((item) => item.id === form.categoryId)}
-          value={form.subcategoryId}
-          onChange={form.changeSubcategory}
-        />
+        // Together, so the closed subcategory row adds no gap.
+        <View>
+          <CategoryPicker
+            key={form.type}
+            categories={categories}
+            value={form.categoryId}
+            onChange={form.changeCategory}
+          />
+          <SubcategoryPicker
+            subcategories={subcategories}
+            category={categories.find((item) => item.id === form.categoryId)}
+            value={form.subcategoryId}
+            onChange={form.changeSubcategory}
+          />
+        </View>
       )}
     </EntryFormLayout>
   );
