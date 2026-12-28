@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps } from "react";
-import { Keyboard, useWindowDimensions, View } from "react-native";
+import { Keyboard, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,8 +32,6 @@ type GoalFormProps = {
 export function GoalForm({ goalId, onClose }: GoalFormProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  // Tighter on short phones, so the fields stay above the keypad.
-  const isShort = useWindowDimensions().height < 720;
   const form = useGoalForm(goalId, onClose);
   const [isPickingIcon, setIsPickingIcon] = useState(false);
   // The name uses the system keyboard, so the keypad gets out of the way.
@@ -110,7 +108,8 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
           />
         }
       >
-        <View className={`flex-1 justify-center ${isShort ? "gap-2" : "gap-4"}`}>
+        {/* Anchored to the top, so a change in the room below never moves it. */}
+        <View className="gap-4">
           <View className="items-center">
             <PressableScale
               onPress={() => {
@@ -119,10 +118,10 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
               }}
               accessibilityRole="button"
               accessibilityLabel={`Icon: ${label}. Change`}
-              className={`items-center justify-center rounded-3xl ${isShort ? "h-12 w-12" : "h-16 w-16"}`}
+              className="h-16 w-16 items-center justify-center rounded-3xl"
               style={{ backgroundColor: `${color}26` }}
             >
-              <Ionicons name={icon as ComponentProps<typeof Ionicons>["name"]} size={isShort ? 24 : 32} color={color} />
+              <Ionicons name={icon as ComponentProps<typeof Ionicons>["name"]} size={32} color={color} />
             </PressableScale>
           </View>
 
