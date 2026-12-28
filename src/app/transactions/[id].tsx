@@ -9,7 +9,7 @@ export default function TransactionDetailsScreen() {
     <TransactionDetailsView
       id={id}
       onClose={() => router.back()}
-      onEdit={() => router.push({ pathname: "/edit-transaction", params: { id } })}
+      onEdit={() => router.push({ pathname: "/transactions/edit/[id]", params: { id } })}
     />
   );
 }

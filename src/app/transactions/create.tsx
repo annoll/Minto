@@ -11,7 +11,7 @@ export default function AddScreen() {
       key={initialType}
       initialType={initialType}
       onClose={() => router.back()}
-      onAddWallet={() => router.push("/wallet-form")}
+      onAddWallet={() => router.push("/wallets/create")}
     />
   );
 }

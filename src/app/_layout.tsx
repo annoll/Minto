@@ -16,6 +16,10 @@ import { ToastProvider } from "../components/ui/toast";
 import { NavigationTheme } from "../theme/navigation-theme";
 import { ThemeProvider } from "../theme/theme-provider";
 
+// Forms slide up over the screen; the others are pushed in from the right.
+const MODAL = { presentation: "modal", animation: "slide_from_bottom" } as const;
+const PUSHED = { animation: "slide_from_right" } as const;
+
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
   const [fontsLoaded, fontError] = useFonts({
@@ -54,92 +58,28 @@ export default function RootLayout() {
     <ThemeProvider>
       <NavigationTheme>
       <ToastProvider>
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="add"
-          options={{
-            headerShown: false,
-            presentation: "modal",
-            animation: "slide_from_bottom",
-          }}
-        />
-        <Stack.Screen
-          name="wallet-form"
-          options={{
-            headerShown: false,
-            presentation: "modal",
-            animation: "slide_from_bottom",
-          }}
-        />
-        <Stack.Screen
-          name="edit-transaction"
-          options={{
-            headerShown: false,
-            presentation: "modal",
-            animation: "slide_from_bottom",
-          }}
-        />
-        <Stack.Screen
-        name="transaction-details"
-        options={{
-          headerShown: false,
-          animation: "slide_from_right",
-        }}
-      />
-      <Stack.Screen
-        name="budgets"
-        options={{
-          headerShown: false,
-          animation: "slide_from_right",
-        }}
-      />
-      <Stack.Screen
-        name="budget-form"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-          animation: "slide_from_bottom",
-        }}
-      />
-      <Stack.Screen
-        name="wardrobe"
-        options={{
-          headerShown: false,
-          animation: "slide_from_right",
-        }}
-      />
-      <Stack.Screen
-        name="goals"
-        options={{
-          headerShown: false,
-          animation: "slide_from_right",
-        }}
-      />
-      <Stack.Screen
-        name="goal-details"
-        options={{
-          headerShown: false,
-          animation: "slide_from_right",
-        }}
-      />
-      <Stack.Screen
-        name="goal-form"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-          animation: "slide_from_bottom",
-        }}
-      />
-      <Stack.Screen
-        name="settings"
-        options={{
-          headerShown: false,
-          animation: "slide_from_right",
-        }}
-      />
-    </Stack>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+
+        <Stack.Screen name="transactions/create" options={MODAL} />
+        <Stack.Screen name="transactions/[id]" options={PUSHED} />
+        <Stack.Screen name="transactions/edit/[id]" options={MODAL} />
+
+        <Stack.Screen name="wallets/create" options={MODAL} />
+        <Stack.Screen name="wallets/edit/[id]" options={MODAL} />
+
+        <Stack.Screen name="budgets/index" options={PUSHED} />
+        <Stack.Screen name="budgets/[categoryId]" options={MODAL} />
+
+        <Stack.Screen name="goals/index" options={PUSHED} />
+        <Stack.Screen name="goals/create" options={MODAL} />
+        <Stack.Screen name="goals/[id]" options={PUSHED} />
+        <Stack.Screen name="goals/edit/[id]" options={MODAL} />
+
+        <Stack.Screen name="wardrobe" options={PUSHED} />
+        <Stack.Screen name="settings" options={PUSHED} />
+      </Stack>
       </ToastProvider>
       </NavigationTheme>
     </ThemeProvider>

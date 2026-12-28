@@ -29,7 +29,7 @@ const ListRow = memo(function ListRow({
   return (
     <PressableScale
       // `navigate`, so a quick second tap doesn't open the screen twice.
-      onPress={() => router.navigate({ pathname: "/transaction-details", params: { id } })}
+      onPress={() => router.navigate({ pathname: "/transactions/[id]", params: { id } })}
       scaleTo={0.98}
       accessibilityRole="button"
       accessibilityHint="Opens the details"

@@ -92,7 +92,7 @@ export function GoalsSection() {
           <GoalRow
             key={goal.id}
             goal={goal}
-            onPress={() => router.push({ pathname: "/goal-details", params: { id: goal.id } })}
+            onPress={() => router.push({ pathname: "/goals/[id]", params: { id: goal.id } })}
           />
         ))}
       </View>

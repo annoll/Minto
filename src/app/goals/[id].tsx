@@ -9,7 +9,7 @@ export default function GoalDetailsScreen() {
     <GoalDetails
       goalId={id}
       onBack={() => router.back()}
-      onEdit={() => router.push({ pathname: "/goal-form", params: { id } })}
+      onEdit={() => router.push({ pathname: "/goals/edit/[id]", params: { id } })}
     />
   );
 }

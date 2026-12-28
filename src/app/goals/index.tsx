@@ -7,8 +7,8 @@ export default function GoalsScreen() {
   return (
     <GoalsView
       onBack={() => router.back()}
-      onAdd={() => router.push("/goal-form")}
-      onSelect={(id) => router.push({ pathname: "/goal-details", params: { id } })}
+      onAdd={() => router.push("/goals/create")}
+      onSelect={(id) => router.push({ pathname: "/goals/[id]", params: { id } })}
     />
   );
 }

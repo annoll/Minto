@@ -8,7 +8,7 @@ export default function BudgetsScreen() {
     <BudgetsView
       onBack={() => router.back()}
       onSelect={(categoryId) =>
-        router.push({ pathname: "/budget-form", params: { categoryId } })
+        router.push({ pathname: "/budgets/[categoryId]", params: { categoryId } })
       }
     />
   );

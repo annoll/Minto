@@ -129,7 +129,7 @@ export function FloatingActionButton() {
   const selectAction = (type: "expense" | "income" | "transfer") => {
     closeSheet();
     router.push({
-      pathname: "/add",
+      pathname: "/transactions/create",
       params: { type },
     });
   };

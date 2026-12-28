@@ -52,17 +52,23 @@ src/app/
 │   ├── index.tsx      Home
 │   ├── wallets.tsx
 │   └── history.tsx
-├── add.tsx            Modal (slides from bottom)
-├── wallet-form.tsx    Modal: add wallet form, or edit with `?id=` (slides from bottom)
-├── transaction-details.tsx  Pushed screen for one transaction, `?id=` (slides from right)
-├── edit-transaction.tsx  Modal: edit a transaction, `?id=` (slides from bottom)
-├── settings.tsx       Pushed screen (slides from right); has the Budgets row
-├── budgets.tsx        Pushed screen: total and per-category budgets (slides from right)
-├── budget-form.tsx    Modal: set one category's budget, `?categoryId=` (slides from bottom)
-├── wardrobe.tsx       Pushed screen: dress the mascot (slides from right)
-├── goals.tsx          Pushed screen: savings goals, from a Settings row (slides from right)
-├── goal-details.tsx   Pushed screen: one goal (`?id=`), its money and history (slides from right)
-└── goal-form.tsx      Modal: new goal, or edit one with `?id=` (slides from bottom)
+├── transactions/
+│   ├── create.tsx         Modal: add expense, income or transfer, `?type=`
+│   ├── [id].tsx           Pushed: one transaction
+│   └── edit/[id].tsx      Modal: edit a transaction
+├── wallets/               (the Wallets tab itself is `(tabs)/wallets.tsx`)
+│   ├── create.tsx         Modal: add a wallet
+│   └── edit/[id].tsx      Modal: edit a wallet
+├── budgets/
+│   ├── index.tsx          Pushed: total and per-category budgets
+│   └── [categoryId].tsx   Modal: set one category's budget
+├── goals/
+│   ├── index.tsx          Pushed: savings goals
+│   ├── create.tsx         Modal: new goal
+│   ├── [id].tsx           Pushed: one goal, its money and history
+│   └── edit/[id].tsx      Modal: edit a goal
+├── settings.tsx           Pushed: has the Budgets and Goals rows
+└── wardrobe.tsx           Pushed: dress the mascot
 ```
 
 Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error or loading
@@ -102,12 +108,12 @@ Current ownership:
   with a `TopFade` at the list's top edge.
   It loads its own data with `listTransactions`. History (`history-view.tsx`) loads once and draws with
   `TransactionRows`, adding search (debounced) and type, month and wallet filters applied in memory
-  (`filter-transactions.ts`). Tapping a row opens `/transaction-details`, where
+  (`filter-transactions.ts`). Tapping a row opens `/transactions/[id]`, where
   `deleteTransaction` removes any type and puts the wallet balances back (refused for an archived wallet, a
   non-credit wallet that would go below zero, or a card that would be overpaid). The pencil there opens
-  `/edit-transaction`, where `updateTransaction` saves the changes and moves each wallet by the difference, under
+  `/transactions/edit/[id]`, where `updateTransaction` saves the changes and moves each wallet by the difference, under
   the same rules; a transaction's type can't change, and an adjustment without `balance_after` can't be edited.
-  Also the add screen (`/add?type=expense|income|transfer`, opened from the floating button's sheet). For expense and
+  Also the add screen (`/transactions/create?type=expense|income|transfer`, opened from the floating button's sheet). For expense and
   income, `services/transaction-service.ts` saves the record and the wallet balance together. A non-credit wallet can't overspend; a card may pass its limit with a warning;
   income can't go to a credit wallet. The screen has a large amount, date pill, note, category row and `NumericKeypad`, with the wallet (chosen in a
   bottom sheet) beside Save. Dates use Android's date dialog

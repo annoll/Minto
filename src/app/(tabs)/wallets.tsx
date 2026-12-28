@@ -60,12 +60,12 @@ export default function WalletsScreen() {
     : null;
 
   function openWalletForm() {
-    router.push("/wallet-form");
+    router.push("/wallets/create");
   }
 
   function editWallet(wallet: Wallet) {
     setDetails(null);
-    router.push({ pathname: "/wallet-form", params: { id: wallet.id } });
+    router.push({ pathname: "/wallets/edit/[id]", params: { id: wallet.id } });
   }
 
   // The card's position is measured in the window, so shift it to be
