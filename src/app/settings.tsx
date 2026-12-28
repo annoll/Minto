@@ -11,6 +11,7 @@ import { useTheme } from "../theme/theme-provider";
 const LINKS = [
   { href: "/budgets", label: "Budgets", icon: "pie-chart-outline" },
   { href: "/goals", label: "Goals", icon: "flag-outline" },
+  { href: "/categories", label: "Categories", icon: "pricetags-outline" },
 ] as const;
 
 export default function SettingsScreen() {

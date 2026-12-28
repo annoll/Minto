@@ -53,22 +53,31 @@ export type TransactionChanges = { id: string; note: string } & (
     }
 );
 
-/** The visible top-level categories of one type, in their seeded order. */
+/**
+ * The top-level categories of one type that are in use: built-in ones in their
+ * seeded order, then the user's own, then "Other". `keepId` also includes that
+ * one if it was removed, and `withRemoved` includes all removed ones.
+ */
 export async function listCategories(
   type: EntryType,
   database: TransactionDatabase = db,
+  { keepId, withRemoved }: { keepId?: string | null; withRemoved?: boolean } = {},
 ) {
-  return database
+  const inUse = eq(categories.isHidden, false);
+  const rows = await database
     .select()
     .from(categories)
     .where(
       and(
         eq(categories.type, type),
-        eq(categories.isHidden, false),
+        withRemoved ? undefined : keepId ? or(inUse, eq(categories.id, keepId)) : inUse,
         isNull(categories.parentCategoryId),
       ),
     )
     .orderBy(asc(categories.createdAt), asc(categories.id));
+  const isOther = (id: string) => Number(id.startsWith("cat_other_"));
+
+  return rows.sort((a, b) => isOther(a.id) - isOther(b.id));
 }
 
 // The destination joins the wallets table a second time, under another name.

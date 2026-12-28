@@ -67,7 +67,11 @@ src/app/
 │   ├── create.tsx         Modal: new goal
 │   ├── [id].tsx           Pushed: one goal, its money and history
 │   └── edit/[id].tsx      Modal: edit a goal
-├── settings.tsx           Pushed: has the Budgets and Goals rows
+├── categories/
+│   ├── index.tsx          Pushed: built-in and own categories
+│   ├── create.tsx         Modal: new category, `?type=`
+│   └── edit/[id].tsx      Modal: edit or remove one
+├── settings.tsx           Pushed: has the Budgets, Goals and Categories rows
 └── wardrobe.tsx           Pushed: dress the mascot
 ```
 
@@ -88,6 +92,9 @@ Feature code lives in `src/features/<feature>/`. Folders are created only as nee
 | `__tests__/`  | Tests next to the code they cover            | `goals/services/__tests__/`              |
 
 Current ownership:
+- **categories** — adds, edits and removes the user's own categories (`services/category-service.ts`). Built-in ones
+  are locked. Removing deletes the category's budgets; one with transactions is only hidden (`isHidden`), so history
+  keeps its name, edit still offers it and the budget total still counts its spending.
 - **mascot** — Minto's mood: what causes it (`utils/reactions.ts`), where it lives (`mascot-store.ts`, memory only)
   and how long it shows (`use-mascot-mood.ts`). The add and transfer hooks report to it. `WardrobeView` (opened by
   tapping Minto on Home) picks one outfit per slot (`data/outfits.ts`, files in `assets/lottie/outfits/`), kept in

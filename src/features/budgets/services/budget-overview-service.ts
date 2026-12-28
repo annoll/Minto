@@ -8,7 +8,8 @@ import { listBudgets, listPeriodExpenses } from "./budget-service";
 /** Each expense category's budget and spending for the running period. */
 export async function loadBudgetOverview(period: Period, now: number = Date.now()) {
   const [categories, budgets, expenses] = await Promise.all([
-    listCategories("expense"),
+    // Removed ones too, so their spending stays in the total.
+    listCategories("expense", undefined, { withRemoved: true }),
     listBudgets(period, now),
     listPeriodExpenses(period, now),
   ]);

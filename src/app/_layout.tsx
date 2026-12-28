@@ -77,6 +77,10 @@ export default function RootLayout() {
         <Stack.Screen name="goals/[id]" options={PUSHED} />
         <Stack.Screen name="goals/edit/[id]" options={MODAL} />
 
+        <Stack.Screen name="categories/index" options={PUSHED} />
+        <Stack.Screen name="categories/create" options={MODAL} />
+        <Stack.Screen name="categories/edit/[id]" options={MODAL} />
+
         <Stack.Screen name="wardrobe" options={PUSHED} />
         <Stack.Screen name="settings" options={PUSHED} />
       </Stack>

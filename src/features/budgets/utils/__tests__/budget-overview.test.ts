@@ -40,3 +40,11 @@ it("leaves out what was spent before a budget's start", () => {
   expect(overview.totalSpent).toBe(300);
   expect(overview.items[0]).toMatchObject({ spent: 300, since: 100 });
 });
+
+it("keeps a removed category only while something was spent on it", () => {
+  const removed = { id: "cat_pets", name: "Pets", icon: null, color: null, isHidden: true };
+  const spent = [{ categoryId: "cat_pets", amount: 500, date: 1 }];
+
+  expect(getBudgetOverview([removed], [], []).items).toEqual([]);
+  expect(getBudgetOverview([removed], [], spent).totalSpent).toBe(500);
+});

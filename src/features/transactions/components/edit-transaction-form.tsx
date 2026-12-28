@@ -182,6 +182,7 @@ function EditFields({ entry, wallets, onClose }: EditFieldsProps) {
       {entry.type === "expense" || entry.type === "income" ? (
         <Categories
           type={entry.type}
+          keepId={entry.categoryId}
           value={values.categoryId}
           onChange={(categoryId) => form.change({ categoryId })}
         />
@@ -264,14 +265,16 @@ function TransferWallets({
 
 function Categories({
   type,
+  keepId,
   value,
   onChange,
 }: {
   type: EntryType;
+  keepId: string | null;
   value: string | null;
   onChange: (id: string) => void;
 }) {
-  const { categories, error } = useCategories(type);
+  const { categories, error } = useCategories(type, keepId);
 
   if (error) return <Text className="px-5 text-sm text-expense">{error}</Text>;
   // The picker scrolls to the choice when it appears, so wait for the pills.

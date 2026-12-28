@@ -5,6 +5,8 @@ type OverviewCategory = {
   name: string;
   icon: string | null;
   color: string | null;
+  /** Removed by the user. */
+  isHidden?: boolean;
 };
 
 type OverviewBudget = {
@@ -48,7 +50,11 @@ export function getBudgetOverview(
       budgets.map((budget) => [budget.categoryId ?? "", budget.since ?? undefined]),
     ),
   );
-  const items = categories.map((category) => {
+  // A removed category is only there for what was spent on it.
+  const listed = categories.filter(
+    (category) => !category.isHidden || (spending[category.id] ?? 0) > 0,
+  );
+  const items = listed.map((category) => {
     const match = budgets.find((budget) => budget.categoryId === category.id);
     const budget = match?.amount ?? null;
     const spent = spending[category.id] ?? 0;

@@ -26,7 +26,8 @@ export function BudgetsView({ onBack, onSelect }: BudgetsViewProps) {
   const period = useBudgetPeriodStore((state) => state.period);
   const setPeriod = useBudgetPeriodStore((state) => state.setPeriod);
   const { overview, loadedPeriod, error } = useBudgets(period);
-  const items = overview?.items ?? [];
+  // A removed category counts in the total but has no card.
+  const items = overview?.items.filter((item) => !item.category.isHidden) ?? [];
 
   return (
     <ScrollView
