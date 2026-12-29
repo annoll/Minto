@@ -5,11 +5,10 @@ import { getBudgetSummary, type BudgetSummary } from "../utils/budget-summary";
 
 /**
  * All budgets together, reloaded every time the screen comes into focus.
- * Undefined while loading, null if it couldn't be loaded. `limit` is how many
- * budgets `top` holds.
+ * Undefined while loading, or if it couldn't be loaded.
  */
-export function useBudgetSummary(limit?: number) {
-  const [summary, setSummary] = useState<BudgetSummary | null>();
+export function useBudgetSummary() {
+  const [summary, setSummary] = useState<BudgetSummary>();
   // Only the newest request may update the state.
   const latestRequest = useRef(0);
 
@@ -18,12 +17,12 @@ export function useBudgetSummary(limit?: number) {
 
     loadAllBudgetOverviews()
       .then((overviews) => {
-        if (request === latestRequest.current) setSummary(getBudgetSummary(overviews, limit));
+        if (request === latestRequest.current) setSummary(getBudgetSummary(overviews));
       })
       .catch(() => {
-        if (request === latestRequest.current) setSummary(null);
+        if (request === latestRequest.current) setSummary(undefined);
       });
-  }, [limit]);
+  }, []);
 
   useFocusEffect(reload);
 
