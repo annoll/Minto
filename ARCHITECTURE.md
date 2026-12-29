@@ -72,13 +72,12 @@ src/app/
 │   ├── create.tsx         Modal: new category, `?type=`
 │   └── edit/[id].tsx      Modal: edit or remove one
 ├── data/
-│   ├── index.tsx          Pushed: import, local backup and delete actions
 │   ├── import.tsx         Pushed: another app's CSV: map columns, preview, save
 │   ├── import-json.tsx    Pushed: check a JSON backup, then replace the data
 │   ├── export.tsx         Pushed: filtered CSV export
 │   ├── restore-csv.tsx    Pushed: add back transactions from a Minto CSV
 │   └── delete.tsx         Pushed: delete all data
-├── settings.tsx           Pushed: appearance, a Manage row (Budgets, Goals, Categories), then Data & backup
+├── settings.tsx           Pushed: appearance, a Manage row (Budgets, Goals, Categories), then import, backup and delete
 └── wardrobe.tsx           Pushed: dress the mascot
 ```
 
@@ -157,7 +156,7 @@ Current ownership:
   its wallets must exist. Both leave balances alone by default, by adding one adjustment per wallet, so deleting an
   imported entry later stays consistent; such adjustments on a credit wallet can't be edited.
   Only `services/files.ts` touches the file system.
-- **settings** — the settings screen (`settings-view`), consumed by `src/app/settings.tsx`: appearance selector, an expandable Manage row linking to Budgets, Goals and Categories, and the Data & backup row.
+- **settings** — the settings screen (`settings-view`), consumed by `src/app/settings.tsx`: appearance selector, an expandable Manage row linking to Budgets, Goals and Categories, and the import, backup and delete cards (`data-management/components/data-section.tsx`).
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).
   Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors

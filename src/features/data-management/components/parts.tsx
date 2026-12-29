@@ -5,20 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/theme/theme-provider";
 
-/** A titled group of content. */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View className="gap-3">
-      <Text
-        accessibilityRole="header"
-        className="text-xs font-semibold uppercase tracking-wider text-text-secondary"
-      >
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
+export { Section } from "@/components/ui/section";
 
 /** Lines of "label: value" on one card. */
 export function SummaryList({ rows }: { rows: { label: string; value: string }[] }) {

@@ -4,13 +4,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Href } from "expo-router";
 import { ScreenHeader } from "@/components/layout/screen-header";
-import { FadeDivider } from "@/components/ui/fade-divider";
 import { PressableScale } from "@/components/ui/pressable-scale";
+import { Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/text";
+import { DataSection } from "@/features/data-management/components/data-section";
 import { useTheme } from "@/theme/theme-provider";
 import { AppearanceSelector } from "./appearance-selector";
 import { ExpandableRow } from "./expandable-row";
-import { SettingsRow } from "./settings-row";
 
 const MANAGE_LINKS = [
   { href: "/budgets", label: "Budgets", icon: "pie-chart-outline" },
@@ -56,8 +56,6 @@ type SettingsViewProps = {
 /** Appearance, then what the user manages, then their data. */
 export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
-
   return (
     <ScrollView
       className="flex-1 bg-background"
@@ -71,9 +69,11 @@ export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
     >
       <ScreenHeader title="Settings" onBack={onBack} />
 
-      <AppearanceSelector />
+      <Section title="Appearance">
+        <AppearanceSelector />
+      </Section>
 
-      <View>
+      <View className="rounded-3xl bg-surface px-3">
         <ExpandableRow
           label="Manage"
           description="Budgets, goals and categories"
@@ -88,19 +88,9 @@ export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
             />
           ))}
         </ExpandableRow>
-
-        <FadeDivider />
-
-        <SettingsRow
-          label="Data & backup"
-          description="Import, export, back up or delete"
-          icon="server-outline"
-          onPress={() => onOpen("/data")}
-          accessory={
-            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-          }
-        />
       </View>
+
+      <DataSection onOpen={onOpen} />
     </ScrollView>
   );
 }

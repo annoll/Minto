@@ -25,7 +25,7 @@ export function MenuRow({ label, description, icon, onPress, danger = false }: M
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={description}
-      className="flex-row items-center gap-3 rounded-2xl bg-surface p-4"
+      className="flex-row items-center gap-3 rounded-3xl bg-surface p-4"
     >
       <View
         className={[

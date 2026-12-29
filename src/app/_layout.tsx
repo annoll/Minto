@@ -81,7 +81,6 @@ export default function RootLayout() {
         <Stack.Screen name="categories/create" options={MODAL} />
         <Stack.Screen name="categories/edit/[id]" options={MODAL} />
 
-        <Stack.Screen name="data/index" options={PUSHED} />
         <Stack.Screen name="data/import-json" options={PUSHED} />
         <Stack.Screen name="data/restore-csv" options={PUSHED} />
         <Stack.Screen name="data/import" options={PUSHED} />
