@@ -78,7 +78,7 @@ src/app/
 │   ├── export.tsx         Pushed: filtered CSV export
 │   ├── restore-csv.tsx    Pushed: add back transactions from a Minto CSV
 │   └── delete.tsx         Pushed: delete all data
-├── settings.tsx           Pushed: has the Budgets, Goals, Categories and Data & backup rows
+├── settings.tsx           Pushed: appearance, expandable Budgets/Goals/Categories, then Data & backup
 └── wardrobe.tsx           Pushed: dress the mascot
 ```
 
@@ -157,7 +157,7 @@ Current ownership:
   its wallets must exist. Both leave balances alone by default, by adding one adjustment per wallet, so deleting an
   imported entry later stays consistent; such adjustments on a credit wallet can't be edited.
   Only `services/files.ts` touches the file system.
-- **settings** — appearance selector, consumed by `src/app/settings.tsx`.
+- **settings** — the settings screen (`settings-view`), consumed by `src/app/settings.tsx`: appearance selector, expandable panels over the budgets, goals and categories hooks, and the Data & backup row.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).
   Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors
