@@ -156,6 +156,8 @@ Current ownership:
   its wallets must exist. Both leave balances alone by default, by adding one adjustment per wallet, so deleting an
   imported entry later stays consistent; such adjustments on a credit wallet can't be edited.
   Only `services/files.ts` touches the file system.
+- **profile** — the user's name for the Home greeting (`name-store.ts`, AsyncStorage), edited in Settings
+  (`settings/components/name-row.tsx`).
 - **settings** — the settings screen (`settings-view`), consumed by `src/app/settings.tsx`: appearance selector, an expandable Manage row linking to Budgets, Goals and Categories, and the import, backup and delete cards (`data-management/components/data-section.tsx`).
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).

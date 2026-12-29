@@ -11,6 +11,7 @@ import { DataSection } from "@/features/data-management/components/data-section"
 import { useTheme } from "@/theme/theme-provider";
 import { AppearanceSelector } from "./appearance-selector";
 import { ExpandableRow } from "./expandable-row";
+import { NameRow } from "./name-row";
 
 const MANAGE_LINKS = [
   { href: "/budgets", label: "Budgets", icon: "pie-chart-outline" },
@@ -53,7 +54,7 @@ type SettingsViewProps = {
   onOpen: (href: Href) => void;
 };
 
-/** Appearance, then what the user manages, then their data. */
+/** The user's name, appearance, what they manage, then their data. */
 export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -66,8 +67,13 @@ export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
         gap: 20,
       }}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       <ScreenHeader title="Settings" onBack={onBack} />
+
+      <View className="rounded-3xl bg-surface px-3">
+        <NameRow />
+      </View>
 
       <Section title="Appearance">
         <AppearanceSelector />

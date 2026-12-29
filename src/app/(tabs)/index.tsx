@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +11,7 @@ import { BudgetCard } from "@/features/home/components/budget-card";
 import { GoalsSection } from "@/features/home/components/goals-section";
 import { HomeSummary } from "@/features/home/components/home-summary";
 import { OverviewCards } from "@/features/home/components/overview-cards";
+import { useNameStore } from "@/features/profile/name-store";
 
 const RECENT_COUNT = 5;
 
@@ -19,7 +19,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { colors } = useTheme();
-  const [userName] = useState("Elo");
+  const userName = useNameStore((state) => state.name);
 
   const now = new Date();
   const date = new Intl.DateTimeFormat("en-GB", {
@@ -41,7 +41,7 @@ export default function HomeScreen() {
           </Text>
 
           <Text className="mt-1 text-2xl font-bold text-text-primary">
-            {greeting}, {userName}
+            {userName ? `${greeting}, ${userName}` : greeting}
           </Text>
         </View>
 
