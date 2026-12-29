@@ -81,6 +81,12 @@ export default function RootLayout() {
         <Stack.Screen name="categories/create" options={MODAL} />
         <Stack.Screen name="categories/edit/[id]" options={MODAL} />
 
+        <Stack.Screen name="data/index" options={PUSHED} />
+        <Stack.Screen name="data/restore" options={PUSHED} />
+        <Stack.Screen name="data/import" options={PUSHED} />
+        <Stack.Screen name="data/export" options={PUSHED} />
+        <Stack.Screen name="data/delete" options={PUSHED} />
+
         <Stack.Screen name="wardrobe" options={PUSHED} />
         <Stack.Screen name="settings" options={PUSHED} />
       </Stack>

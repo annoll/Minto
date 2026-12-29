@@ -8,10 +8,12 @@ type DateFieldProps = {
   /** The chosen day, or null for today. */
   value: Date | null;
   onChange: (day: Date) => void;
+  /** What the date is for, read out by screen readers. */
+  name?: string;
 };
 
 /** A pill showing the date; tapping it opens Android's date dialog. */
-export function DateField({ value, onChange }: DateFieldProps) {
+export function DateField({ value, onChange, name = "Date" }: DateFieldProps) {
   const { colors } = useTheme();
   const label = formatRelativeDate(value ?? new Date());
 
@@ -28,7 +30,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
     <PressableScale
       onPress={openPicker}
       accessibilityRole="button"
-      accessibilityLabel={`Date: ${label}`}
+      accessibilityLabel={`${name}: ${label}`}
       hitSlop={4}
       className="h-10 flex-row items-center gap-2 self-center rounded-full border border-border bg-surface px-4"
     >

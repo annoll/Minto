@@ -7,7 +7,7 @@ import type { Wallet } from "@/features/wallets/types";
 import { formatMonthKey } from "@/lib/utils/month";
 import type { TransactionFilters } from "../utils/filter-transactions";
 
-const TYPES = [
+export const TYPE_FILTERS = [
   { value: "all", label: "All" },
   { value: "expense", label: "Expense" },
   { value: "income", label: "Income" },
@@ -52,7 +52,7 @@ export function HistoryFilters({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
       >
-        {TYPES.map((type) => (
+        {TYPE_FILTERS.map((type) => (
           <FilterChip
             key={type.value}
             label={type.label}

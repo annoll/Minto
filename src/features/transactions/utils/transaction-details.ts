@@ -75,6 +75,10 @@ export function getArchivedNotice(entry: TransactionDetails) {
  * an adjustment has nothing to measure a new one from.
  */
 export function getEditNotice(entry: TransactionDetails) {
+  if (entry.type === "adjustment" && entry.walletType === "credit") {
+    return "This adjustment keeps a card's balance after an import. It can only be deleted.";
+  }
+
   return entry.type === "adjustment" && entry.balanceAfter === null
     ? "This older adjustment didn't save its balance, so it can't be edited. Delete it and adjust again."
     : null;

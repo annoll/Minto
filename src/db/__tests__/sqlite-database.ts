@@ -73,7 +73,7 @@ export function createSqliteDatabase({ migrated = true } = {}) {
       executeSync(params: any[]) {
         const statement = connection.prepare(query);
 
-        if (/^\s*select/i.test(query)) {
+        if (/^\s*(select|pragma)/i.test(query)) {
           const rows = statement.all(...params);
           return { getAllSync: () => rows, getFirstSync: () => rows[0] ?? null };
         }

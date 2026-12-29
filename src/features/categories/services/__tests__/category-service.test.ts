@@ -127,7 +127,9 @@ describeWithSqlite("subcategories", () => {
     await createSubcategory(vet, database);
     await createSubcategory({ id: "sub_food", parentId: "cat_food", name: "Vet" }, database);
 
-    expect(await listSubcategories("expense", database)).toMatchObject([
+    // By id: both can be created within the same millisecond.
+    const saved = await listSubcategories("expense", database);
+    expect(saved.sort((x, y) => y.id.localeCompare(x.id))).toMatchObject([
       { id: "sub_vet", parentCategoryId: "cat_pets", type: "expense", icon: null },
       { id: "sub_food", parentCategoryId: "cat_food" },
     ]);

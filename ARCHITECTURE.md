@@ -71,7 +71,13 @@ src/app/
 │   ├── index.tsx          Pushed: built-in and own categories
 │   ├── create.tsx         Modal: new category, `?type=`
 │   └── edit/[id].tsx      Modal: edit or remove one
-├── settings.tsx           Pushed: has the Budgets, Goals and Categories rows
+├── data/
+│   ├── index.tsx          Pushed: backup, CSV and delete actions
+│   ├── restore.tsx        Pushed: check a backup, then replace the data
+│   ├── import.tsx         Pushed: map a CSV's columns, preview, save
+│   ├── export.tsx         Pushed: filtered CSV export
+│   └── delete.tsx         Pushed: delete all data
+├── settings.tsx           Pushed: has the Budgets, Goals, Categories and Data & backup rows
 └── wardrobe.tsx           Pushed: dress the mascot
 ```
 
@@ -138,6 +144,15 @@ Current ownership:
   holds the chosen period. Home's `BudgetCard` (`features/home/`) adds up all three periods (`use-budget-summary.ts`,
   `utils/budget-summary.ts`): an expense counts once per budget it falls under, and categories without a budget are
   left out. A new expense that leaves its category past a budget makes the mascot sad (`isOverBudget`).
+- **data-management** — backup, restore, CSV import and export, and deleting everything.
+  A backup is the SQLite database serialized to one file (`services/backup-service.ts`); preferences in AsyncStorage
+  aren't part of it. Restore opens the file as a separate in-memory database, checks it (`backup-check.ts`: integrity,
+  no triggers or views, migrations this app knows), migrates it, then copies its rows over in one transaction
+  (`replaceData`). Rows are copied because SQLite refuses to overwrite a database with a query still open.
+  CSV import is planned first (`utils/import-plan.ts`: new, duplicate, invalid or skipped per row) and only takes
+  expenses and income. By default it leaves balances alone by adding one "CSV import" adjustment per wallet, so
+  deleting an imported entry later stays consistent; such adjustments on a credit wallet can't be edited.
+  Only `services/files.ts` touches the file system.
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).

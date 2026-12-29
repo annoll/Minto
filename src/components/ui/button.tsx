@@ -4,7 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../theme/theme-provider";
 import { Text } from "./text";
 
-type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
+/** "danger" is for actions that destroy data. */
+type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
 type ButtonProps = PressableProps & {
@@ -23,6 +24,8 @@ const variants: Record<ButtonVariant, string> = {
   secondary: "bg-surface-secondary",
   outline: "border border-border-strong bg-transparent",
   ghost: "bg-transparent",
+  // The darker red keeps the white label readable in both themes.
+  danger: "bg-[#A83232]",
 };
 
 const textVariants: Record<ButtonVariant, string> = {
@@ -30,6 +33,7 @@ const textVariants: Record<ButtonVariant, string> = {
   secondary: "text-text-primary",
   outline: "text-text-primary",
   ghost: "text-primary",
+  danger: "text-white",
 };
 
 const sizes: Record<ButtonSize, string> = {
@@ -62,6 +66,7 @@ export function Button({
     secondary: colors.textPrimary,
     outline: colors.textPrimary,
     ghost: colors.primary,
+    danger: "#FFFFFF",
   };
   const isDisabled = disabled || loading;
 
@@ -85,7 +90,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === "primary" ? "#FFFFFF" : "#16A36A"}
+          color={variant === "primary" || variant === "danger" ? "#FFFFFF" : "#16A36A"}
         />
       ) : (
         <>

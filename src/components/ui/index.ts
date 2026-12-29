@@ -21,3 +21,4 @@ export * from "./search-field";
 export * from "./option-sheet";
 export * from "./rolling-amount";
 export * from "./mascot";
+export * from "./menu-row";
