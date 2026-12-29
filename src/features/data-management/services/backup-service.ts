@@ -47,6 +47,7 @@ export async function openBackup(bytes: Uint8Array): Promise<OpenBackup> {
     };
   } catch (reason) {
     await memory?.closeAsync();
+    if (!(reason instanceof BackupError)) console.warn("Reading a backup failed", reason);
     throw reason instanceof BackupError
       ? reason
       : new BackupError("This backup is damaged and can't be read.");

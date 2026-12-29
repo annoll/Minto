@@ -2,5 +2,9 @@
 const SHOWN = ["BackupError", "ImportError", "FileTooLargeError"];
 
 export function errorMessage(reason: unknown, fallback: string) {
-  return reason instanceof Error && SHOWN.includes(reason.name) ? reason.message : fallback;
+  if (reason instanceof Error && SHOWN.includes(reason.name)) return reason.message;
+
+  // The real cause shows in the Metro terminal.
+  console.warn(fallback, reason);
+  return fallback;
 }

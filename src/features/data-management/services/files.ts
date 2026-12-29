@@ -52,28 +52,26 @@ export async function shareFile({ name, mimeType, data }: FileContent) {
 }
 
 /**
- * Asks for a file and reads it with `read`. Null when the user backs out. The
- * copy the picker made is removed afterwards.
+ * Asks for a file and reads it with `read`. Null when the user backs out.
+ *
+ * The user's own file is read where it is, so it must never be written or
+ * deleted. A cached copy isn't made: Expo Go on Android can't read one.
  */
 export async function pickFile<T>(maxBytes: number, read: (file: File) => Promise<T>) {
   const result = await DocumentPicker.getDocumentAsync({
     type: "*/*",
-    copyToCacheDirectory: true,
+    copyToCacheDirectory: false,
   });
   if (result.canceled) return null;
 
   const [asset] = result.assets;
   const file = new File(asset.uri);
 
-  try {
-    if ((asset.size ?? file.size ?? 0) > maxBytes) {
-      throw new FileTooLargeError(`Choose a file under ${maxBytes / 1024 / 1024} MB.`);
-    }
-
-    return { name: asset.name, content: await read(file) };
-  } finally {
-    if (file.exists) file.delete();
+  if ((asset.size ?? file.size ?? 0) > maxBytes) {
+    throw new FileTooLargeError(`Choose a file under ${maxBytes / 1024 / 1024} MB.`);
   }
+
+  return { name: asset.name, content: await read(file) };
 }
 
 export class FileTooLargeError extends Error {
