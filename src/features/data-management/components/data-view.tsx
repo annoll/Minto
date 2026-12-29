@@ -1,57 +1,95 @@
 import { useState } from "react";
+import { View } from "react-native";
 import { MenuRow } from "@/components/ui/menu-row";
-import { BackupSheet } from "./backup-sheet";
+import { Text } from "@/components/ui/text";
 import { DataScreen } from "./data-screen";
-import { Notice, Section } from "./parts";
+import { ExportJsonSheet } from "./export-json-sheet";
+import { Section } from "./parts";
+
+const FORMATS = [
+  {
+    name: "JSON",
+    text: "A full backup of everything in Minto, to restore it or move to another phone.",
+  },
+  {
+    name: "CSV",
+    text: "Transactions only, for Excel or Google Sheets. Minto can read its own back.",
+  },
+];
+
+/** What each file type is for, so the right one gets picked. */
+function FormatGuide() {
+  return (
+    <View className="gap-3 rounded-2xl bg-surface-secondary p-4">
+      {FORMATS.map((format) => (
+        <View key={format.name} accessible className="flex-row gap-3">
+          <Text className="w-11 text-sm font-bold text-primary">{format.name}</Text>
+          <Text className="flex-1 text-sm leading-5 text-text-primary">{format.text}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 type DataViewProps = {
   onBack: () => void;
-  onRestore: () => void;
-  onImport: () => void;
-  onExport: () => void;
+  onImportOther: () => void;
+  onImportJson: () => void;
+  onExportCsv: () => void;
+  onRestoreCsv: () => void;
   onDelete: () => void;
 };
 
-export function DataView({ onBack, onRestore, onImport, onExport, onDelete }: DataViewProps) {
-  const [isBackingUp, setIsBackingUp] = useState(false);
+export function DataView({
+  onBack,
+  onImportOther,
+  onImportJson,
+  onExportCsv,
+  onRestoreCsv,
+  onDelete,
+}: DataViewProps) {
+  const [isExportingJson, setIsExportingJson] = useState(false);
 
   return (
     <DataScreen title="Data & backup" onBack={onBack}>
-      <Notice icon="phone-portrait-outline">
-        Your data is stored only on this phone. Back it up now and then.
-      </Notice>
-
-      <Section title="Backup">
+      <Section title="Import from other apps">
         <MenuRow
-          label="Back up"
-          description="Save a copy of all your data"
-          icon="cloud-upload-outline"
-          onPress={() => setIsBackingUp(true)}
+          label="Import CSV file"
+          description="From a bank, e-wallet or another app"
+          icon="apps-outline"
+          onPress={onImportOther}
+        />
+      </Section>
+
+      <Section title="Manage your local backup">
+        <FormatGuide />
+        <MenuRow
+          label="Export JSON"
+          description="Save a full backup"
+          icon="archive-outline"
+          onPress={() => setIsExportingJson(true)}
         />
         <MenuRow
-          label="Restore"
+          label="Import JSON"
           description="Replace your data with a backup"
-          icon="cloud-download-outline"
-          onPress={onRestore}
+          icon="refresh-outline"
+          onPress={onImportJson}
+        />
+        <MenuRow
+          label="Export CSV"
+          description="Save transactions as a spreadsheet"
+          icon="document-text-outline"
+          onPress={onExportCsv}
+        />
+        <MenuRow
+          label="Restore Minto CSV"
+          description="Add back transactions you exported"
+          icon="return-down-back-outline"
+          onPress={onRestoreCsv}
         />
       </Section>
 
-      <Section title="Spreadsheet (CSV)">
-        <MenuRow
-          label="Import transactions"
-          description="Add transactions from a CSV file"
-          icon="download-outline"
-          onPress={onImport}
-        />
-        <MenuRow
-          label="Export transactions"
-          description="Save your history as a CSV file"
-          icon="share-outline"
-          onPress={onExport}
-        />
-      </Section>
-
-      <Section title="Danger zone">
+      <Section title="Delete all data">
         <MenuRow
           label="Delete all data"
           description="Permanently remove your records"
@@ -61,7 +99,10 @@ export function DataView({ onBack, onRestore, onImport, onExport, onDelete }: Da
         />
       </Section>
 
-      <BackupSheet visible={isBackingUp} onClose={() => setIsBackingUp(false)} />
+      <ExportJsonSheet
+        visible={isExportingJson}
+        onClose={() => setIsExportingJson(false)}
+      />
     </DataScreen>
   );
 }

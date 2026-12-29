@@ -9,6 +9,7 @@ import {
   transactions,
   wallets,
 } from "../../../db/schema";
+import type { BackupData } from "../utils/backup-json";
 
 type DataDatabase = typeof db;
 
@@ -76,28 +77,40 @@ function insertAll<Table extends SQLiteTable>(
   }
 }
 
+/** Every row, for a backup. */
+export function readData(database: DataDatabase = db): BackupData {
+  return {
+    wallets: database.select().from(wallets).all(),
+    categories: database.select().from(categories).all(),
+    transactions: database.select().from(transactions).all(),
+    budgets: database.select().from(budgets).all(),
+    goals: database.select().from(goals).all(),
+    goalContributions: database.select().from(goalContributions).all(),
+  };
+}
+
 /**
- * Swaps everything in `target` for what `source` holds, all or nothing. Both
- * must have today's schema.
+ * Swaps everything in `target` for `data`, all or nothing. A row that breaks a
+ * rule, or points at one that isn't there, leaves `target` as it was.
  */
-export function replaceData(source: DataDatabase, target: DataDatabase = db) {
-  const walletRows = source.select().from(wallets).all();
-  const categoryRows = source.select().from(categories).all();
-  const transactionRows = source.select().from(transactions).all();
-  const budgetRows = source.select().from(budgets).all();
-  const goalRows = source.select().from(goals).all();
-  const contributionRows = source.select().from(goalContributions).all();
+export function replaceData(data: BackupData, target: DataDatabase = db) {
+  // Parents before their subcategories.
+  const parents = data.categories.filter((row) => !row.parentCategoryId);
+  const children = data.categories.filter((row) => row.parentCategoryId);
 
   // Synchronous, as the Expo SQLite driver commits when the callback returns.
   target.transaction((tx) => {
     clear(tx, { keepBuiltIn: false });
-    insertAll(tx, wallets, walletRows);
-    // Parents before their subcategories.
-    insertAll(tx, categories, categoryRows.filter((row) => !row.parentCategoryId));
-    insertAll(tx, categories, categoryRows.filter((row) => row.parentCategoryId));
-    insertAll(tx, transactions, transactionRows);
-    insertAll(tx, budgets, budgetRows);
-    insertAll(tx, goals, goalRows);
-    insertAll(tx, goalContributions, contributionRows);
+    insertAll(tx, wallets, data.wallets);
+    insertAll(tx, categories, parents);
+    insertAll(tx, categories, children);
+    insertAll(tx, transactions, data.transactions);
+    insertAll(tx, budgets, data.budgets);
+    insertAll(tx, goals, data.goals);
+    insertAll(tx, goalContributions, data.goalContributions);
+
+    if (tx.all(sql`PRAGMA foreign_key_check`).length) {
+      throw new Error("The data points at records that aren't there.");
+    }
   });
 }

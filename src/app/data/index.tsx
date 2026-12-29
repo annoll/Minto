@@ -7,9 +7,10 @@ export default function DataScreen() {
   return (
     <DataView
       onBack={() => router.back()}
-      onRestore={() => router.push("/data/restore")}
-      onImport={() => router.push("/data/import")}
-      onExport={() => router.push("/data/export")}
+      onImportOther={() => router.push("/data/import")}
+      onImportJson={() => router.push("/data/import-json")}
+      onExportCsv={() => router.push("/data/export")}
+      onRestoreCsv={() => router.push("/data/restore-csv")}
       onDelete={() => router.push("/data/delete")}
     />
   );

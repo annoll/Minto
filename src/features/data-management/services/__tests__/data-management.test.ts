@@ -1,16 +1,15 @@
 jest.mock("../../../../db/client", () => ({ db: {} }));
 import { sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 import {
   budgets,
   categories,
+  goalContributions,
   goals,
   transactions,
   wallets,
 } from "../../../../db/schema";
 import {
   createSqliteDatabase,
-  readMigrations,
   sqlite,
 } from "../../../../db/__tests__/sqlite-database";
 import { saveBudget } from "../../../budgets/services/budget-service";
@@ -28,8 +27,9 @@ import {
 import { parseCsv } from "../../utils/csv";
 import { buildTransactionsCsv, filterForExport, getExportRange } from "../../utils/export-csv";
 import { guessMapping, planImport, type ImportEntry } from "../../utils/import-plan";
-import { inspectBackup, upgradeBackup } from "../backup-check";
-import { deleteFinancialData, getDataSummary, replaceData } from "../data-service";
+import { buildBackupJson, parseBackupJson, summarizeBackup } from "../../utils/backup-json";
+import { isMintoCsv, planRestore } from "../../utils/restore-plan";
+import { deleteFinancialData, getDataSummary, readData, replaceData } from "../data-service";
 import { saveImport } from "../import-service";
 
 const describeWithSqlite = sqlite ? describe : describe.skip;
@@ -276,10 +276,34 @@ describeWithSqlite("deleting all data", () => {
   });
 });
 
-describeWithSqlite("restoring a backup", () => {
+describeWithSqlite("JSON backup", () => {
+  /** Data that uses every table. */
   async function source() {
     const database = await setUp();
     await createSubcategory({ id: "sub1", parentId: "cat_food", name: "Snacks" }, database);
+    await saveBudget(
+      { id: "b1", categoryId: "cat_food", period: "month", amount: 100, repeats: true },
+      now,
+      database,
+    );
+    await database.insert(goals).values({
+      id: "g1",
+      name: "Trip",
+      targetAmount: 100,
+      icon: "airplane",
+      color: "#000000",
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await database.insert(goalContributions).values({
+      id: "c1",
+      goalId: "g1",
+      type: "contribution",
+      amount: 50,
+      date: day(21),
+      createdAt: 1,
+      updatedAt: 1,
+    });
     return database;
   }
 
@@ -296,80 +320,157 @@ describeWithSqlite("restoring a backup", () => {
     return database;
   }
 
-  const everything = async (database: Database) => ({
-    wallets: await database.select().from(wallets),
-    categories: (await database.select().from(categories)).sort((a, b) =>
-      a.id.localeCompare(b.id),
-    ),
-    transactions: await database.select().from(transactions),
-  });
-
-  it("replaces the data with an exact copy", async () => {
-    const from = await source();
-    const to = await target();
-
-    replaceData(from, to);
-
-    expect(await everything(to)).toEqual(await everything(from));
-  });
-
-  it("changes nothing when a row can't be written", async () => {
-    const to = await target();
-    const before = await everything(to);
-    to.run(
-      sql.raw(
-        "CREATE TRIGGER stop BEFORE INSERT ON transactions BEGIN SELECT RAISE(ABORT, 'no'); END",
-      ),
+  const sorted = (database: Database) =>
+    Object.fromEntries(
+      Object.entries(readData(database)).map(([name, rows]) => [
+        name,
+        [...rows].sort((a, b) => a.id.localeCompare(b.id)),
+      ]),
     );
-    const from = await source();
 
-    expect(() => replaceData(from, to)).toThrow();
-    expect(await everything(to)).toEqual(before);
+  /** The backup text, with one change made to it. */
+  function altered(text: string, change: (file: any) => void) {
+    const file = JSON.parse(text);
+    change(file);
+    return JSON.stringify(file);
+  }
+
+  it("restores an exact copy of everything", async () => {
+    const from = await source();
+    const to = await target();
+
+    const data = parseBackupJson(buildBackupJson(readData(from), now));
+    replaceData(data, to);
+
+    expect(sorted(to)).toEqual(sorted(from));
+    expect(summarizeBackup(data)).toEqual(getDataSummary(from));
+  });
+
+  it("refuses files that aren't a sound Minto backup", async () => {
+    const text = buildBackupJson(readData(await source()));
+
+    expect(() => parseBackupJson("Date,Amount")).toThrow("isn't a Minto JSON backup");
+    expect(() => parseBackupJson('{"wallets": []}')).toThrow("isn't a Minto JSON backup");
+    expect(() => parseBackupJson(altered(text, (file) => (file.format = 2)))).toThrow("newer");
+    // Money is whole centavos.
+    expect(() =>
+      parseBackupJson(altered(text, (file) => (file.data.transactions[0].amount = 12.5))),
+    ).toThrow("transactions, entry 1");
+    expect(() =>
+      parseBackupJson(altered(text, (file) => delete file.data.budgets)),
+    ).toThrow("damaged");
+  });
+
+  it.each([
+    ["points at a missing wallet", (file: any) => (file.data.transactions[0].walletId = "no")],
+    ["breaks a database rule", (file: any) => (file.data.transactions[0].amount = -1)],
+    ["repeats an id", (file: any) => file.data.wallets.push(file.data.wallets[0])],
+  ])("changes nothing when a row %s", async (_, change) => {
+    const to = await target();
+    // Off, as on the phone, so only the restore's own check can catch it.
+    to.run(sql.raw("PRAGMA foreign_keys = OFF"));
+    const before = sorted(to);
+    const data = parseBackupJson(
+      altered(buildBackupJson(readData(await source())), change),
+    );
+
+    expect(() => replaceData(data, to)).toThrow();
+    expect(sorted(to)).toEqual(before);
   });
 });
 
-describeWithSqlite("checking a backup", () => {
-  async function backup(upTo?: number) {
-    const database = createSqliteDatabase({ migrated: false });
-    await migrate(database, readMigrations(upTo));
+describeWithSqlite("restoring a Minto CSV", () => {
+  async function history() {
+    const database = await setUp();
+    await database.insert(wallets).values({
+      id: "cash",
+      name: "Cash",
+      type: "cash",
+      balance: 0,
+      createdAt: 3,
+      updatedAt: 3,
+    });
+    const base = { createdAt: 1, updatedAt: 1 };
+    await database.insert(transactions).values([
+      { ...base, id: "t2", type: "transfer", amount: 5000, walletId: "w1", destinationWalletId: "cash", date: day(21) },
+      { ...base, id: "t3", type: "transfer", amount: 1000, walletId: "w1", destinationWalletId: "card", date: day(22) },
+      { ...base, id: "t4", type: "adjustment", amount: -250, walletId: "cash", date: day(23) },
+    ]);
     return database;
   }
 
-  it("accepts one and counts what is in it", async () => {
-    const database = await backup();
-    await addWallets(database);
+  async function restorePlan(database: Database, csv: string) {
+    const [header, ...rows] = parseCsv(csv);
 
-    expect(inspectBackup(database, readMigrations())).toMatchObject({
-      wallets: 2,
-      transactions: 0,
-      latest: null,
+    return planRestore({
+      header,
+      rows,
+      wallets: await database.select().from(wallets),
+      categories: await database.select().from(categories),
+      existing: await listTransactions(undefined, database),
+      now,
     });
-    await upgradeBackup(database, readMigrations());
+  }
+
+  const exported = async (database: Database) =>
+    buildTransactionsCsv(await listTransactions(undefined, database));
+
+  it("knows its own export from other files", async () => {
+    expect(isMintoCsv(parseCsv(await exported(await history()))[0])).toBe(true);
+    expect(isMintoCsv(["Date", "Amount"])).toBe(false);
   });
 
-  it("upgrades an older one", async () => {
-    const database = await backup(3);
+  it("finds nothing to add while everything is still there", async () => {
+    const database = await history();
 
-    inspectBackup(database, readMigrations());
-    await upgradeBackup(database, readMigrations());
+    const result = await restorePlan(database, await exported(database));
 
-    expect(await database.select().from(transactions)).toEqual([]);
+    expect(result.rows.map((row) => row.status)).toEqual(Array(4).fill("duplicate"));
   });
 
-  it("refuses one from a newer app", async () => {
-    const database = await backup();
+  it("adds back every type of transaction", async () => {
+    const database = await history();
+    const csv = await exported(database);
+    const before = await listTransactions(undefined, database);
+    const balances = await database.select().from(wallets);
+    await database.delete(transactions);
 
-    expect(() => inspectBackup(database, readMigrations(4))).toThrow("newer");
+    const result = await restorePlan(database, csv);
+    const entries = result.rows.flatMap((row) => (row.status === "new" ? [row.entry] : []));
+    await saveImport(entries, { keepBalances: true, createId, now }, database);
+
+    const key = ({ type, amount, walletId, destinationWalletId, categoryId, note, date }: any) =>
+      JSON.stringify([date, type, amount, walletId, destinationWalletId, categoryId, note]);
+    const after = await listTransactions(undefined, database);
+    const restored = after.filter((entry) => entry.date !== now);
+
+    expect(restored.map(key).sort()).toEqual(before.map(key).sort());
+    expect(await database.select().from(wallets)).toEqual(balances);
   });
 
-  it("refuses other databases", async () => {
-    const empty = createSqliteDatabase({ migrated: false });
-    expect(() => inspectBackup(empty, readMigrations())).toThrow("isn't a Minto backup");
+  it("moves balances when asked to", async () => {
+    const database = await history();
+    const csv = await exported(database);
+    await database.delete(transactions);
 
-    const trapped = await backup();
-    trapped.run(
-      sql.raw("CREATE TRIGGER t AFTER INSERT ON wallets BEGIN DELETE FROM goals; END"),
-    );
-    expect(() => inspectBackup(trapped, readMigrations())).toThrow("isn't a Minto backup");
+    const result = await restorePlan(database, csv);
+    const entries = result.rows.flatMap((row) => (row.status === "new" ? [row.entry] : []));
+    const before = await balance(database);
+    await saveImport(entries, { keepBalances: false, createId, now }, database);
+
+    expect(await balance(database)).toBe(before - 12500 - 5000 - 1000);
+    expect(await balance(database, "cash")).toBe(5000 - 250);
+    expect(await balance(database, "card")).toBe(-2000 + 1000);
+  });
+
+  it("lists the wallets that have to be added first", async () => {
+    const database = await history();
+    const csv = await exported(database);
+    const empty = createSqliteDatabase();
+
+    const result = await restorePlan(empty, csv);
+
+    expect(result.rows.every((row) => row.status === "invalid")).toBe(true);
+    expect(result.missingWallets.sort()).toEqual(["Card", "Cash", "GCash"]);
   });
 });

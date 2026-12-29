@@ -72,10 +72,11 @@ src/app/
 │   ├── create.tsx         Modal: new category, `?type=`
 │   └── edit/[id].tsx      Modal: edit or remove one
 ├── data/
-│   ├── index.tsx          Pushed: backup, CSV and delete actions
-│   ├── restore.tsx        Pushed: check a backup, then replace the data
-│   ├── import.tsx         Pushed: map a CSV's columns, preview, save
+│   ├── index.tsx          Pushed: import, local backup and delete actions
+│   ├── import.tsx         Pushed: another app's CSV: map columns, preview, save
+│   ├── import-json.tsx    Pushed: check a JSON backup, then replace the data
 │   ├── export.tsx         Pushed: filtered CSV export
+│   ├── restore-csv.tsx    Pushed: add back transactions from a Minto CSV
 │   └── delete.tsx         Pushed: delete all data
 ├── settings.tsx           Pushed: has the Budgets, Goals, Categories and Data & backup rows
 └── wardrobe.tsx           Pushed: dress the mascot
@@ -144,14 +145,17 @@ Current ownership:
   holds the chosen period. Home's `BudgetCard` (`features/home/`) adds up all three periods (`use-budget-summary.ts`,
   `utils/budget-summary.ts`): an expense counts once per budget it falls under, and categories without a budget are
   left out. A new expense that leaves its category past a budget makes the mascot sad (`isOverBudget`).
-- **data-management** — backup, restore, CSV import and export, and deleting everything.
-  A backup is the SQLite database serialized to one file (`services/backup-service.ts`); preferences in AsyncStorage
-  aren't part of it. Restore opens the file as a separate in-memory database, checks it (`backup-check.ts`: integrity,
-  no triggers or views, migrations this app knows), migrates it, then copies its rows over in one transaction
-  (`replaceData`). Rows are copied because SQLite refuses to overwrite a database with a query still open.
-  CSV import is planned first (`utils/import-plan.ts`: new, duplicate, invalid or skipped per row) and only takes
-  expenses and income. By default it leaves balances alone by adding one "CSV import" adjustment per wallet, so
-  deleting an imported entry later stays consistent; such adjustments on a credit wallet can't be edited.
+- **data-management** — JSON backup, CSV import, export and restore, and deleting everything. The SQLite database
+  itself is never exported or imported.
+  A JSON backup (`utils/backup-json.ts`) holds every table, not the preferences in AsyncStorage. It is validated with
+  zod, written to an empty in-memory database to check the database rules (`services/json-backup.ts`), then
+  replaces the data in one transaction (`replaceData`). **When a table changes**, update the zod schema (the types
+  fail until you do); give a new field a default for older files, raise `FORMAT`, and convert old files if a
+  migration changes what a value means.
+  Another app's CSV is planned first (`utils/import-plan.ts`: new, duplicate, invalid or skipped per row) and only
+  takes expenses and income. A Minto CSV (`utils/restore-plan.ts`) takes every type and only adds what is missing;
+  its wallets must exist. Both leave balances alone by default, by adding one adjustment per wallet, so deleting an
+  imported entry later stays consistent; such adjustments on a credit wallet can't be edited.
   Only `services/files.ts` touches the file system.
 - **settings** — appearance selector, consumed by `src/app/settings.tsx`.
 - **wallets** — data layer (service, validation), Wallets screen UI (card arc, balance) and the add/edit wallet form

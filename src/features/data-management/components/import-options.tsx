@@ -1,26 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 import { OptionSheet } from "@/components/ui/option-sheet";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
 import type { useImport } from "../hooks/use-import";
 import { IMPORT_FIELDS, type ImportField } from "../utils/import-plan";
+import { BalanceChoice, Choice } from "./balance-choice";
 import { Section } from "./parts";
 import { PickerRow } from "./picker-row";
 
 type Form = ReturnType<typeof useImport>;
-
-type ChoiceProps = { label: string; help?: string; children: ReactNode };
-
-function Choice({ label, help, children }: ChoiceProps) {
-  return (
-    <View className="gap-2">
-      <Text className="text-sm text-text-secondary">{label}</Text>
-      {children}
-      {help ? <Text className="text-xs leading-5 text-text-tertiary">{help}</Text> : null}
-    </View>
-  );
-}
 
 /** Which column is which, and how to read and save the rows. */
 export function ImportOptions({ form }: { form: Form }) {
@@ -96,24 +85,11 @@ export function ImportOptions({ form }: { form: Form }) {
             </Choice>
           ) : null}
 
-          <Choice
-            label="Wallet balances"
-            help={
-              form.balanceMode === "keep"
-                ? "For past records your balances already include. An adjustment named “CSV import” appears in History."
-                : "Expenses lower the balance and income raises it."
-            }
-          >
-            <SegmentedControl
-              accessibilityLabel="Wallet balances"
-              value={form.balanceMode}
-              onChange={form.setBalanceMode}
-              options={[
-                { value: "keep", label: "Keep as is" },
-                { value: "update", label: "Update" },
-              ]}
-            />
-          </Choice>
+          <BalanceChoice
+            value={form.balanceMode}
+            onChange={form.setBalanceMode}
+            adjustmentName="CSV import"
+          />
         </View>
       </Section>
 

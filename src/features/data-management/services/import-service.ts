@@ -18,12 +18,14 @@ type ImportOptions = {
   keepBalances: boolean;
   createId: () => string;
   now?: number;
+  /** The note on the balancing adjustments. */
+  adjustmentNote?: string;
 };
 
 /** Saves all the entries, or none of them. */
 export async function saveImport(
   entries: readonly ImportEntry[],
-  { keepBalances, createId, now = Date.now() }: ImportOptions,
+  { keepBalances, createId, now = Date.now(), adjustmentNote = "CSV import" }: ImportOptions,
   database: ImportDatabase = db,
 ) {
   // Synchronous on purpose: the Expo SQLite driver commits as soon as the
@@ -49,7 +51,7 @@ export async function saveImport(
             amount: -change,
             walletId,
             balanceAfter: wallet.balance,
-            note: "CSV import",
+            note: adjustmentNote,
             date: now,
             createdAt: now,
             updatedAt: now,
@@ -66,6 +68,11 @@ export async function saveImport(
           `${wallet.name} doesn't have enough balance. Choose "Keep as is" instead.`,
         );
       }
+      if (wallet.type === "credit" && balance > 0 && change > 0) {
+        throw new ImportError(
+          `${wallet.name} would be overpaid. Choose "Keep as is" instead.`,
+        );
+      }
 
       tx.update(wallets)
         .set({ balance, updatedAt: now })
@@ -74,10 +81,18 @@ export async function saveImport(
     }
 
     for (const entry of entries) {
-      if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0) {
+      const { type, amount, categoryId } = entry;
+
+      if (
+        !Number.isSafeInteger(amount) ||
+        (type === "adjustment" ? amount === 0 : amount <= 0)
+      ) {
         throw new ImportError("An amount isn't valid.");
       }
-      if (byId.get(entry.categoryId)?.type !== entry.type) {
+      if (
+        (type === "expense" || type === "income") &&
+        byId.get(categoryId ?? "")?.type !== type
+      ) {
         throw new ImportError("A category in this import is no longer available.");
       }
 

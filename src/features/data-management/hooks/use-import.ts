@@ -1,19 +1,19 @@
 import { useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
-import { listSubcategories } from "@/features/categories/services/category-service";
-import {
-  listCategories,
-  listTransactions,
-} from "@/features/transactions/services/transaction-service";
-import { listWallets } from "@/features/wallets/services/wallet-service";
 import { createId } from "@/lib/utils";
+import type { BalanceMode } from "../components/balance-choice";
 import { pickFile } from "../services/files";
-import { ImportError, saveImport } from "../services/import-service";
-import { parseCsv } from "../utils/csv";
+import { saveImport } from "../services/import-service";
+import {
+  loadRecords,
+  MAX_CSV_BYTES,
+  readCsv,
+  type CsvFile,
+  type ImportRecords,
+} from "../services/import-source";
 import { detectDateOrder, parseCsvAmount, type DateOrder } from "../utils/csv-values";
 import { errorMessage } from "../utils/error-message";
 import {
-  getWalletChanges,
   guessMapping,
   planImport,
   type ColumnMapping,
@@ -22,59 +22,11 @@ import {
 } from "../utils/import-plan";
 import { useBusyTask } from "./use-busy-task";
 
-const MAX_BYTES = 5 * 1024 * 1024;
-const MAX_ROWS = 5000;
-
-export type BalanceMode = "keep" | "update";
-
-type CsvFile = { name: string; header: string[]; rows: string[][] };
-
-/** What the rows are matched against, read once when the file is chosen. */
-async function loadRecords() {
-  const [wallets, expense, income, expenseSubs, incomeSubs, existing] = await Promise.all([
-    listWallets({ includeArchived: true }),
-    listCategories("expense"),
-    listCategories("income"),
-    listSubcategories("expense"),
-    listSubcategories("income"),
-    listTransactions(),
-  ]);
-
-  return {
-    wallets,
-    categories: [...expense, ...income, ...expenseSubs, ...incomeSubs],
-    existing,
-  };
-}
-
-function readCsv(text: string) {
-  // Excel workbooks and other binary files have these.
-  if (text.includes("\u0000")) {
-    throw new ImportError("This isn't a CSV file. Save the spreadsheet as CSV first.");
-  }
-
-  let parsed: string[][];
-  try {
-    parsed = parseCsv(text);
-  } catch (reason) {
-    throw new ImportError(reason instanceof Error ? reason.message : "Unreadable CSV.");
-  }
-
-  const [header, ...rows] = parsed;
-
-  if (!header || !rows.length) throw new ImportError("This file has no rows to import.");
-  if (rows.length > MAX_ROWS) {
-    throw new ImportError(`Import up to ${MAX_ROWS} rows at a time. Split the file first.`);
-  }
-
-  return { header, rows };
-}
-
 export function useImport(onImported: () => void) {
   const toast = useToast();
   const { busy, run } = useBusyTask<"choose" | "import">();
-  const [file, setFile] = useState<CsvFile>();
-  const [records, setRecords] = useState<Awaited<ReturnType<typeof loadRecords>>>();
+  const [file, setFile] = useState<CsvFile & { name: string }>();
+  const [records, setRecords] = useState<ImportRecords>();
   const [error, setError] = useState<string>();
   const [mapping, setMapping] = useState<ColumnMapping>(() => guessMapping([]));
   const [typeRule, setTypeRule] = useState<TypeRule>("expense");
@@ -130,7 +82,7 @@ export function useImport(onImported: () => void) {
   function choose() {
     return run("choose", async () => {
       try {
-        const picked = await pickFile(MAX_BYTES, (source) => source.text());
+        const picked = await pickFile(MAX_CSV_BYTES, (source) => source.text());
         if (!picked) return;
 
         const { header, rows } = readCsv(picked.content);
@@ -211,7 +163,6 @@ export function useImport(onImported: () => void) {
     setIncludeDuplicates: changing(setIncludeDuplicates),
     plan,
     entries,
-    changes: getWalletChanges(entries),
     choose,
     importEntries,
   };

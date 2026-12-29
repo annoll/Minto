@@ -3,21 +3,21 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Text } from "@/components/ui/text";
 import { formatDate } from "@/lib/utils";
-import { useRestore } from "../hooks/use-restore";
-import { BackupSheet } from "./backup-sheet";
+import { useImportJson } from "../hooks/use-import-json";
 import { DataScreen } from "./data-screen";
+import { ExportJsonSheet } from "./export-json-sheet";
 import { Notice, Section, SummaryList } from "./parts";
 
-type RestoreViewProps = { onBack: () => void; onRestored: () => void };
+type ImportJsonViewProps = { onBack: () => void; onRestored: () => void };
 
-export function RestoreView({ onBack, onRestored }: RestoreViewProps) {
+export function ImportJsonView({ onBack, onRestored }: ImportJsonViewProps) {
   const [isBackingUp, setIsBackingUp] = useState(false);
-  const { busy, chosen, error, choose, confirmRestore } = useRestore(onRestored);
+  const { busy, chosen, error, choose, confirmRestore } = useImportJson(onRestored);
   const summary = chosen?.backup.summary;
 
   return (
     <DataScreen
-      title="Restore"
+      title="Import JSON"
       onBack={onBack}
       footer={
         chosen ? (
@@ -59,11 +59,11 @@ export function RestoreView({ onBack, onRestored }: RestoreViewProps) {
           </Section>
 
           <Notice icon="warning-outline" tone="warning">
-            Restoring replaces everything in Minto right now. It doesn't merge the two.
+            Importing replaces everything in Minto right now. It doesn't merge the two.
           </Notice>
 
           <Button
-            title="Back up current data first"
+            title="Export current data first"
             variant="secondary"
             disabled={busy !== null}
             onPress={() => setIsBackingUp(true)}
@@ -79,14 +79,14 @@ export function RestoreView({ onBack, onRestored }: RestoreViewProps) {
       ) : (
         <EmptyState
           icon="archive-outline"
-          title="Choose a backup"
-          description="Pick a Minto backup file (.db). You'll see what's in it before anything changes."
+          title="Choose a JSON backup"
+          description="Pick a file made with Export JSON. You'll see what's in it before anything changes."
           actionLabel={busy === "choose" ? "Opening…" : "Choose file"}
           onAction={choose}
         />
       )}
 
-      <BackupSheet visible={isBackingUp} onClose={() => setIsBackingUp(false)} />
+      <ExportJsonSheet visible={isBackingUp} onClose={() => setIsBackingUp(false)} />
     </DataScreen>
   );
 }

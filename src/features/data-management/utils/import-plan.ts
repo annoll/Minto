@@ -2,6 +2,7 @@
  * Works out what a CSV file would add, before anything is saved: which rows are
  * new, which are already recorded and which can't be read.
  */
+import { balanceEffects } from "../../transactions/utils/balance-effects";
 import { unprotectText } from "./csv";
 import { parseCsvAmount, parseCsvDate, type DateOrder } from "./csv-values";
 
@@ -54,12 +55,16 @@ export function guessMapping(header: readonly string[]): ColumnMapping {
   return mapping;
 }
 
+/** A transaction read from a file, not saved yet. */
 export type ImportEntry = {
-  type: "expense" | "income";
-  /** Integer centavos. */
+  type: "expense" | "income" | "transfer" | "adjustment";
+  /** Integer centavos. Only an adjustment's can be negative. */
   amount: number;
   walletId: string;
-  categoryId: string;
+  /** Set for transfers only. */
+  destinationWalletId: string | null;
+  /** Set for expenses and income only. */
+  categoryId: string | null;
   subcategoryId: string | null;
   note: string | null;
   /** Milliseconds. */
@@ -71,9 +76,9 @@ export type PlannedRow = { line: number } & (
   | { status: "invalid" | "skipped"; reason: string }
 );
 
-type PlanWallet = { id: string; name: string; type: string; isArchived: boolean };
+export type PlanWallet = { id: string; name: string; type: string; isArchived: boolean };
 
-type PlanCategory = {
+export type PlanCategory = {
   id: string;
   name: string;
   type: "expense" | "income";
@@ -213,6 +218,7 @@ export function planImport(input: PlanInput) {
       type,
       amount,
       walletId: wallet.id,
+      destinationWalletId: null,
       categoryId: category.id,
       subcategoryId: subcategory?.id ?? null,
       note: read("note").slice(0, NOTE_LIMIT) || null,
@@ -238,8 +244,10 @@ export function planImport(input: PlanInput) {
 export function getWalletChanges(entries: readonly ImportEntry[]) {
   const changes = new Map<string, number>();
 
-  for (const { walletId, type, amount } of entries) {
-    changes.set(walletId, (changes.get(walletId) ?? 0) + (type === "income" ? amount : -amount));
+  for (const entry of entries) {
+    for (const { walletId, amount } of balanceEffects(entry)) {
+      changes.set(walletId, (changes.get(walletId) ?? 0) + amount);
+    }
   }
 
   return changes;

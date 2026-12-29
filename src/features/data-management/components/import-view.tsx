@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Text } from "@/components/ui/text";
 import { useImport } from "../hooks/use-import";
+import { isMintoCsv } from "../utils/restore-plan";
 import { DataScreen } from "./data-screen";
 import { ImportOptions } from "./import-options";
 import { ImportPreview } from "./import-preview";
@@ -61,6 +62,13 @@ export function ImportView({ onBack, onImported }: ImportViewProps) {
             />
           </Section>
 
+          {isMintoCsv(form.file.header) ? (
+            <Notice>
+              Minto made this file. Restore Minto CSV also brings back transfers and
+              adjustments.
+            </Notice>
+          ) : null}
+
           <ImportOptions form={form} />
 
           {form.isMapped ? (
@@ -75,7 +83,7 @@ export function ImportView({ onBack, onImported }: ImportViewProps) {
           <EmptyState
             icon="document-text-outline"
             title="Choose a CSV file"
-            description="It needs a header row, with a date and an amount column. Nothing is saved until you check the preview."
+            description="From a bank, e-wallet or another app. It needs a header row, with a date and an amount column."
             actionLabel={form.busy === "choose" ? "Opening…" : "Choose file"}
             onAction={form.choose}
           />

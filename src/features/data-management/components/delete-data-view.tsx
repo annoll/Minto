@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { CONFIRM_WORD, useDeleteData } from "../hooks/use-delete-data";
-import { BackupSheet } from "./backup-sheet";
 import { DataScreen } from "./data-screen";
+import { ExportJsonSheet } from "./export-json-sheet";
 import { Notice, Section, SummaryList } from "./parts";
 
 type DeleteDataViewProps = { onBack: () => void; onDeleted: () => void };
@@ -46,14 +46,14 @@ export function DeleteDataView({ onBack, onDeleted }: DeleteDataViewProps) {
             ]}
           />
           <Text className="text-xs leading-5 text-text-secondary">
-            Built-in categories, your appearance setting and Minto's outfit stay. Backup
+            Built-in categories, your appearance setting and Minto's outfit stay. JSON
             and CSV files you saved are not touched.
           </Text>
         </Section>
       ) : null}
 
       <Button
-        title="Back up first"
+        title="Export JSON first"
         variant="secondary"
         disabled={form.busy !== null}
         onPress={() => setIsBackingUp(true)}
@@ -75,7 +75,7 @@ export function DeleteDataView({ onBack, onDeleted }: DeleteDataViewProps) {
         </Text>
       ) : null}
 
-      <BackupSheet visible={isBackingUp} onClose={() => setIsBackingUp(false)} />
+      <ExportJsonSheet visible={isBackingUp} onClose={() => setIsBackingUp(false)} />
     </DataScreen>
   );
 }
