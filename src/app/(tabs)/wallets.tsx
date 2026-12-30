@@ -7,9 +7,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, LoadingState } from "../../components/ui";
 import { ScreenHeader } from "../../components/layout/screen-header";
 import {
-  MINI_CARD_HEIGHT,
-  MINI_CARD_WIDTH,
-} from "../../features/wallets/components/mini-wallet-card";
+  getWalletCardWidth,
+  WALLET_CARD_HEIGHT,
+} from "../../features/wallets/components/wallet-card-carousel";
 import {
   WalletDetailsOverlay,
   type Rect,
@@ -41,14 +41,14 @@ export default function WalletsScreen() {
     // Cleared, so coming back to this tab doesn't open it again.
     router.setParams({ open: undefined });
 
-    // No card was tapped, so it grows from a small one near the top.
+    // No card was tapped, so it grows from where the selected one sits.
     setDetails({
       wallet,
       origin: {
-        x: (windowWidth - MINI_CARD_WIDTH) / 2,
-        y: insets.top + 96,
-        width: MINI_CARD_WIDTH,
-        height: MINI_CARD_HEIGHT,
+        x: (windowWidth - getWalletCardWidth(windowWidth)) / 2,
+        y: insets.top + 130,
+        width: getWalletCardWidth(windowWidth),
+        height: WALLET_CARD_HEIGHT,
       },
     });
   }, [open, isLoading, wallets, router, windowWidth, insets.top]);
@@ -116,7 +116,6 @@ export default function WalletsScreen() {
         ) : (
           <WalletsOverview
             wallets={wallets}
-            onWalletsChanged={reload}
             onAddWallet={openWalletForm}
             onOpenWallet={openWalletDetails}
             // The list scrolls behind the floating tab bar.
@@ -128,6 +127,7 @@ export default function WalletsScreen() {
       {details && detailsWallet ? (
         <WalletDetailsOverlay
           wallet={detailsWallet}
+          wallets={wallets}
           origin={details.origin}
           onClosed={() => {
             setDetails(null);

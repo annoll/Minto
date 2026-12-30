@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { WalletCardBackground } from "./wallet-card-background";
 import { WalletCardFace } from "./wallet-card-face";
 
 type WalletCardPreviewProps = {
@@ -35,13 +36,16 @@ export function WalletCardPreview({
         elevation: 14,
       }}
     >
-      <WalletCardFace
-        name={name}
-        typeLabel={typeLabel}
-        color={color}
-        icon={icon}
-        brand={brand}
-      />
+      <View style={{ flex: 1, borderRadius: 24, overflow: "hidden" }}>
+        <WalletCardBackground color={color} />
+        <WalletCardFace
+          name={name}
+          typeLabel={typeLabel}
+          color={color}
+          icon={icon}
+          brand={brand}
+        />
+      </View>
     </View>
   );
 }

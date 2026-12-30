@@ -36,43 +36,28 @@ function Amount({
   );
 }
 
-/** Net balance on the left, income and expense on the right. */
-function BalanceCard({ wallet }: { wallet: Wallet }) {
+/** What came in and went out of the wallet. */
+function FlowCard({ wallet }: { wallet: Wallet }) {
   const { colors } = useTheme();
   const flow = useWalletFlow(wallet.id, wallet.updatedAt);
+  const columns = [
+    { label: "Income", value: flow.income, color: colors.income },
+    { label: "Expense", value: flow.expense, color: colors.expense },
+  ];
 
   return (
     <Card style={{ padding: 20 }}>
-      <View className="flex-row items-center justify-between gap-4">
-        <View className="flex-1 gap-1">
-          <Text className={LABEL_CLASS}>Net balance</Text>
-          <Amount
-            value={formatCurrency(wallet.balance)}
-            className="text-2xl font-bold text-text-primary"
-          />
-        </View>
-
-        <View className="items-end gap-3">
-          <View className="items-end">
-            <Text className="text-xs text-text-secondary">Income</Text>
-            <Text
+      <View className="flex-row gap-4">
+        {columns.map((column) => (
+          <View key={column.label} className="flex-1 gap-1">
+            <Text className="text-xs text-text-secondary">{column.label}</Text>
+            <Amount
+              value={formatCurrency(column.value)}
               className="text-lg font-semibold"
-              style={{ color: colors.income }}
-            >
-              {formatCurrency(flow.income)}
-            </Text>
+              color={column.color}
+            />
           </View>
-
-          <View className="items-end">
-            <Text className="text-xs text-text-secondary">Expense</Text>
-            <Text
-              className="text-lg font-semibold"
-              style={{ color: colors.expense }}
-            >
-              {formatCurrency(flow.expense)}
-            </Text>
-          </View>
-        </View>
+        ))}
       </View>
     </Card>
   );
@@ -212,5 +197,5 @@ export function WalletDetailsCards({ wallet }: { wallet: Wallet }) {
     );
   }
 
-  return <BalanceCard wallet={wallet} />;
+  return <FlowCard wallet={wallet} />;
 }

@@ -1,4 +1,4 @@
-// Layout math for the wallet card arc on the Wallets screen.
+// Layout math for cards on an arc, used by the transfer wheel.
 // Tune the look of the arc by changing the constants below.
 //
 // Functions marked "worklet" run on the UI thread, so keep them free of

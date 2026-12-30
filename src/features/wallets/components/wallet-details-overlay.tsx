@@ -16,86 +16,40 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { IconButton } from "@/components/ui";
 import { useTabBarStore } from "@/components/navigation/tab-bar-store";
-import { Text } from "@/components/ui/text";
-import { Ionicons } from "@expo/vector-icons";
 import { getTimingConfig } from "@/theme/reanimated-motion";
-import { getWalletIconName } from "@/features/wallets/data/wallet-appearance";
 import { isWalletBrandKey } from "@/features/wallets/data/wallet-brands";
 import { WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
 import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
-import { getReadableTextColor } from "@/features/wallets/utils/readable-text-color";
+import { getCardAmount } from "@/features/wallets/utils/card-amount";
+import { useHiddenAmounts } from "../hidden-amounts-store";
 import { useTheme } from "@/theme/theme-provider";
 import { RecentHeading } from "@/features/transactions/components/recent-heading";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
-import { WalletBrandLogo } from "./wallet-brand-logo";
+import { WalletCardBackground } from "./wallet-card-background";
 import { WalletCardFace } from "./wallet-card-face";
 import { WalletDetailsCards } from "./wallet-details-cards";
+import { WalletQuickActions } from "./wallet-quick-actions";
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
 const HEADER_HEIGHT = 44;
 const CARD_HEIGHT = 196;
 const SIDE_PADDING = 20;
-/** Matches the corner radius of the cards on the arc. */
-const ORIGIN_RADIUS = 16;
-const TARGET_RADIUS = 24;
+const CARD_RADIUS = 24;
 
 type WalletDetailsOverlayProps = {
   wallet: Wallet;
+  /** Every wallet, for actions that involve a second one. */
+  wallets: Wallet[];
   /** Where the tapped card is, relative to this overlay's parent. */
   origin: Rect;
   /** Called after the closing animation has finished. */
   onClosed: () => void;
   onEdit: (wallet: Wallet) => void;
-  /** Called when an archive is undone, which can be after this has closed. */
+  /** Reloads after an action or an undone archive, which can be after this closed. */
   onUndone: () => void;
 };
-
-/** The small card as it looks on the arc. It fades out as the big one fades in. */
-function MiniFace({ wallet, color }: { wallet: Wallet; color: string }) {
-  const textColor = getReadableTextColor(color);
-
-  return (
-    <View style={{ flex: 1, padding: 8, justifyContent: "space-between" }}>
-      {isWalletBrandKey(wallet.styleBrand) ? (
-        <WalletBrandLogo brand={wallet.styleBrand} size={22} radius={6} />
-      ) : (
-        <Ionicons
-          name={getWalletIconName(wallet.styleIcon)}
-          size={18}
-          color={textColor}
-        />
-      )}
-
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-        }}
-      >
-        <Text
-          numberOfLines={1}
-          style={{
-            flexShrink: 1,
-            fontSize: 11,
-            fontWeight: "600",
-            color: textColor,
-          }}
-        >
-          {wallet.name}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{ marginLeft: 4, fontSize: 9, color: textColor }}
-        >
-          {WALLET_TYPE_LABELS[wallet.type]}
-        </Text>
-      </View>
-    </View>
-  );
-}
 
 /**
  * Wallet details that open from the tapped card on the same screen: the card
@@ -105,6 +59,7 @@ function MiniFace({ wallet, color }: { wallet: Wallet; color: string }) {
  */
 export function WalletDetailsOverlay({
   wallet,
+  wallets,
   origin,
   onClosed,
   onEdit,
@@ -122,6 +77,8 @@ export function WalletDetailsOverlay({
   const headerTop = insets.top + 12;
   const cardTop = headerTop + HEADER_HEIGHT + 16;
   const startScale = origin.width / targetWidth;
+  const hidden = useHiddenAmounts((store) => store.hidden);
+  const toggleHidden = useHiddenAmounts((store) => store.toggle);
 
   const [isSettled, setIsSettled] = useState(false);
   const reveal = useSharedValue(0);
@@ -194,29 +151,11 @@ export function WalletDetailsOverlay({
     top: interpolate(progress.value, [0, 1], [origin.y, cardTop]),
     width: interpolate(progress.value, [0, 1], [origin.width, targetWidth]),
     height: interpolate(progress.value, [0, 1], [origin.height, CARD_HEIGHT]),
-    borderRadius: interpolate(
-      progress.value,
-      [0, 1],
-      [ORIGIN_RADIUS, TARGET_RADIUS],
-    ),
   }));
 
-  // The big card face is laid out at its final size and scaled down to start,
-  // so the text grows smoothly without re-laying out every frame.
-  const bigFaceStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      progress.value,
-      [0.25, 0.6],
-      [0, 1],
-      Extrapolation.CLAMP,
-    ),
-    transform: [
-      { scale: interpolate(progress.value, [0, 1], [startScale, 1]) },
-    ],
-  }));
-
-  const miniFaceStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.3], [1, 0], Extrapolation.CLAMP),
+  // The gradient is painted once at full size and only stretched.
+  const backgroundStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleX: interpolate(progress.value, [0, 1], [startScale, 1]) }],
   }));
 
   const headerStyle = useAnimatedStyle(() => ({
@@ -287,12 +226,11 @@ export function WalletDetailsOverlay({
       </Animated.View>
 
       <Animated.View
-        accessible
-        accessibilityLabel={`${wallet.name}, ${WALLET_TYPE_LABELS[wallet.type]}`}
         style={[
           {
             position: "absolute",
             overflow: "hidden",
+            borderRadius: CARD_RADIUS,
             backgroundColor: color,
           },
           cardStyle,
@@ -308,29 +246,22 @@ export function WalletDetailsOverlay({
               height: CARD_HEIGHT,
               transformOrigin: "left top",
             },
-            bigFaceStyle,
+            backgroundStyle,
           ]}
         >
-          <WalletCardFace
-            name={wallet.name}
-            typeLabel={WALLET_TYPE_LABELS[wallet.type]}
-            color={color}
-            icon={wallet.styleIcon}
-            brand={
-              isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null
-            }
-          />
+          <WalletCardBackground color={color} />
         </Animated.View>
 
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
-            miniFaceStyle,
-          ]}
-        >
-          <MiniFace wallet={wallet} color={color} />
-        </Animated.View>
+        <WalletCardFace
+          name={wallet.name}
+          typeLabel={WALLET_TYPE_LABELS[wallet.type]}
+          color={color}
+          icon={wallet.styleIcon}
+          brand={isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null}
+          hidden={hidden}
+          onToggleHidden={toggleHidden}
+          {...getCardAmount(wallet)}
+        />
       </Animated.View>
 
       <Animated.View
@@ -354,6 +285,12 @@ export function WalletDetailsOverlay({
             fade
             header={
               <View className="gap-5 pb-1">
+                {/* An archived wallet has to be restored before it can be used. */}
+                {wallet.isArchived ? null : (
+                  <View className="px-5">
+                    <WalletQuickActions wallet={wallet} wallets={wallets} onChanged={onUndone} />
+                  </View>
+                )}
                 <View className="px-5">
                   <WalletDetailsCards wallet={wallet} />
                 </View>

@@ -1,8 +1,12 @@
 import { useState } from "react";
+import type { ComponentProps } from "react";
 import { View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { Button } from "@/components/ui/button";
+import { PressableScale } from "@/components/ui/pressable-scale";
+import { Text } from "@/components/ui/text";
 import type { Wallet } from "@/features/wallets/types";
+import { useTheme } from "@/theme/theme-provider";
 import { AdjustBalanceForm } from "./adjust-balance-form";
 import { PayCardForm } from "./pay-card-form";
 import { TransferForm } from "./transfer-form";
@@ -15,39 +19,45 @@ type WalletQuickActionsProps = {
   onChanged: () => void;
 };
 
-/** Shortcuts under the balance: credit wallets get paid, the rest move money. */
+function Action({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon: ComponentProps<typeof Ionicons>["name"];
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className="min-h-16 flex-1 items-center justify-center gap-1 rounded-2xl bg-surface py-3"
+    >
+      <Ionicons name={icon} size={22} color={colors.primary} />
+      <Text className="text-sm font-semibold text-text-primary">{label}</Text>
+    </PressableScale>
+  );
+}
+
+/** Shortcuts on the details: credit wallets get paid, the rest move money. */
 export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickActionsProps) {
   const [isTransferring, setIsTransferring] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
 
   return (
-    <View className="mt-3 flex-row flex-wrap gap-2">
+    <View className="flex-row gap-3">
       {wallet.type !== "credit" ? (
         <>
-          <Button
-            title="Transfer"
-            icon="swap-horizontal"
-            size="sm"
-            pill
-            onPress={() => setIsTransferring(true)}
-          />
-          <Button
-            title="Adjust"
-            variant="secondary"
-            size="sm"
-            pill
-            onPress={() => setIsAdjusting(true)}
-          />
+          <Action label="Transfer" icon="swap-horizontal" onPress={() => setIsTransferring(true)} />
+          <Action label="Adjust" icon="options-outline" onPress={() => setIsAdjusting(true)} />
         </>
       ) : (
-        <Button
-          title="Pay card"
-          icon="card"
-          size="sm"
-          pill
-          onPress={() => setIsPaying(true)}
-        />
+        <Action label="Pay card" icon="card-outline" onPress={() => setIsPaying(true)} />
       )}
 
       <BottomSheet visible={isTransferring} onClose={() => setIsTransferring(false)}>
