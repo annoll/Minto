@@ -78,7 +78,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <Animated.View
           pointerEvents="box-none"
           style={[
-            { position: "absolute", top: insets.top + 8, left: 16, right: 16 },
+            {
+              position: "absolute",
+              top: insets.top + 8,
+              left: 16,
+              right: 16,
+              alignItems: "center",
+            },
             fadeStyle,
             slideStyle,
           ]}
