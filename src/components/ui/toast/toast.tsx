@@ -1,6 +1,5 @@
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { palette } from "../../../theme";
 import { useTheme } from "../../../theme/theme-provider";
 import { Text } from "../text";
 import type { ToastOptions, ToastVariant } from "./use-toast";
@@ -29,7 +28,7 @@ export function Toast({
   action,
   onDismiss,
 }: ToastProps) {
-  const { colors, mode } = useTheme();
+  const { colors } = useTheme();
 
   const variantColors: Record<ToastVariant, string> = {
     success: colors.success,
@@ -37,8 +36,8 @@ export function Toast({
     warning: colors.warning,
     info: colors.info,
   };
-  // Green 700 keeps the small action label readable in light mode.
-  const actionColor = mode === "dark" ? colors.primary : palette.green[700];
+  // The stronger shade keeps the small action label readable.
+  const actionColor = colors.primaryStrong;
 
   return (
     <Pressable

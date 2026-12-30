@@ -53,7 +53,7 @@ export function Input({
           error
             ? "border-expense"
             : focused
-              ? "border-primary"
+              ? "border-primary-text"
               : "border-border",
           className,
         ]

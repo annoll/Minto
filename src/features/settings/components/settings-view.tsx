@@ -9,6 +9,7 @@ import { Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/text";
 import { DataSection } from "@/features/data-management/components/data-section";
 import { useTheme } from "@/theme/theme-provider";
+import { AccentSelector } from "./accent-selector";
 import { AppearanceSelector } from "./appearance-selector";
 import { ExpandableRow } from "./expandable-row";
 import { NameRow } from "./name-row";
@@ -77,6 +78,7 @@ export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
 
       <Section title="Appearance">
         <AppearanceSelector />
+        <AccentSelector />
       </Section>
 
       <View className="rounded-3xl bg-surface px-3">

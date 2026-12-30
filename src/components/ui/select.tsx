@@ -69,7 +69,7 @@ export function Select<T extends string>({
         className={[
           "min-h-12 flex-row items-center justify-between rounded-xl border px-4 py-3",
           tone === "background" ? "bg-background" : "bg-surface",
-          error ? "border-expense" : open ? "border-primary" : "border-border",
+          error ? "border-expense" : open ? "border-primary-text" : "border-border",
           disabled ? "opacity-60" : "",
         ].join(" ")}
       >
@@ -185,7 +185,7 @@ export function Select<T extends string>({
                         <Ionicons
                           name={option.icon}
                           size={22}
-                          color={isSelected ? colors.primary : colors.textSecondary}
+                          color={isSelected ? colors.primaryText : colors.textSecondary}
                           style={{ marginRight: 12 }}
                         />
                       ) : null}
@@ -202,7 +202,7 @@ export function Select<T extends string>({
                     </View>
 
                     {isSelected ? (
-                      <Ionicons name="checkmark" size={20} color={colors.primary} />
+                      <Ionicons name="checkmark" size={20} color={colors.primaryText} />
                     ) : null}
                   </Pressable>
                 </View>

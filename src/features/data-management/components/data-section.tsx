@@ -27,7 +27,7 @@ function ActionTile({ label, icon, onPress }: ActionTileProps) {
       accessibilityLabel={label}
       className="min-h-14 flex-1 flex-row items-center gap-2 rounded-2xl bg-surface-secondary px-2.5 py-3"
     >
-      <Ionicons name={icon} size={18} color={colors.primary} />
+      <Ionicons name={icon} size={18} color={colors.primaryText} />
       <Text className="flex-1 text-sm font-semibold text-text-primary">{label}</Text>
     </PressableScale>
   );
@@ -50,7 +50,7 @@ export function DataSection({ onOpen }: { onOpen: (href: Href) => void }) {
             accessibilityHint="From a bank, e-wallet or another app"
             className="min-h-16 flex-row items-center gap-3 rounded-2xl bg-surface-secondary px-3 py-3"
           >
-            <Ionicons name="apps-outline" size={20} color={colors.primary} />
+            <Ionicons name="apps-outline" size={20} color={colors.primaryText} />
             <View className="flex-1 gap-0.5">
               <Text className="text-base font-semibold text-text-primary">Import CSV file</Text>
               <Text className="text-xs text-text-secondary">

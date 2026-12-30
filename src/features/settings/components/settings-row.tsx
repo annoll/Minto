@@ -39,7 +39,7 @@ export function SettingsRow({
       className="min-h-16 flex-row items-center gap-3 py-3"
     >
       <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-subtle">
-        <Ionicons name={icon} size={20} color={colors.primary} />
+        <Ionicons name={icon} size={20} color={colors.primaryText} />
       </View>
 
       <View className="flex-1 gap-0.5">

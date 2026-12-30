@@ -47,7 +47,7 @@ export function GoalIconSheet({ visible, selected, onSelect, onClose }: GoalIcon
                 <Ionicons
                   name={option.icon as ComponentProps<typeof Ionicons>["name"]}
                   size={24}
-                  color={isSelected ? colors.primary : colors.textSecondary}
+                  color={isSelected ? colors.primaryText : colors.textSecondary}
                 />
               </PressableScale>
             );

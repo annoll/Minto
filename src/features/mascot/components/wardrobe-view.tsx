@@ -87,13 +87,13 @@ export function WardrobeView({ onBack }: { onBack: () => void }) {
               style={{
                 width: tile,
                 borderWidth: 2,
-                borderColor: selected ? colors.primary : "transparent",
+                borderColor: selected ? colors.primaryText : "transparent",
               }}
             >
               <Mascot size={tile - 8} outfits={choice.outfits} still />
               <Text
                 numberOfLines={1}
-                className={`px-1 text-xs font-medium ${selected ? "text-primary" : "text-text-secondary"}`}
+                className={`px-1 text-xs font-medium ${selected ? "text-primary-text" : "text-text-secondary"}`}
               >
                 {choice.name}
               </Text>

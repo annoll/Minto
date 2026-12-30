@@ -44,7 +44,7 @@ function BudgetRow({ item, onPress }: { item: PeriodBudgetItem; onPress: () => v
         </Text>
         <Text
           numberOfLines={1}
-          className={`text-xs font-medium ${over > 0 ? "text-expense" : "text-primary"}`}
+          className={`text-xs font-medium ${over > 0 ? "text-expense" : "text-primary-text"}`}
         >
           {status}
         </Text>

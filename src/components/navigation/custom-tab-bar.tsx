@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { fontFamily, palette } from "../../theme";
+import { fontFamily } from "../../theme";
 import { getTimingConfig } from "../../theme/reanimated-motion";
 import { useTheme } from "../../theme/theme-provider";
 import { FloatingActionButton } from "./floating-action-button";
@@ -129,7 +129,7 @@ export function CustomTabBar({
   navigateToTab,
 }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { colors, mode } = useTheme();
+  const { colors } = useTheme();
 
   const [rowWidth, setRowWidth] = useState(0);
   const pillX = useSharedValue(0);
@@ -180,9 +180,8 @@ export function CustomTabBar({
     transform: [{ translateY: hiddenProgress.value * 96 }],
   }));
 
-  // Light mode uses green 700 so the small label passes AA contrast on the
-  // pale pill; dark mode already passes with the theme's primary.
-  const activeColor = mode === "dark" ? colors.primary : palette.green[700];
+  // The stronger shade keeps the small label readable on the pale pill.
+  const activeColor = colors.primaryStrong;
   const inactiveColor = colors.textSecondary;
 
   return (

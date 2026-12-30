@@ -10,17 +10,21 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColorScheme } from "react-native";
 import { VariableContextProvider } from "nativewind";
 import { darkColors, lightColors, type ThemeColors } from "./tokens";
+import { accents, DEFAULT_ACCENT, isAccentName, type AccentName } from "./tokens/accents";
 import type { ThemeMode } from "./theme";
 
 export type ThemePreference = "light" | "dark" | "system";
 
 const THEME_STORAGE_KEY = "@minto/theme-preference";
+const ACCENT_STORAGE_KEY = "@minto/accent";
 
 type ThemeContextValue = {
   mode: ThemeMode;
   preference: ThemePreference;
   colors: ThemeColors;
   setPreference: (preference: ThemePreference) => void;
+  accent: AccentName;
+  setAccent: (accent: AccentName) => void;
   setMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
 };
@@ -32,13 +36,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const [preference, setPreferenceState] =
     useState<ThemePreference>("system");
+  const [accent, setAccentState] = useState<AccentName>(DEFAULT_ACCENT);
 
   useEffect(() => {
     let mounted = true;
 
     async function loadPreference() {
       try {
-        const saved = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+        const [saved, savedAccent] = await Promise.all([
+          AsyncStorage.getItem(THEME_STORAGE_KEY),
+          AsyncStorage.getItem(ACCENT_STORAGE_KEY),
+        ]);
+
+        if (mounted && isAccentName(savedAccent)) setAccentState(savedAccent);
 
         if (
           mounted &&
@@ -66,6 +76,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const setAccent = (nextAccent: AccentName) => {
+    setAccentState(nextAccent);
+
+    AsyncStorage.setItem(ACCENT_STORAGE_KEY, nextAccent).catch((error) => {
+      console.warn("Could not save accent color:", error);
+    });
+  };
+
   const mode: ThemeMode =
     preference === "system"
       ? systemColorScheme === "dark"
@@ -73,7 +91,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         : "light"
       : preference;
 
-  const colors: ThemeColors = mode === "dark" ? darkColors : lightColors;
+  const colors: ThemeColors = useMemo(
+    () => ({
+      ...(mode === "dark" ? darkColors : lightColors),
+      ...accents[accent][mode],
+    }),
+    [mode, accent],
+  );
 
   const variables = useMemo(
     () => ({
@@ -88,6 +112,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       "--color-primary-pressed": colors.primaryPressed,
       "--color-primary-subtle": colors.primarySubtle,
       "--color-on-primary": colors.onPrimary,
+      "--color-primary-text": colors.primaryText,
+      "--color-primary-strong": colors.primaryStrong,
       "--color-border": colors.border,
       "--color-border-strong": colors.borderStrong,
       "--color-income": colors.income,
@@ -105,11 +131,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       preference,
       colors,
       setPreference,
+      accent,
+      setAccent,
       setMode: (nextMode: ThemeMode) => setPreference(nextMode),
       toggleTheme: () =>
         setPreference(mode === "light" ? "dark" : "light"),
     }),
-    [mode, preference, colors],
+    [mode, preference, accent, colors],
   );
 
   return (

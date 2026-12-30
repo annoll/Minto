@@ -17,7 +17,7 @@ export function NavigationTheme({ children }: { children: ReactNode }) {
       ...base,
       colors: {
         ...base.colors,
-        primary: colors.primary,
+        primary: colors.primaryText,
         background: colors.background,
         card: colors.surface,
         text: colors.textPrimary,

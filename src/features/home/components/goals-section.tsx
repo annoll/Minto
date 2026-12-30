@@ -38,7 +38,7 @@ function GoalRow({ goal, onPress }: { goal: Goal; onPress: () => void }) {
           <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text-primary">
             {goal.name}
           </Text>
-          <Text className="text-xs font-medium text-primary">{status}</Text>
+          <Text className="text-xs font-medium text-primary-text">{status}</Text>
         </View>
         <ProgressBar
           progress={percent}

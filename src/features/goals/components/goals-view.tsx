@@ -13,7 +13,6 @@ import { Text } from "@/components/ui/text";
 import { formatCurrency } from "@/lib/utils/format-currency";
 import { formatDate } from "@/lib/utils/format-date";
 import { useTheme } from "@/theme/theme-provider";
-import { palette } from "@/theme/tokens/colors";
 import { getGoalIcon } from "../data/goal-icons";
 import { useGoals } from "../hooks/use-goals";
 import { getGoalTotals } from "../utils/goal-calculations";
@@ -121,7 +120,7 @@ export function GoalsView({ onBack, onAdd, onSelect }: GoalsViewProps) {
               size={232}
               thickness={28}
               filled={false}
-              gradient={[palette.green[300], palette.green[600]]}
+              gradient={[colors.primaryGradientStart, colors.primaryGradientEnd]}
               glow
             >
               <View className="items-center" style={{ width: 150 }}>

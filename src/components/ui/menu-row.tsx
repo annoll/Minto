@@ -33,7 +33,7 @@ export function MenuRow({ label, description, icon, onPress, danger = false }: M
           danger ? "bg-surface-secondary" : "bg-primary-subtle",
         ].join(" ")}
       >
-        <Ionicons name={icon} size={20} color={danger ? colors.expense : colors.primary} />
+        <Ionicons name={icon} size={20} color={danger ? colors.expense : colors.primaryText} />
       </View>
 
       <View className="flex-1 gap-0.5">

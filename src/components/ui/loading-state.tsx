@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
+import { useTheme } from "../../theme/theme-provider";
 import { Text } from "./text";
 
 /** Local data usually arrives sooner than this, so nothing flashes. */
@@ -14,6 +15,7 @@ export function LoadingState({
   message = "Loading...",
   fullScreen = false,
 }: LoadingStateProps) {
+  const { colors } = useTheme();
   const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function LoadingState({
     >
       {isSlow ? (
         <>
-          <ActivityIndicator size="small" color="#16A36A" />
+          <ActivityIndicator size="small" color={colors.primaryText} />
 
           <Text className="text-sm text-text-secondary">{message}</Text>
         </>

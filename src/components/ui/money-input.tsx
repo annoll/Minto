@@ -51,7 +51,7 @@ export function MoneyInput({
           error
             ? "border-expense"
             : focused
-              ? "border-primary"
+              ? "border-primary-text"
               : "border-border",
         ].join(" ")}
       >

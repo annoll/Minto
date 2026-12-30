@@ -49,10 +49,10 @@ function StatisticsLink({ onPress }: { onPress: () => void }) {
       hitSlop={12}
       className="flex-row items-center gap-1 active:opacity-60"
     >
-      <Text className="text-sm font-semibold" style={{ color: colors.primary }}>
+      <Text className="text-sm font-semibold" style={{ color: colors.primaryText }}>
         See statistics
       </Text>
-      <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+      <Ionicons name="chevron-forward" size={14} color={colors.primaryText} />
     </Pressable>
   );
 }
@@ -118,7 +118,7 @@ function CreditCard({ wallet, onSeeStatistics }: FlowCardProps) {
             <Amount
               value={formatCurrency(usage.limit)}
               className="text-xl font-bold"
-              color={colors.primary}
+              color={colors.primaryText}
             />
           ) : (
             <Text className="text-lg text-text-tertiary">Not set</Text>
@@ -163,7 +163,7 @@ function StatementItem({ label, value, subtext }: StatementItemProps) {
   return (
     <View className="flex-1 gap-1">
       <View className="flex-row items-center gap-2">
-        <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+        <Ionicons name="calendar-outline" size={18} color={colors.primaryText} />
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit

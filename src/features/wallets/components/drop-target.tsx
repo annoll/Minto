@@ -119,7 +119,7 @@ export function GlowRing({ glow, top }: { glow: SharedValue<number>; top: number
           height: MINI_CARD_HEIGHT + 8,
           borderRadius: 18,
           borderWidth: 2,
-          borderColor: colors.primary,
+          borderColor: colors.primaryText,
         },
         style,
       ]}
@@ -136,7 +136,7 @@ function Chevron({ index, phase }: { index: number; phase: SharedValue<number> }
 
   return (
     <Animated.View style={[{ marginHorizontal: -3 }, style]}>
-      <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+      <Ionicons name="chevron-forward" size={20} color={colors.primaryText} />
     </Animated.View>
   );
 }

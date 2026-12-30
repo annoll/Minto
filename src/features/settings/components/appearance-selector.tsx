@@ -33,7 +33,7 @@ export function AppearanceSelector() {
             <Ionicons
               name={option.icon}
               size={22}
-              color={selected ? colors.primary : colors.textSecondary}
+              color={selected ? colors.primaryText : colors.textSecondary}
             />
             <Text
               className={`text-sm ${selected ? "font-semibold text-text-primary" : "text-text-secondary"}`}

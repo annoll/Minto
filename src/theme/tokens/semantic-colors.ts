@@ -1,3 +1,4 @@
+import { accents } from "./accents";
 import { palette } from "./colors";
 
 export const lightColors = {
@@ -10,10 +11,7 @@ export const lightColors = {
   textTertiary: palette.neutral[500],
   textInverse: palette.neutral[0],
 
-  primary: palette.green[500],
-  primaryPressed: palette.green[600],
-  primarySubtle: palette.green[50],
-  onPrimary: palette.neutral[0],
+  ...accents.green.light,
 
   border: palette.neutral[200],
   borderStrong: palette.neutral[300],
@@ -37,10 +35,7 @@ export const darkColors = {
   textTertiary: palette.neutral[400],
   textInverse: palette.neutral[950],
 
-  primary: palette.green[400],
-  primaryPressed: palette.green[300],
-  primarySubtle: palette.green[900],
-  onPrimary: palette.neutral[950],
+  ...accents.green.dark,
 
   border: palette.neutral[800],
   borderStrong: palette.neutral[700],

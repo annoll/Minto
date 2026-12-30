@@ -1,6 +1,5 @@
 import type { ComponentProps } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { palette } from "../../theme";
 import { useTheme } from "../../theme/theme-provider";
 import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
@@ -31,9 +30,9 @@ export function FilterChip({
   const isSmall = size === "sm";
   const height = isSmall ? 30 : 36;
 
-  // Selected chips are filled with the primary color. Light mode uses the
-  // shade one step darker, so the small white label stays readable.
-  const selectedColor = mode === "dark" ? colors.primary : palette.green[600];
+  // Selected chips are filled with the accent. Light mode uses the deeper shade
+  // for contrast.
+  const selectedColor = mode === "dark" ? colors.primary : colors.primaryPressed;
   const contentColor = selected ? colors.onPrimary : colors.textSecondary;
 
   return (

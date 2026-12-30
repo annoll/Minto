@@ -196,7 +196,7 @@ export function FloatingActionButton() {
               className="flex-row items-center gap-3 rounded-2xl px-3 active:bg-surface-secondary"
               style={{ height: 64 }}
             >
-              <Icon size={24} color={colors.primary} />
+              <Icon size={24} color={colors.primaryText} />
               <Text className="text-sm font-semibold text-text-primary">{label}</Text>
             </Pressable>
           ))}

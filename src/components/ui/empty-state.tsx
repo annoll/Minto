@@ -44,10 +44,10 @@ export function EmptyState({
           <Ionicons
             name={icon}
             size={plain ? (compact ? 32 : 48) : compact ? 22 : 28}
-            color={plain ? colors.textTertiary : colors.primary}
+            color={plain ? colors.textTertiary : colors.primaryText}
           />
         ) : (
-          <Text className="text-2xl text-primary">✳</Text>
+          <Text className="text-2xl text-primary-text">✳</Text>
         )}
       </View>
 

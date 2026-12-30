@@ -119,7 +119,7 @@ export function WalletSelector({
                   padding: 2,
                   borderWidth: 2,
                   borderRadius: 18,
-                  borderColor: isSelected ? colors.primary : "transparent",
+                  borderColor: isSelected ? colors.primaryText : "transparent",
                 }}
               >
                 <MiniWalletCard wallet={wallet} />

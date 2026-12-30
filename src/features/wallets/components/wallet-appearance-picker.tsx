@@ -176,7 +176,7 @@ export function WalletAppearancePicker({
                         height: LOGO_RING,
                         borderRadius: 16,
                         borderWidth: 2,
-                        borderColor: isSelected ? colors.primary : "transparent",
+                        borderColor: isSelected ? colors.primaryText : "transparent",
                         alignItems: "center",
                         justifyContent: "center",
                       }}

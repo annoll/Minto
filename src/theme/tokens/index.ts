@@ -1,4 +1,5 @@
 export * from "./colors";
+export * from "./accents";
 export * from "./semantic-colors";
 export * from "./spacing";
 export * from "./radius";

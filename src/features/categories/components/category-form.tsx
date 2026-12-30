@@ -179,7 +179,7 @@ export function CategoryForm({
                     <Ionicons
                       name={option.icon}
                       size={24}
-                      color={selected ? colors.primary : colors.textSecondary}
+                      color={selected ? colors.primaryText : colors.textSecondary}
                     />
                   </View>
                 </PressableScale>

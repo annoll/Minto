@@ -34,7 +34,7 @@ export function CategoryIcon({ icon, color, size = "md" }: CategoryIconProps) {
       <Ionicons
         name={(icon ?? "grid") as ComponentProps<typeof Ionicons>["name"]}
         size={sizes[size].icon}
-        color={color ?? colors.primary}
+        color={color ?? colors.primaryText}
       />
     </View>
   );

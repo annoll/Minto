@@ -32,7 +32,7 @@ const textVariants: Record<ButtonVariant, string> = {
   primary: "text-on-primary",
   secondary: "text-text-primary",
   outline: "text-text-primary",
-  ghost: "text-primary",
+  ghost: "text-primary-text",
   danger: "text-white",
 };
 
@@ -65,7 +65,7 @@ export function Button({
     primary: colors.onPrimary,
     secondary: colors.textPrimary,
     outline: colors.textPrimary,
-    ghost: colors.primary,
+    ghost: colors.primaryText,
     danger: "#FFFFFF",
   };
   const isDisabled = disabled || loading;
@@ -90,7 +90,13 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === "primary" || variant === "danger" ? "#FFFFFF" : "#16A36A"}
+          color={
+            variant === "danger"
+              ? "#FFFFFF"
+              : variant === "primary"
+                ? colors.onPrimary
+                : colors.primaryText
+          }
         />
       ) : (
         <>

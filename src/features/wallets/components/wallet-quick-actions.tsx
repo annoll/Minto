@@ -38,7 +38,7 @@ function Action({
       accessibilityLabel={label}
       className="min-h-16 flex-1 items-center justify-center gap-1 rounded-2xl bg-surface py-3"
     >
-      <Ionicons name={icon} size={22} color={colors.primary} />
+      <Ionicons name={icon} size={22} color={colors.primaryText} />
       <Text numberOfLines={1} className="text-xs font-semibold text-text-primary">
         {label}
       </Text>
