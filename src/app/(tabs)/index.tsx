@@ -2,8 +2,10 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useRef, type ReactNode } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/theme-provider";
+import { Appear } from "@/components/ui/appear";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TOP_FADE_HEIGHT } from "@/components/ui/top-fade";
@@ -23,7 +25,15 @@ export default function HomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const userName = useNameStore((state) => state.name);
-  const isEmpty = useIsHomeEmpty();
+  const { isEmpty, hasGoals } = useIsHomeEmpty();
+  // Sections fade in only when the first data replaces the empty Home, not on
+  // every launch.
+  const wasEmpty = useRef(false);
+  if (isEmpty) wasEmpty.current = true;
+
+  function reveal(index: number, section: ReactNode) {
+    return wasEmpty.current ? <Appear index={index}>{section}</Appear> : section;
+  }
 
   const now = new Date();
   const date = new Intl.DateTimeFormat("en-GB", {
@@ -107,24 +117,27 @@ export default function HomeScreen() {
               {isEmpty === false ? (
                 <>
                   <HomeSummary />
-                  <OverviewCards />
-                  <BudgetCard />
-                  <GoalsSection />
+                  {reveal(1, <OverviewCards />)}
+                  {reveal(2, <BudgetCard />)}
+                  {hasGoals ? reveal(3, <GoalsSection />) : null}
 
-                  <View className="flex-row items-center justify-between pl-5 pr-2">
-                    <Text
-                      accessibilityRole="header"
-                      className="text-lg font-bold text-text-primary"
-                    >
-                      Recent transactions
-                    </Text>
-                    <Button
-                      title="See all"
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => router.navigate("/history")}
-                    />
-                  </View>
+                  {reveal(
+                    4,
+                    <View className="flex-row items-center justify-between pl-5 pr-2">
+                      <Text
+                        accessibilityRole="header"
+                        className="text-lg font-bold text-text-primary"
+                      >
+                        Recent transactions
+                      </Text>
+                      <Button
+                        title="See all"
+                        variant="ghost"
+                        size="sm"
+                        onPress={() => router.navigate("/history")}
+                      />
+                    </View>,
+                  )}
                 </>
               ) : null}
             </View>

@@ -18,7 +18,7 @@ const MASCOT_SIZE = 128;
 const AMOUNT_HEIGHT = Math.round(fontSize["5xl"] * 1.25);
 
 /**
- * The top of Home: Minto on the left, the net balance on the right. Tapping
+ * The top of Home: Minto on the left, the net balance beside it. Tapping
  * Minto opens the wardrobe; tapping the balance hides or shows it.
  */
 export function BalanceHero() {
@@ -55,7 +55,7 @@ export function BalanceHero() {
               ? "Net balance, hidden. Show it"
               : `Net balance, ${formatCurrency(balance)}. Hide it`
         }
-        className="flex-1 items-end gap-1 active:opacity-70"
+        className="flex-1 items-start gap-1 active:opacity-70"
       >
         <View className="flex-row items-center gap-1.5">
           <Text className="text-sm font-medium text-text-secondary">Net balance</Text>
@@ -70,7 +70,7 @@ export function BalanceHero() {
         </View>
 
         {error ? (
-          <Text className="text-right text-sm text-expense">
+          <Text className="text-sm text-expense">
             Couldn't load your balance.
           </Text>
         ) : !isReady ? (
@@ -85,7 +85,7 @@ export function BalanceHero() {
             </Text>
           </View>
         ) : (
-          <RollingAmount value={balance} maxSize={fontSize["5xl"]} />
+          <RollingAmount value={balance} maxSize={fontSize["5xl"]} align="left" />
         )}
       </Pressable>
     </View>

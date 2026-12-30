@@ -86,13 +86,15 @@ type RollingAmountProps = {
   value: number;
   /** The largest font size. It shrinks to fit a long amount. */
   maxSize: number;
+  /** Which side of its space it sits on. */
+  align?: "left" | "right";
 };
 
 /**
  * A large money amount whose digits roll to their new value. It takes the
- * width of its parent and sits at the right of it.
+ * width of its parent and sits at the right of it, unless `align` says left.
  */
-export function RollingAmount({ value, maxSize }: RollingAmountProps) {
+export function RollingAmount({ value, maxSize, align = "right" }: RollingAmountProps) {
   const [width, setWidth] = useState(0);
   const { sign, whole, cents } = splitCentavos(value);
   const pesos = `${sign}₱${whole}`;
@@ -109,7 +111,7 @@ export function RollingAmount({ value, maxSize }: RollingAmountProps) {
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       // Keeps the space while the width is being measured.
       style={{ alignSelf: "stretch", minHeight: Math.round(maxSize * 1.25) }}
-      className="flex-row items-center justify-end"
+      className={`flex-row items-center ${align === "left" ? "justify-start" : "justify-end"}`}
     >
       {width > 0 ? (
         <View

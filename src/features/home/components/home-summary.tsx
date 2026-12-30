@@ -1,20 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import Animated, {
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from "react-native-reanimated";
+import { Appear } from "@/components/ui/appear";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { Text } from "@/components/ui/text";
 import { useTransactions } from "@/features/transactions/hooks/use-transactions";
 import { WalletCardChip } from "@/features/wallets/components/wallet-card-chip";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { formatCurrency } from "@/lib/utils/format-currency";
-import { useFadeStyle, useSlideStyle } from "@/theme/reanimated-animations";
-import { getTimingConfig } from "@/theme/reanimated-motion";
-import { duration } from "@/theme/tokens";
 import { buildSummary, type SummarySentence } from "../utils/summary";
 import { CategoryStack } from "./category-stack";
 
@@ -41,28 +34,6 @@ function whenDue(days: number) {
   if (days === 0) return "today";
   if (days === 1) return "tomorrow";
   return `in ${days} days`;
-}
-
-/** How far below its place a sentence starts. */
-const RISE = 8;
-
-/**
- * Fades and lifts its content into place once, each `index` a beat after the
- * one before. It waits a moment first, so a closing screen doesn't hide it.
- */
-function Appear({ index, children }: { index: number; children: ReactNode }) {
-  const progress = useSharedValue(0);
-  const fade = useFadeStyle(progress);
-  const slide = useSlideStyle(progress, RISE);
-
-  useEffect(() => {
-    progress.value = withDelay(
-      duration.moderate + index * duration.instant,
-      withTiming(1, getTimingConfig("normal", "enter")),
-    );
-  }, [index, progress]);
-
-  return <Animated.View style={[fade, slide]}>{children}</Animated.View>;
 }
 
 type SentenceProps = {
