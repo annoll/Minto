@@ -1,5 +1,9 @@
+import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Text } from "./text";
+
+/** Local data usually arrives sooner than this, so nothing flashes. */
+const SHOW_AFTER_MS = 300;
 
 type LoadingStateProps = {
   message?: string;
@@ -10,6 +14,13 @@ export function LoadingState({
   message = "Loading...",
   fullScreen = false,
 }: LoadingStateProps) {
+  const [isSlow, setIsSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), SHOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <View
       className={[
@@ -17,9 +28,13 @@ export function LoadingState({
         fullScreen ? "flex-1 bg-background" : "py-8",
       ].join(" ")}
     >
-      <ActivityIndicator size="small" color="#16A36A" />
+      {isSlow ? (
+        <>
+          <ActivityIndicator size="small" color="#16A36A" />
 
-      <Text className="text-sm text-text-secondary">{message}</Text>
+          <Text className="text-sm text-text-secondary">{message}</Text>
+        </>
+      ) : null}
     </View>
   );
 }

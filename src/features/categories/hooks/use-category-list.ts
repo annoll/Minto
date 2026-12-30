@@ -6,7 +6,8 @@ import { listSubcategories } from "../services/category-service";
 
 /**
  * The categories and subcategories of one type, reloaded every time the screen
- * comes into focus. Undefined while loading.
+ * comes into focus. Undefined until the first load; while the other type loads,
+ * the previous one stays.
  */
 export function useCategoryList(type: EntryType) {
   const [data, setData] = useState<{ rows: Category[]; subcategories: Category[] }>();
@@ -30,12 +31,9 @@ export function useCategoryList(type: EntryType) {
 
   useFocusEffect(reload);
 
-  // Rows of the other type are never shown while these load.
-  const isCurrent = !!data?.rows.every((row) => row.type === type);
-
   return {
-    categories: isCurrent ? data?.rows : undefined,
-    subcategories: isCurrent ? (data?.subcategories ?? []) : [],
+    categories: data?.rows,
+    subcategories: data?.subcategories ?? [],
     error,
     reload,
   };
