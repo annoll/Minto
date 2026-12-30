@@ -5,12 +5,15 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/theme-provider";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TOP_FADE_HEIGHT } from "@/components/ui/top-fade";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { BalanceHero } from "@/features/home/components/balance-hero";
 import { BudgetCard } from "@/features/home/components/budget-card";
 import { GoalsSection } from "@/features/home/components/goals-section";
 import { HomeSummary } from "@/features/home/components/home-summary";
 import { OverviewCards } from "@/features/home/components/overview-cards";
+import { useIsHomeEmpty } from "@/features/home/hooks/use-is-home-empty";
 import { useNameStore } from "@/features/profile/name-store";
 
 const RECENT_COUNT = 5;
@@ -20,6 +23,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const userName = useNameStore((state) => state.name);
+  const isEmpty = useIsHomeEmpty();
 
   const now = new Date();
   const date = new Intl.DateTimeFormat("en-GB", {
@@ -74,37 +78,59 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Everything under the greeting scrolls together. The bottom inset
-          leaves room for the floating tab bar. */}
-      <TransactionList
-        limit={RECENT_COUNT}
-        bottomInset={insets.bottom + 110}
-        fade
-        header={
-          <View className="gap-4">
-            <BalanceHero />
-            <HomeSummary />
-            <OverviewCards />
-            <BudgetCard />
-            <GoalsSection />
-
-            <View className="flex-row items-center justify-between pl-5 pr-2">
-              <Text
-                accessibilityRole="header"
-                className="text-lg font-bold text-text-primary"
-              >
-                Recent transactions
-              </Text>
-              <Button
-                title="See all"
-                variant="ghost"
-                size="sm"
-                onPress={() => router.navigate("/history")}
-              />
-            </View>
+      {isEmpty ? (
+        // Only Minto and the balance, with what to do next in the middle.
+        <View
+          className="flex-1"
+          style={{ paddingTop: TOP_FADE_HEIGHT, paddingBottom: insets.bottom + 110 }}
+        >
+          <BalanceHero />
+          <View className="flex-1 justify-center">
+            <EmptyState
+              plain
+              icon="newspaper-outline"
+              title="Nothing here yet"
+              description="Add a wallet, then tap + to record your first expense or income. Your summary will show up here."
+            />
           </View>
-        }
-      />
+        </View>
+      ) : (
+        // Everything under the greeting scrolls together. The bottom inset
+        // leaves room for the floating tab bar.
+        <TransactionList
+          limit={RECENT_COUNT}
+          bottomInset={insets.bottom + 110}
+          fade
+          header={
+            <View className="gap-4">
+              <BalanceHero />
+              {isEmpty === false ? (
+                <>
+                  <HomeSummary />
+                  <OverviewCards />
+                  <BudgetCard />
+                  <GoalsSection />
+
+                  <View className="flex-row items-center justify-between pl-5 pr-2">
+                    <Text
+                      accessibilityRole="header"
+                      className="text-lg font-bold text-text-primary"
+                    >
+                      Recent transactions
+                    </Text>
+                    <Button
+                      title="See all"
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => router.navigate("/history")}
+                    />
+                  </View>
+                </>
+              ) : null}
+            </View>
+          }
+        />
+      )}
     </View>
   );
 }

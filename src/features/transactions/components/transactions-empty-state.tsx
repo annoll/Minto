@@ -5,7 +5,8 @@ export function TransactionsEmptyState() {
   return (
     <EmptyState
       compact
-      icon="newspaper"
+      plain
+      icon="newspaper-outline"
       title="No transactions yet"
       description="Your transaction history will show up here."
     />

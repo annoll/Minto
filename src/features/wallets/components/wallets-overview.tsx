@@ -42,12 +42,17 @@ export function WalletsOverview({
 
   if (wallets.length === 0) {
     return (
-      <EmptyState
-        title="No wallets yet"
-        description="Add a wallet to start tracking your money."
-        actionLabel="Add your first wallet"
-        onAction={onAddWallet}
-      />
+      // In the middle of what the tab bar leaves free.
+      <View className="flex-1 justify-center" style={{ paddingBottom: bottomInset }}>
+        <EmptyState
+          plain
+          icon="wallet-outline"
+          title="No wallets yet"
+          description="Add your cash, bank or e-wallet to see your balance and track where your money goes."
+          actionLabel="Add your first wallet"
+          onAction={onAddWallet}
+        />
+      </View>
     );
   }
 
