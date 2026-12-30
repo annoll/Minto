@@ -16,7 +16,7 @@ const PERIODS = [
   { value: "year", label: "Year" },
 ] as const;
 
-const CHART_HEIGHT = 56;
+const CHART_HEIGHT = 112;
 
 function Section({
   title,
@@ -77,7 +77,7 @@ function CashflowBars({ buckets }: { buckets: readonly CashflowBucket[] }) {
             ].map((bar) => (
               <View
                 key={bar.color}
-                className="w-1.5 rounded-t-full"
+                className="w-2 rounded-t-full"
                 style={{ height: heightOf(bar.value), backgroundColor: bar.color }}
               />
             ))}
