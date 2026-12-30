@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   View,
@@ -99,7 +99,8 @@ function MiniFace({ wallet, color }: { wallet: Wallet; color: string }) {
 
 /**
  * Wallet details that open from the tapped card on the same screen: the card
- * grows from where it was into the header card while the rest fades in.
+ * grows from where it was into the header card. The details load after that, so
+ * that the work never drops frames from the morph, then fade in.
  * Mount it to open it; it calls `onClosed` when it has shrunk back.
  */
 export function WalletDetailsOverlay({
@@ -122,9 +123,25 @@ export function WalletDetailsOverlay({
   const cardTop = headerTop + HEADER_HEIGHT + 16;
   const startScale = origin.width / targetWidth;
 
+  const [isSettled, setIsSettled] = useState(false);
+  const reveal = useSharedValue(0);
+
   useEffect(() => {
-    progress.value = withTiming(1, getTimingConfig("moderate", "standard"));
+    progress.value = withTiming(
+      1,
+      getTimingConfig("moderate", "standard"),
+      (finished) => {
+        // Not finished if it was closed on the way.
+        if (finished) scheduleOnRN(setIsSettled, true);
+      },
+    );
   }, [progress]);
+
+  useEffect(() => {
+    if (isSettled) {
+      reveal.value = withTiming(1, getTimingConfig("normal", "enter"));
+    }
+  }, [isSettled, reveal]);
 
   // The tab bar slides away while the details are open and comes back as they close.
   const setTabBarHidden = useTabBarStore((store) => store.setHidden);
@@ -206,18 +223,12 @@ export function WalletDetailsOverlay({
     opacity: interpolate(progress.value, [0.4, 1], [0, 1], Extrapolation.CLAMP),
   }));
 
+  // Fades in once loaded, and out with the card as it closes.
   const contentStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.5, 1], [0, 1], Extrapolation.CLAMP),
-    transform: [
-      {
-        translateY: interpolate(
-          progress.value,
-          [0.5, 1],
-          [16, 0],
-          Extrapolation.CLAMP,
-        ),
-      },
-    ],
+    opacity:
+      reveal.value *
+      interpolate(progress.value, [0.5, 1], [0, 1], Extrapolation.CLAMP),
+    transform: [{ translateY: (1 - reveal.value) * 16 }],
   }));
 
   return (
@@ -335,20 +346,22 @@ export function WalletDetailsOverlay({
           contentStyle,
         ]}
       >
-        <TransactionList
-          walletId={wallet.id}
-          version={wallet.updatedAt}
-          bottomInset={insets.bottom + 24}
-          fade
-          header={
-            <View className="gap-5 pb-1">
-              <View className="px-5">
-                <WalletDetailsCards wallet={wallet} />
+        {isSettled ? (
+          <TransactionList
+            walletId={wallet.id}
+            version={wallet.updatedAt}
+            bottomInset={insets.bottom + 24}
+            fade
+            header={
+              <View className="gap-5 pb-1">
+                <View className="px-5">
+                  <WalletDetailsCards wallet={wallet} />
+                </View>
+                <RecentHeading />
               </View>
-              <RecentHeading />
-            </View>
-          }
-        />
+            }
+          />
+        ) : null}
       </Animated.View>
     </View>
   );
