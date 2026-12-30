@@ -2,7 +2,6 @@ import { useState, type ComponentProps } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Href } from "expo-router";
-import { MenuRow } from "@/components/ui/menu-row";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/text";
@@ -33,7 +32,7 @@ function ActionTile({ label, icon, onPress }: ActionTileProps) {
   );
 }
 
-/** Importing, backing up and deleting, as cards on the Settings screen. */
+/** Importing and backing up, as cards on the Settings screen. */
 export function DataSection({ onOpen }: { onOpen: (href: Href) => void }) {
   const { colors } = useTheme();
   const [isExportingJson, setIsExportingJson] = useState(false);
@@ -99,14 +98,6 @@ export function DataSection({ onOpen }: { onOpen: (href: Href) => void }) {
           </View>
         </Section>
       </View>
-
-      <MenuRow
-        label="Delete all data"
-        description="Permanently remove your records"
-        icon="trash-outline"
-        danger
-        onPress={() => onOpen("/data/delete")}
-      />
 
       <ExportJsonSheet visible={isExportingJson} onClose={() => setIsExportingJson(false)} />
     </View>

@@ -4,11 +4,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Href } from "expo-router";
 import { ScreenHeader } from "@/components/layout/screen-header";
+import { MenuRow } from "@/components/ui/menu-row";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/text";
 import { DataSection } from "@/features/data-management/components/data-section";
 import { useTheme } from "@/theme/theme-provider";
+import { AboutCard } from "./about-card";
 import { AccentSelector } from "./accent-selector";
 import { AppearanceSelector } from "./appearance-selector";
 import { ExpandableRow } from "./expandable-row";
@@ -55,7 +57,7 @@ type SettingsViewProps = {
   onOpen: (href: Href) => void;
 };
 
-/** The user's name, appearance, what they manage, then their data. */
+/** The user's name, appearance, what they manage, their data, then about Minto. */
 export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -99,6 +101,17 @@ export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
       </View>
 
       <DataSection onOpen={onOpen} />
+
+      <AboutCard />
+
+      {/* Last on purpose, away from everyday settings. */}
+      <MenuRow
+        label="Delete all data"
+        description="Permanently remove your records"
+        icon="trash-outline"
+        danger
+        onPress={() => onOpen("/data/delete")}
+      />
     </ScrollView>
   );
 }
