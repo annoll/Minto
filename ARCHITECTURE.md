@@ -81,8 +81,9 @@ src/app/
 └── wardrobe.tsx           Pushed: dress the mascot
 ```
 
-Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error or loading
-state until migrations succeed, then renders `ThemeProvider` and the `Stack`.
+Startup flow: `_layout.tsx` runs `useMigrations(db, migrations)`. It shows an error
+screen if migrations fail; until they and the fonts are ready the native splash screen stays up (`expo-splash-screen`,
+configured in `app.json`). Then it renders `ThemeProvider` and the `Stack`.
 
 ## Feature-Based Architecture
 

@@ -6,6 +6,8 @@ import { Rubik_600SemiBold } from "@expo-google-fonts/rubik/600SemiBold";
 import { Rubik_700Bold } from "@expo-google-fonts/rubik/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
@@ -15,6 +17,9 @@ import migrations from "../../drizzle/migrations";
 import { ToastProvider } from "../components/ui/toast";
 import { NavigationTheme } from "../theme/navigation-theme";
 import { ThemeProvider } from "../theme/theme-provider";
+
+// The splash stays up until the database and fonts are ready.
+SplashScreen.preventAutoHideAsync();
 
 // Forms slide up over the screen; the others are pushed in from the right.
 const MODAL = { presentation: "modal", animation: "slide_from_bottom" } as const;
@@ -28,6 +33,11 @@ export default function RootLayout() {
     Rubik_600SemiBold,
     Rubik_700Bold,
   });
+
+  // The error screen has to be seen too.
+  useEffect(() => {
+    if (error) SplashScreen.hide();
+  }, [error]);
 
   if (error) {
     return (
@@ -43,18 +53,10 @@ export default function RootLayout() {
   }
 
   // If the fonts fail to load, carry on with the system font instead of blocking the app.
-  if (!success || (!fontsLoaded && !fontError)) {
-    return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <Text className="text-base font-semibold text-green-800">
-          Preparing Minto...
-        </Text>
-      </View>
-    );
-  }
+  if (!success || (!fontsLoaded && !fontError)) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} onLayout={() => SplashScreen.hide()}>
     <ThemeProvider>
       <NavigationTheme>
       <ToastProvider>
