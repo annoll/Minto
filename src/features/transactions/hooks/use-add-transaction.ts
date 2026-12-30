@@ -33,6 +33,7 @@ export function useAddTransaction(
   initialType: AddType,
   wallets: Wallet[],
   onSaved: () => void,
+  initialWalletId: string | null = null,
 ) {
   const toast = useToast();
   const react = useMascotStore((state) => state.react);
@@ -40,8 +41,8 @@ export function useAddTransaction(
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
-  const [walletId, setWalletId] = useState<string | null>(null);
-  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [walletId, setWalletId] = useState<string | null>(initialWalletId);
+  const [sourceId, setSourceId] = useState<string | null>(initialWalletId);
   const [destinationId, setDestinationId] = useState<string | null>(null);
   const [date, setDate] = useState<Date | null>(null);
   const [note, setNote] = useState("");

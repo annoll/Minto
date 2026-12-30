@@ -151,12 +151,7 @@ export function WalletStatistics({ wallet }: { wallet: Wallet }) {
   }
 
   const percentOf = (value: number) => `${Math.round((value / stats.moneyOut) * 100)}%`;
-  const transfers = [
-    stats.transfersIn > 0 ? `${formatCurrency(stats.transfersIn)} in` : null,
-    stats.transfersOut > 0 ? `${formatCurrency(stats.transfersOut)} out` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const hasTransfers = stats.transfersIn > 0 || stats.transfersOut > 0;
 
   return (
     <View className="gap-3 pb-1">
@@ -246,11 +241,20 @@ export function WalletStatistics({ wallet }: { wallet: Wallet }) {
               />
               <Stat label="Transactions" value={String(stats.count)} />
             </View>
-            {/* A credit card's transfers are its payments, shown above. */}
-            {!isCredit && transfers ? (
-              <Text className="text-xs text-text-secondary">Transfers: {transfers}</Text>
-            ) : null}
           </Section>
+
+          {/* A credit card's transfers are its payments, shown under Cashflow. */}
+          {!isCredit && hasTransfers ? (
+            <Section title="Transfers">
+              <View className="flex-row gap-3">
+                <Stat label="Received" value={formatCurrency(stats.transfersIn)} />
+                <Stat label="Sent" value={formatCurrency(stats.transfersOut)} />
+              </View>
+              <Text className="text-xs text-text-tertiary">
+                Between your wallets, so not counted as income or expense.
+              </Text>
+            </Section>
+          ) : null}
         </>
       )}
     </View>

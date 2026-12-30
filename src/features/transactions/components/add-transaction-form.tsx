@@ -31,12 +31,15 @@ const TYPE_OPTIONS = [
 
 type AddTransactionFormProps = {
   initialType: AddType;
+  /** Starts selected, when opened from that wallet. */
+  initialWalletId?: string;
   onClose: () => void;
   onAddWallet: () => void;
 };
 
 export function AddTransactionForm({
   initialType,
+  initialWalletId,
   onClose,
   onAddWallet,
 }: AddTransactionFormProps) {
@@ -44,7 +47,7 @@ export function AddTransactionForm({
   // The note uses the system keyboard, so the keypad gets out of the way.
   const [isTypingNote, setIsTypingNote] = useIsTyping();
   const { wallets, isLoading, error: walletsError } = useWallets();
-  const form = useAddTransaction(initialType, wallets, onClose);
+  const form = useAddTransaction(initialType, wallets, onClose, initialWalletId);
   const isTransfer = form.type === "transfer";
   // Transfers have no category; the expense ones stay loaded behind that tab.
   const { categories, error: categoriesError } = useCategories(

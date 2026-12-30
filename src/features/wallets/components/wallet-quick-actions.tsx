@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { Text } from "@/components/ui/text";
@@ -38,21 +39,32 @@ function Action({
       className="min-h-16 flex-1 items-center justify-center gap-1 rounded-2xl bg-surface py-3"
     >
       <Ionicons name={icon} size={22} color={colors.primary} />
-      <Text className="text-sm font-semibold text-text-primary">{label}</Text>
+      <Text numberOfLines={1} className="text-xs font-semibold text-text-primary">
+        {label}
+      </Text>
     </PressableScale>
   );
 }
 
-/** Shortcuts on the details: credit wallets get paid, the rest move money. */
+/** Shortcuts on the details. Credit wallets get paid instead of receiving money. */
 export function WalletQuickActions({ wallet, wallets, onChanged }: WalletQuickActionsProps) {
   const [isTransferring, setIsTransferring] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
+  const router = useRouter();
+
+  const add = (type: "expense" | "income") =>
+    router.push({
+      pathname: "/transactions/create",
+      params: { type, walletId: wallet.id },
+    });
 
   return (
-    <View className="flex-row gap-3">
+    <View className="flex-row gap-2">
+      <Action label="Expense" icon="arrow-up" onPress={() => add("expense")} />
       {wallet.type !== "credit" ? (
         <>
+          <Action label="Income" icon="arrow-down" onPress={() => add("income")} />
           <Action label="Transfer" icon="swap-horizontal" onPress={() => setIsTransferring(true)} />
           <Action label="Adjust" icon="options-outline" onPress={() => setIsAdjusting(true)} />
         </>
