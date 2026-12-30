@@ -9,7 +9,7 @@ import { ScreenHeader } from "../../components/layout/screen-header";
 import {
   getWalletCardWidth,
   WALLET_CARD_HEIGHT,
-} from "../../features/wallets/components/wallet-card-carousel";
+} from "../../features/wallets/utils/card-size";
 import {
   WalletDetailsOverlay,
   type Rect,
@@ -46,7 +46,7 @@ export default function WalletsScreen() {
       wallet,
       origin: {
         x: (windowWidth - getWalletCardWidth(windowWidth)) / 2,
-        y: insets.top + 130,
+        y: insets.top + 134,
         width: getWalletCardWidth(windowWidth),
         height: WALLET_CARD_HEIGHT,
       },

@@ -14,6 +14,7 @@ import {
 import { createWallet, updateWallet } from "@/features/wallets/services/wallet-service";
 import type { Wallet } from "@/features/wallets/types";
 import { createWalletId } from "@/features/wallets/utils/create-wallet-id";
+import { useWalletSelection } from "@/features/wallets/wallet-selection-store";
 import { getEditFormValues } from "@/features/wallets/utils/edit-form-values";
 import {
   validateWalletForm,
@@ -170,12 +171,15 @@ export function useWalletForm({ onSaved, wallet }: UseWalletFormOptions) {
       if (wallet) {
         await updateWallet(wallet.id, details);
       } else {
+        const id = createWalletId();
+
         await createWallet({
           ...details,
-          id: createWalletId(),
+          id,
           type: result.data.type,
           startingBalance: result.data.startingBalance,
         });
+        useWalletSelection.getState().show(id);
       }
 
       toast.success({

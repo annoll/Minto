@@ -1,4 +1,4 @@
-import { useRef, type ComponentRef } from "react";
+import { useEffect, useRef, type ComponentRef } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import Animated, {
   Extrapolation,
@@ -18,20 +18,15 @@ import { isWalletBrandKey } from "../data/wallet-brands";
 import { useHiddenAmounts } from "../hidden-amounts-store";
 import type { Wallet } from "../types";
 import { getCardAmount } from "../utils/card-amount";
+import { getWalletCardWidth, WALLET_CARD_HEIGHT } from "../utils/card-size";
 import { WalletCardBackground } from "./wallet-card-background";
 import { WalletCardFace } from "./wallet-card-face";
 import type { Rect } from "./wallet-details-overlay";
 
-export const WALLET_CARD_HEIGHT = 196;
 const CARD_RADIUS = 24;
 const GAP = 8;
 /** Pulls a turned card back into view, as shrinking it moved its edge away. */
 const PEEK_SHIFT = 22;
-
-/** The selected card's width: the rest of the screen shows its neighbours. */
-export function getWalletCardWidth(windowWidth: number) {
-  return Math.round(windowWidth * 0.7);
-}
 
 type CarouselCardProps = {
   wallet: Wallet;
@@ -125,23 +120,51 @@ export function WalletCardCarousel({
   const snap = width + GAP;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const offset = useSharedValue(selectedIndex * snap);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    offset.value = event.contentOffset.x;
+  // Set by a swipe or a tap, so that following the selection never changes it.
+  const byUser = useSharedValue(false);
+  const onScroll = useAnimatedScrollHandler({
+    onBeginDrag: () => {
+      byUser.value = true;
+    },
+    onScroll: (event) => {
+      offset.value = event.contentOffset.x;
+    },
   });
   const lastIndex = wallets.length - 1;
 
+  // Only once a card has come to rest: changing it mid-swipe would reload the
+  // rows under the carousel and stutter the animation. -1 while moving.
   useAnimatedReaction(
-    () => Math.min(Math.max(Math.round(offset.value / snap), 0), lastIndex),
+    () => {
+      const nearest = Math.min(Math.max(Math.round(offset.value / snap), 0), lastIndex);
+
+      return Math.abs(offset.value - nearest * snap) < 2 ? nearest : -1;
+    },
     (current, previous) => {
-      if (previous !== null && current !== previous) {
+      if (byUser.value && previous !== null && current !== previous && current >= 0) {
         scheduleOnRN(onSelectedIndexChange, current);
       }
     },
   );
 
+  // Follows a selection made elsewhere, such as a wallet that was just added.
+  const jumpToSelected = () => {
+    const x = selectedIndex * snap;
+    if (Math.abs(offset.value - x) < 2) return;
+
+    scheduleOnUI(() => {
+      "worklet";
+      byUser.value = false;
+      scrollTo(scrollRef, x, 0, false);
+    });
+  };
+
+  useEffect(jumpToSelected, [selectedIndex, snap]);
+
   function show(index: number) {
     scheduleOnUI(() => {
       "worklet";
+      byUser.value = true;
       scrollTo(scrollRef, index * snap, 0, true);
     });
   }
@@ -151,6 +174,8 @@ export function WalletCardCarousel({
       ref={scrollRef}
       horizontal
       onScroll={onScroll}
+      // A new card is only there to scroll to once it has been laid out.
+      onContentSizeChange={jumpToSelected}
       scrollEventThrottle={16}
       snapToInterval={snap}
       decelerationRate="fast"

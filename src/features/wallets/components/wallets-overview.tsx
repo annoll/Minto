@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { View } from "react-native";
 import { EmptyState } from "../../../components/ui";
 import { Text } from "@/components/ui/text";
@@ -6,11 +5,11 @@ import type { Wallet } from "../types";
 import {
   filterWallets,
   getWalletFilterOptions,
-  type WalletFilter,
 } from "../utils/wallet-filter";
 import { RecentHeading } from "@/features/transactions/components/recent-heading";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
-import { TransactionsEmptyState } from "@/features/transactions/components/transactions-empty-state";
+import { useWalletSelection } from "../wallet-selection-store";
+import { WALLET_CARD_HEIGHT } from "../utils/card-size";
 import { WalletCardCarousel } from "./wallet-card-carousel";
 import type { Rect } from "./wallet-details-overlay";
 import { WalletFilterBar } from "./wallet-filter-bar";
@@ -32,8 +31,7 @@ export function WalletsOverview({
   onOpenWallet,
   bottomInset = 0,
 }: WalletsOverviewProps) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [filter, setFilter] = useState<WalletFilter>("all");
+  const { filter, selectedId, setFilter, select } = useWalletSelection();
 
   if (wallets.length === 0) {
     return (
@@ -55,38 +53,20 @@ export function WalletsOverview({
   // Restoring the last archived wallet removes the "Archived" chip.
   const activeFilter = filter === "archived" && !hasArchived ? "all" : filter;
   const visible = filterWallets(wallets, activeFilter);
-  const index = Math.max(Math.min(selectedIndex, visible.length - 1), 0);
+  // The first card when nothing is selected, or what was is gone.
+  const index = Math.max(visible.findIndex((wallet) => wallet.id === selectedId), 0);
+  const selected = visible[index];
 
-  function changeFilter(next: WalletFilter) {
-    setFilter(next);
-    setSelectedIndex(0);
-  }
-
-  // Everything above the rows, so the whole screen scrolls together.
   const header = (
-    <View className="gap-3">
-      <View className="px-5">
-        <WalletFilterBar
-          options={getWalletFilterOptions(hasArchived)}
-          value={activeFilter}
-          onChange={changeFilter}
-        />
-      </View>
-
-      {visible.length > 0 ? (
-        <WalletCardCarousel
-          // A new filter is a new list, so it starts again from the first card.
-          key={activeFilter}
-          wallets={visible}
-          selectedIndex={index}
-          onSelectedIndexChange={setSelectedIndex}
-          onOpenWallet={onOpenWallet}
-        />
-      ) : (
-        <Text className="px-5 py-8 text-center text-sm text-text-secondary">
-          No wallets to show here yet.
-        </Text>
-      )}
+    <View className="gap-3 pb-5">
+      <WalletCardCarousel
+        // A new filter is a new list, so it starts again from its first card.
+        key={activeFilter}
+        wallets={visible}
+        selectedIndex={index}
+        onSelectedIndexChange={(next) => visible[next] && select(visible[next].id)}
+        onOpenWallet={onOpenWallet}
+      />
 
       {visible.length <= MAX_DOTS && visible.length > 1 ? (
         <View className="flex-row justify-center gap-1.5">
@@ -102,27 +82,36 @@ export function WalletsOverview({
           ))}
         </View>
       ) : null}
-
-      <RecentHeading />
     </View>
   );
-  const selected = visible[index];
 
   // The negative margin lets rows and cards use the screen's full width.
   return (
-    <View className="-mx-5 mt-3 flex-1">
+    <View className="-mx-5 flex-1">
+      {/* Outside the scroll, so it stays put whatever the filter leaves. */}
+      <View className="px-5 pb-3 pt-4">
+        <WalletFilterBar
+          options={getWalletFilterOptions(hasArchived)}
+          value={activeFilter}
+          onChange={setFilter}
+        />
+      </View>
+
       {selected ? (
         <TransactionList
           walletId={selected.id}
           version={selected.updatedAt}
           header={header}
+          heading={<RecentHeading />}
           bottomInset={bottomInset}
           fade
         />
       ) : (
-        <View>
-          {header}
-          <TransactionsEmptyState />
+        // As tall as a card, so the screen keeps its shape.
+        <View className="items-center justify-center px-5" style={{ height: WALLET_CARD_HEIGHT }}>
+          <Text className="text-center text-sm text-text-secondary">
+            No wallets to show here yet.
+          </Text>
         </View>
       )}
     </View>

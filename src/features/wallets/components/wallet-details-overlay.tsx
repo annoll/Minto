@@ -22,6 +22,7 @@ import { WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
 import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
 import { getCardAmount } from "@/features/wallets/utils/card-amount";
+import { WALLET_CARD_HEIGHT } from "../utils/card-size";
 import { useHiddenAmounts } from "../hidden-amounts-store";
 import { useTheme } from "@/theme/theme-provider";
 import { RecentHeading } from "@/features/transactions/components/recent-heading";
@@ -34,7 +35,6 @@ import { WalletQuickActions } from "./wallet-quick-actions";
 export type Rect = { x: number; y: number; width: number; height: number };
 
 const HEADER_HEIGHT = 44;
-const CARD_HEIGHT = 196;
 const SIDE_PADDING = 20;
 const CARD_RADIUS = 24;
 
@@ -150,7 +150,7 @@ export function WalletDetailsOverlay({
     left: interpolate(progress.value, [0, 1], [origin.x, SIDE_PADDING]),
     top: interpolate(progress.value, [0, 1], [origin.y, cardTop]),
     width: interpolate(progress.value, [0, 1], [origin.width, targetWidth]),
-    height: interpolate(progress.value, [0, 1], [origin.height, CARD_HEIGHT]),
+    height: interpolate(progress.value, [0, 1], [origin.height, WALLET_CARD_HEIGHT]),
   }));
 
   // The gradient is painted once at full size and only stretched.
@@ -243,7 +243,7 @@ export function WalletDetailsOverlay({
               left: 0,
               top: 0,
               width: targetWidth,
-              height: CARD_HEIGHT,
+              height: WALLET_CARD_HEIGHT,
               transformOrigin: "left top",
             },
             backgroundStyle,
@@ -269,7 +269,7 @@ export function WalletDetailsOverlay({
           {
             position: "absolute",
             // The list's fade padding makes up the rest of the gap.
-            top: cardTop + CARD_HEIGHT + 4,
+            top: cardTop + WALLET_CARD_HEIGHT + 4,
             right: 0,
             bottom: 0,
             left: 0,
@@ -279,12 +279,13 @@ export function WalletDetailsOverlay({
       >
         {isSettled ? (
           <TransactionList
+            heading={<RecentHeading />}
             walletId={wallet.id}
             version={wallet.updatedAt}
             bottomInset={insets.bottom + 24}
             fade
             header={
-              <View className="gap-5 pb-1">
+              <View className="gap-5 pb-5">
                 {/* An archived wallet has to be restored before it can be used. */}
                 {wallet.isArchived ? null : (
                   <View className="px-5">
@@ -294,7 +295,6 @@ export function WalletDetailsOverlay({
                 <View className="px-5">
                   <WalletDetailsCards wallet={wallet} />
                 </View>
-                <RecentHeading />
               </View>
             }
           />

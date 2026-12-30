@@ -35,7 +35,6 @@ export function WalletCardBackground({ color }: { color: string }) {
       </Defs>
       <Rect width="100" height="100" fill={`url(#base${id})`} />
       <Circle cx="88" cy="8" r="55" fill={`url(#glow${id})`} />
-      <Circle cx="55" cy="55" r="30" fill={`url(#glow${id})`} opacity="0.4" />
     </Svg>
   );
 }

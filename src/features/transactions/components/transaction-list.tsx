@@ -69,6 +69,8 @@ type TransactionListProps = {
   version?: number;
   /** Scrolls with the list, above the first row. */
   header?: ReactElement;
+  /** A title for the rows, under `header`. Left out while there are none. */
+  heading?: ReactElement;
   /** Space below the last row, such as for the tab bar. */
   bottomInset?: number;
   /** Softens the top edge, for a list that starts partway down the screen. */
@@ -104,6 +106,7 @@ export function TransactionRows({
   error,
   grouped = false,
   header,
+  heading,
   bottomInset = 0,
   walletId,
   fade = false,
@@ -156,7 +159,16 @@ export function TransactionRows({
       keyExtractor={keyExtractor}
       getItemType={getItemType}
       stickyHeaderIndices={headerIndices}
-      ListHeaderComponent={header}
+      ListHeaderComponent={
+        heading ? (
+          <>
+            {header}
+            {items.length ? heading : null}
+          </>
+        ) : (
+          header
+        )
+      }
       ListEmptyComponent={status}
       // On by default, it would keep a newly added transaction out of view.
       maintainVisibleContentPosition={{ disabled: true }}
