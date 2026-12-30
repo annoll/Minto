@@ -1,6 +1,8 @@
-import { View } from "react-native";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Card, ProgressBar, Text } from "@/components/ui";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useTheme } from "@/theme/theme-provider";
 import { useWalletFlow } from "@/features/wallets/hooks/use-wallet-flow";
 import type { Wallet } from "@/features/wallets/types";
@@ -10,6 +12,7 @@ import {
 } from "@/features/wallets/utils/credit-usage";
 import { getStatementDates } from "@/features/wallets/utils/statement-dates";
 import { daysBetween, formatCurrency, formatShortDate } from "@/lib/utils";
+import { WalletStatistics } from "./wallet-statistics";
 
 const LABEL_CLASS =
   "text-xs font-semibold uppercase tracking-wider text-text-secondary";
@@ -36,8 +39,28 @@ function Amount({
   );
 }
 
+function StatisticsLink({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      hitSlop={12}
+      className="flex-row items-center gap-1 active:opacity-60"
+    >
+      <Text className="text-sm font-semibold" style={{ color: colors.primary }}>
+        See statistics
+      </Text>
+      <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+    </Pressable>
+  );
+}
+
+type FlowCardProps = { wallet: Wallet; onSeeStatistics: () => void };
+
 /** What came in and went out of the wallet. */
-function FlowCard({ wallet }: { wallet: Wallet }) {
+function FlowCard({ wallet, onSeeStatistics }: FlowCardProps) {
   const { colors } = useTheme();
   const flow = useWalletFlow(wallet.id, wallet.updatedAt);
   const columns = [
@@ -46,7 +69,7 @@ function FlowCard({ wallet }: { wallet: Wallet }) {
   ];
 
   return (
-    <Card style={{ padding: 20 }}>
+    <Card style={{ padding: 16, gap: 12, borderRadius: 24 }}>
       <View className="flex-row gap-4">
         {columns.map((column) => (
           <View key={column.label} className="flex-1 gap-1">
@@ -59,12 +82,16 @@ function FlowCard({ wallet }: { wallet: Wallet }) {
           </View>
         ))}
       </View>
+
+      <View className="flex-row justify-end border-t border-border pt-3">
+        <StatisticsLink onPress={onSeeStatistics} />
+      </View>
     </Card>
   );
 }
 
 /** Credit used on the left, credit limit on the right, progress bar below. */
-function CreditCard({ wallet }: { wallet: Wallet }) {
+function CreditCard({ wallet, onSeeStatistics }: FlowCardProps) {
   const { colors } = useTheme();
   const usage = getCreditUsage(wallet.balance, wallet.creditLimit);
 
@@ -75,13 +102,13 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
   };
 
   return (
-    <Card style={{ padding: 20, gap: 16 }}>
+    <Card style={{ padding: 16, gap: 12, borderRadius: 24 }}>
       <View className="flex-row items-center justify-between gap-4">
         <View className="flex-1 gap-1">
           <Text className={LABEL_CLASS}>Credit used</Text>
           <Amount
             value={formatCurrency(usage.used)}
-            className="text-2xl font-bold text-text-primary"
+            className="text-xl font-bold text-text-primary"
           />
         </View>
 
@@ -90,7 +117,7 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
           {usage.limit !== null ? (
             <Amount
               value={formatCurrency(usage.limit)}
-              className="text-2xl font-bold"
+              className="text-xl font-bold"
               color={colors.primary}
             />
           ) : (
@@ -109,13 +136,16 @@ function CreditCard({ wallet }: { wallet: Wallet }) {
         />
       ) : null}
 
-      {usage.available !== null ? (
-        <Text className="-mt-1 text-sm text-text-secondary">
-          {usage.available >= 0
-            ? `${formatCurrency(usage.available)} left`
-            : `${formatCurrency(-usage.available)} over limit`}
+      <View className="flex-row items-center justify-between gap-3">
+        <Text className="flex-1 text-sm text-text-secondary">
+          {usage.available === null
+            ? ""
+            : usage.available >= 0
+              ? `${formatCurrency(usage.available)} left`
+              : `${formatCurrency(-usage.available)} over limit`}
         </Text>
-      ) : null}
+        <StatisticsLink onPress={onSeeStatistics} />
+      </View>
     </Card>
   );
 }
@@ -144,7 +174,7 @@ function StatementItem({ label, value, subtext }: StatementItemProps) {
         </Text>
       </View>
 
-      <Text numberOfLines={1} className="text-2xl font-bold text-text-primary">
+      <Text numberOfLines={1} className="text-xl font-bold text-text-primary">
         {value}
       </Text>
 
@@ -167,7 +197,7 @@ function StatementCard({ wallet }: { wallet: Wallet }) {
   const daysAfter = closes && due ? daysBetween(closes, due) : null;
 
   return (
-    <Card style={{ padding: 20 }}>
+    <Card style={{ padding: 16, borderRadius: 24 }}>
       <View className="flex-row">
         <StatementItem
           label="Statement"
@@ -187,15 +217,29 @@ function StatementCard({ wallet }: { wallet: Wallet }) {
   );
 }
 
+/** The wallet's numbers, with its statistics in a bottom sheet. */
 export function WalletDetailsCards({ wallet }: { wallet: Wallet }) {
-  if (wallet.type === "credit") {
-    return (
-      <View className="gap-4">
-        <CreditCard wallet={wallet} />
-        <StatementCard wallet={wallet} />
-      </View>
-    );
-  }
+  const [showStatistics, setShowStatistics] = useState(false);
+  const open = () => setShowStatistics(true);
 
-  return <FlowCard wallet={wallet} />;
+  return (
+    <View className="gap-3">
+      {wallet.type === "credit" ? (
+        <>
+          <CreditCard wallet={wallet} onSeeStatistics={open} />
+          <StatementCard wallet={wallet} />
+        </>
+      ) : (
+        <FlowCard wallet={wallet} onSeeStatistics={open} />
+      )}
+
+      <BottomSheet
+        scrollable
+        visible={showStatistics}
+        onClose={() => setShowStatistics(false)}
+      >
+        <WalletStatistics wallet={wallet} />
+      </BottomSheet>
+    </View>
+  );
 }

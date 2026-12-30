@@ -65,6 +65,8 @@ type BottomSheetProps = {
    */
   onClose: () => void;
   children: ReactNode;
+  /** For content that can be taller than the screen, such as charts. */
+  scrollable?: boolean;
 };
 
 /**
@@ -73,7 +75,12 @@ type BottomSheetProps = {
  * where it scrolls if it has to. Only the handle at the top can be dragged, so
  * scrolling inside the sheet never closes it by accident.
  */
-export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
+export function BottomSheet({
+  visible,
+  onClose,
+  children,
+  scrollable = false,
+}: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { height: windowHeight } = useWindowDimensions();
@@ -230,7 +237,7 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
               style={{ flexGrow: 0, flexShrink: 1 }}
               contentContainerStyle={{ paddingHorizontal: 20 }}
               // Off otherwise, so it never competes with swipes in the content.
-              scrollEnabled={isTyping}
+              scrollEnabled={scrollable || isTyping}
               bounces={false}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}

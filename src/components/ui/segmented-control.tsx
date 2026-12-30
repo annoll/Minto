@@ -18,8 +18,8 @@ type SegmentedControlProps<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   accessibilityLabel?: string;
-  /** "sm" is a shorter, fully rounded control for headers. */
-  size?: "md" | "sm";
+  /** "sm" and "xs" are shorter, fully rounded controls for headers. */
+  size?: "md" | "sm" | "xs";
 };
 
 /**
@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string>({
   accessibilityLabel,
   size = "md",
 }: SegmentedControlProps<T>) {
-  const isSmall = size === "sm";
+  const isSmall = size !== "md";
   const rounded = isSmall ? "rounded-full" : "rounded-lg";
   const index = options.findIndex((option) => option.value === value);
   // Segments are equally wide, so the row's width places the highlight.
@@ -71,7 +71,7 @@ export function SegmentedControl<T extends string>({
               highlightStyle,
             ]}
           >
-            <View className={`flex-1 border border-border bg-surface ${rounded}`} />
+            <View className={`flex-1 bg-primary ${rounded}`} />
           </Animated.View>
         ) : null}
 
@@ -84,16 +84,16 @@ export function SegmentedControl<T extends string>({
               onPress={() => onChange(option.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              hitSlop={isSmall ? 6 : undefined}
+              hitSlop={size === "xs" ? 8 : isSmall ? 6 : undefined}
               className={[
                 "flex-1 items-center justify-center",
-                isSmall ? "h-8" : "h-10",
+                size === "xs" ? "h-7" : isSmall ? "h-8" : "h-10",
               ].join(" ")}
             >
               <Text
                 className={[
-                  "text-sm font-semibold",
-                  selected ? "text-text-primary" : "text-text-secondary",
+                  size === "xs" ? "text-xs font-semibold" : "text-sm font-semibold",
+                  selected ? "text-on-primary" : "text-text-secondary",
                 ].join(" ")}
               >
                 {option.label}
