@@ -24,11 +24,13 @@ import type { Rect } from "./wallet-details-overlay";
 
 export const WALLET_CARD_HEIGHT = 196;
 const CARD_RADIUS = 24;
-const GAP = 12;
+const GAP = 8;
+/** Pulls a turned card back into view, as shrinking it moved its edge away. */
+const PEEK_SHIFT = 22;
 
 /** The selected card's width: the rest of the screen shows its neighbours. */
 export function getWalletCardWidth(windowWidth: number) {
-  return Math.round(windowWidth * 0.76);
+  return Math.round(windowWidth * 0.7);
 }
 
 type CarouselCardProps = {
@@ -53,11 +55,15 @@ function CarouselCard({ wallet, index, width, offset, onPress }: CarouselCardPro
 
     return {
       transform: [
+        // First, so it moves across the screen rather than along the turned card.
+        {
+          translateX: interpolate(distance, [-1, 0, 1], [-PEEK_SHIFT, 0, PEEK_SHIFT], Extrapolation.CLAMP),
+        },
         { perspective: 700 },
         {
-          rotateY: `${interpolate(distance, [-1, 0, 1], [-28, 0, 28], Extrapolation.CLAMP)}deg`,
+          rotateY: `${interpolate(distance, [-1, 0, 1], [-22, 0, 22], Extrapolation.CLAMP)}deg`,
         },
-        { scale: interpolate(distance, [-1, 0, 1], [0.86, 1, 0.86], Extrapolation.CLAMP) },
+        { scale: interpolate(distance, [-1, 0, 1], [0.88, 1, 0.88], Extrapolation.CLAMP) },
       ],
     };
   });
