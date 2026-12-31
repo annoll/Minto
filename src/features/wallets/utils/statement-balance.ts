@@ -28,7 +28,14 @@ type StatementBalanceInput = {
   today: Date;
 };
 
-/** What the last statement asked for and how much of it is still unpaid. */
+function dayAfter(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+}
+
+/**
+ * What the last statement asked for and how much of it is still unpaid, and
+ * what has been spent in the cycle that is still open.
+ */
 export function getStatementBalance({
   walletId,
   balance,
@@ -38,7 +45,13 @@ export function getStatementBalance({
   today,
 }: StatementBalanceInput) {
   const closed = getLastClosing(billingDay, today);
-  const after = new Date(closed.getFullYear(), closed.getMonth(), closed.getDate() + 1).getTime();
+  const opened = dayAfter(closed);
+  const after = opened.getTime();
+  const next = getStatementDates(billingDay, dueDay, today);
+  // Set whenever there is a statement day.
+  const closes = next.closes!;
+  const end = dayAfter(closes).getTime();
+  let spent = 0;
   let change = 0;
   let paid = 0;
 
@@ -47,6 +60,9 @@ export function getStatementBalance({
 
     for (const effect of balanceEffects(entry)) {
       if (effect.walletId === walletId) change += effect.amount;
+    }
+    if (entry.type === "expense" && entry.walletId === walletId && entry.date < end) {
+      spent += entry.amount;
     }
     if (entry.type === "transfer" && entry.destinationWalletId === walletId) {
       paid += entry.amount;
@@ -57,9 +73,11 @@ export function getStatementBalance({
   const amount = Math.max(change - balance, 0);
 
   return {
+    from: dayAfter(getLastClosing(billingDay, closed)),
     closed,
     due: getStatementDates(billingDay, dueDay, closed).due,
     amount,
     remaining: Math.max(amount - paid, 0),
+    current: { from: opened, closes, due: next.due, spent },
   };
 }

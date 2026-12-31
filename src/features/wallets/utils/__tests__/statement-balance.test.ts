@@ -64,4 +64,24 @@ describe("getStatementBalance", () => {
 
     expect(result).toMatchObject({ amount: 0, remaining: 0 });
   });
+
+  it("gives both periods and what the open cycle has spent", () => {
+    const result = getStatementBalance({
+      ...card,
+      balance: -800,
+      transactions: [
+        entry({ amount: 500 }),
+        entry({ amount: 300, date: new Date(2026, 11, 20).getTime() }),
+      ],
+    });
+
+    expect(result.from).toEqual(new Date(2026, 10, 26));
+    expect(result.closed).toEqual(new Date(2026, 11, 25));
+    expect(result.current).toEqual({
+      from: new Date(2026, 11, 26),
+      closes: new Date(2027, 0, 25),
+      due: new Date(2027, 1, 15),
+      spent: 500,
+    });
+  });
 });

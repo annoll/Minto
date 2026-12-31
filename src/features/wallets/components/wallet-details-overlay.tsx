@@ -23,7 +23,6 @@ import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
 import { getCardAmount } from "@/features/wallets/utils/card-amount";
 import { DETAILS_CARD_HEIGHT, getDetailsCardWidth } from "../utils/card-size";
-import { useHiddenAmounts } from "../hidden-amounts-store";
 import { useTheme } from "@/theme/theme-provider";
 import { RecentHeading } from "@/features/transactions/components/recent-heading";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
@@ -78,8 +77,6 @@ export function WalletDetailsOverlay({
   const headerTop = insets.top + 12;
   const cardTop = headerTop + HEADER_HEIGHT + 16;
   const startScale = origin.width / targetWidth;
-  const hidden = useHiddenAmounts((store) => store.hidden);
-  const toggleHidden = useHiddenAmounts((store) => store.toggle);
 
   const [isSettled, setIsSettled] = useState(false);
   const reveal = useSharedValue(0);
@@ -147,6 +144,8 @@ export function WalletDetailsOverlay({
     opacity: interpolate(progress.value, [0, 0.5], [0, 1], Extrapolation.CLAMP),
   }));
 
+  const cardAmount = getCardAmount(wallet);
+
   const cardStyle = useAnimatedStyle(() => ({
     left: interpolate(progress.value, [0, 1], [origin.x, targetLeft]),
     top: interpolate(progress.value, [0, 1], [origin.y, cardTop]),
@@ -156,7 +155,12 @@ export function WalletDetailsOverlay({
 
   // The gradient is painted once at full size and only stretched.
   const backgroundStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: interpolate(progress.value, [0, 1], [startScale, 1]) }],
+    transform: [
+      { scaleX: interpolate(progress.value, [0, 1], [startScale, 1]) },
+      {
+        scaleY: interpolate(progress.value, [0, 1], [origin.height / DETAILS_CARD_HEIGHT, 1]),
+      },
+    ],
   }));
 
   const headerStyle = useAnimatedStyle(() => ({
@@ -259,9 +263,9 @@ export function WalletDetailsOverlay({
           color={color}
           icon={wallet.styleIcon}
           brand={isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null}
-          hidden={hidden}
-          onToggleHidden={toggleHidden}
-          {...getCardAmount(wallet)}
+          // The credit bar and what is left are on the card under it.
+          amount={cardAmount.amount}
+          amountLabel={cardAmount.amountLabel}
         />
       </Animated.View>
 

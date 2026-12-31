@@ -15,7 +15,6 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useTheme } from "@/theme/theme-provider";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import { isWalletBrandKey } from "../data/wallet-brands";
-import { useHiddenAmounts } from "../hidden-amounts-store";
 import type { Wallet } from "../types";
 import { getCardAmount } from "../utils/card-amount";
 import { getWalletCardWidth, WALLET_CARD_HEIGHT } from "../utils/card-size";
@@ -39,8 +38,6 @@ type CarouselCardProps = {
 function CarouselCard({ wallet, index, width, offset, onPress }: CarouselCardProps) {
   const { colors } = useTheme();
   const ref = useRef<ComponentRef<typeof View>>(null);
-  const hidden = useHiddenAmounts((state) => state.hidden);
-  const toggle = useHiddenAmounts((state) => state.toggle);
   const color = wallet.styleColor ?? colors.primary;
   const snap = width + GAP;
 
@@ -91,8 +88,6 @@ function CarouselCard({ wallet, index, width, offset, onPress }: CarouselCardPro
           color={color}
           icon={wallet.styleIcon}
           brand={isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null}
-          hidden={hidden}
-          onToggleHidden={toggle}
           {...getCardAmount(wallet)}
         />
       </Pressable>

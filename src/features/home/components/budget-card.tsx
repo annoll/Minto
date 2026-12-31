@@ -63,27 +63,11 @@ export function BudgetCard() {
   const summary = useBudgetSummary();
   const setPeriod = useBudgetPeriodStore((state) => state.setPeriod);
 
-  if (!summary) return null;
+  // Budgets are set from Settings, so Home only shows ones that exist.
+  if (!summary?.top.length) return null;
 
   const { totalBudget, totalSpent, shares, top } = summary;
   const openBudgets = () => router.push("/budgets");
-
-  if (!top.length) {
-    return (
-      <View className="px-5">
-        <PressableScale
-          onPress={openBudgets}
-          accessibilityRole="button"
-          className="rounded-3xl bg-surface p-4"
-        >
-          <Text className="text-sm font-semibold text-text-primary">Set a budget</Text>
-          <Text className="text-xs text-text-secondary">
-            See how much you have left to spend.
-          </Text>
-        </PressableScale>
-      </View>
-    );
-  }
 
   const left = totalBudget - totalSpent;
   const isOver = left < 0;

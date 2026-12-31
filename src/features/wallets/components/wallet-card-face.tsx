@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/text";
 import { formatCurrency } from "@/lib/utils";
@@ -22,9 +22,6 @@ type WalletCardFaceProps = {
   /** Share of the credit limit used, from 0 to 100. Draws a bar. */
   progress?: number;
   level?: CreditUsageLevel;
-  hidden?: boolean;
-  /** Adds the eye that hides and shows the amounts. */
-  onToggleHidden?: () => void;
 };
 
 /**
@@ -43,8 +40,6 @@ export function WalletCardFace({
   note,
   progress,
   level = "normal",
-  hidden = false,
-  onToggleHidden,
 }: WalletCardFaceProps) {
   const trimmed = name.trim();
   const textColor = getReadableTextColor(color);
@@ -90,23 +85,7 @@ export function WalletCardFace({
 
       {amount === undefined ? null : (
         <View style={{ gap: 2 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Text style={{ fontSize: 11, color: textColor, opacity: 0.85 }}>{amountLabel}</Text>
-            {onToggleHidden ? (
-              <Pressable
-                onPress={onToggleHidden}
-                hitSlop={14}
-                accessibilityRole="button"
-                accessibilityLabel={hidden ? "Show amounts" : "Hide amounts"}
-              >
-                <Ionicons
-                  name={hidden ? "eye-off-outline" : "eye-outline"}
-                  size={14}
-                  color={textColor}
-                />
-              </Pressable>
-            ) : null}
-          </View>
+          <Text style={{ fontSize: 11, color: textColor, opacity: 0.85 }}>{amountLabel}</Text>
 
           <Text
             numberOfLines={1}
@@ -114,7 +93,7 @@ export function WalletCardFace({
             minimumFontScale={0.5}
             style={{ fontSize: 24, lineHeight: 30, fontWeight: "700", color: textColor }}
           >
-            {hidden ? "₱ ••••••" : formatCurrency(amount)}
+            {formatCurrency(amount)}
           </Text>
 
           {progress === undefined ? null : (
@@ -135,7 +114,7 @@ export function WalletCardFace({
 
           {note ? (
             <Text numberOfLines={1} style={{ fontSize: 11, color: textColor, opacity: 0.85 }}>
-              {hidden ? "₱ •••• left" : note}
+              {note}
             </Text>
           ) : null}
         </View>
