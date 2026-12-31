@@ -4,12 +4,17 @@ import { Ionicons } from "@expo/vector-icons";
 import { Card, ProgressBar, Text } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useTheme } from "@/theme/theme-provider";
+import { useTransactions } from "@/features/transactions/hooks/use-transactions";
 import { useWalletFlow } from "@/features/wallets/hooks/use-wallet-flow";
 import type { Wallet } from "@/features/wallets/types";
 import {
   getCreditUsage,
   type CreditUsageLevel,
 } from "@/features/wallets/utils/credit-usage";
+import {
+  getLastClosing,
+  getStatementBalance,
+} from "@/features/wallets/utils/statement-balance";
 import { getStatementDates } from "@/features/wallets/utils/statement-dates";
 import { daysBetween, formatCurrency, formatShortDate } from "@/lib/utils";
 import { WalletStatistics } from "./wallet-statistics";
@@ -187,6 +192,53 @@ function StatementItem({ label, value, subtext }: StatementItemProps) {
   );
 }
 
+/** What the last statement asked for, and whether it has been paid. */
+function StatementBalance({ wallet, billingDay }: { wallet: Wallet; billingDay: number }) {
+  const { colors } = useTheme();
+  const today = new Date();
+  const closing = getLastClosing(billingDay, today);
+  const { transactions, isLoading, error } = useTransactions({
+    walletId: wallet.id,
+    since: closing.getTime(),
+    version: wallet.updatedAt,
+  });
+
+  // A wrong amount would be worse than none.
+  if (isLoading || error) return null;
+
+  const { amount, remaining, due } = getStatementBalance({
+    walletId: wallet.id,
+    balance: wallet.balance,
+    billingDay,
+    dueDay: wallet.dueDay,
+    transactions,
+    today,
+  });
+  const isPastDue = due !== null && daysBetween(today, due) < 0;
+  const status =
+    amount === 0 ? "Nothing to pay" : remaining === 0 ? "Paid" : `${formatCurrency(remaining)} left to pay`;
+
+  return (
+    <View className="gap-1 border-b border-border pb-3">
+      <Text className={LABEL_CLASS}>Statement balance</Text>
+      <Amount value={formatCurrency(amount)} className="text-xl font-bold text-text-primary" />
+      <View className="flex-row flex-wrap justify-between gap-x-3">
+        <Text
+          className="text-sm font-semibold"
+          style={{ color: remaining > 0 ? colors.expense : colors.textSecondary }}
+        >
+          {status}
+        </Text>
+        <Text className="text-sm text-text-tertiary">
+          {remaining > 0 && due
+            ? `${isPastDue ? "Was due" : "Due"} ${formatShortDate(due)}`
+            : `Closed ${formatShortDate(closing)}`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 /** Statement day on the left, due day on the right, with the next dates. */
 function StatementCard({ wallet }: { wallet: Wallet }) {
   const { closes, due } = getStatementDates(
@@ -197,7 +249,11 @@ function StatementCard({ wallet }: { wallet: Wallet }) {
   const daysAfter = closes && due ? daysBetween(closes, due) : null;
 
   return (
-    <Card style={{ padding: 16, borderRadius: 24 }}>
+    <Card style={{ padding: 16, borderRadius: 24, gap: 12 }}>
+      {wallet.billingDay ? (
+        <StatementBalance wallet={wallet} billingDay={wallet.billingDay} />
+      ) : null}
+
       <View className="flex-row">
         <StatementItem
           label="Statement"

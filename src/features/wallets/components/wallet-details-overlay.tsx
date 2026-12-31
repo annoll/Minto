@@ -22,7 +22,7 @@ import { WALLET_TYPE_LABELS } from "@/features/wallets/data/wallet-types";
 import { useWalletActions } from "@/features/wallets/hooks/use-wallet-actions";
 import type { Wallet } from "@/features/wallets/types";
 import { getCardAmount } from "@/features/wallets/utils/card-amount";
-import { WALLET_CARD_HEIGHT } from "../utils/card-size";
+import { DETAILS_CARD_HEIGHT, getDetailsCardWidth } from "../utils/card-size";
 import { useHiddenAmounts } from "../hidden-amounts-store";
 import { useTheme } from "@/theme/theme-provider";
 import { RecentHeading } from "@/features/transactions/components/recent-heading";
@@ -73,7 +73,8 @@ export function WalletDetailsOverlay({
   const isClosing = useRef(false);
 
   const color = wallet.styleColor ?? colors.primary;
-  const targetWidth = windowWidth - SIDE_PADDING * 2;
+  const targetWidth = getDetailsCardWidth(windowWidth);
+  const targetLeft = (windowWidth - targetWidth) / 2;
   const headerTop = insets.top + 12;
   const cardTop = headerTop + HEADER_HEIGHT + 16;
   const startScale = origin.width / targetWidth;
@@ -147,10 +148,10 @@ export function WalletDetailsOverlay({
   }));
 
   const cardStyle = useAnimatedStyle(() => ({
-    left: interpolate(progress.value, [0, 1], [origin.x, SIDE_PADDING]),
+    left: interpolate(progress.value, [0, 1], [origin.x, targetLeft]),
     top: interpolate(progress.value, [0, 1], [origin.y, cardTop]),
     width: interpolate(progress.value, [0, 1], [origin.width, targetWidth]),
-    height: interpolate(progress.value, [0, 1], [origin.height, WALLET_CARD_HEIGHT]),
+    height: interpolate(progress.value, [0, 1], [origin.height, DETAILS_CARD_HEIGHT]),
   }));
 
   // The gradient is painted once at full size and only stretched.
@@ -243,7 +244,7 @@ export function WalletDetailsOverlay({
               left: 0,
               top: 0,
               width: targetWidth,
-              height: WALLET_CARD_HEIGHT,
+              height: DETAILS_CARD_HEIGHT,
               transformOrigin: "left top",
             },
             backgroundStyle,
@@ -269,7 +270,7 @@ export function WalletDetailsOverlay({
           {
             position: "absolute",
             // The list's fade padding makes up the rest of the gap.
-            top: cardTop + WALLET_CARD_HEIGHT + 4,
+            top: cardTop + DETAILS_CARD_HEIGHT + 4,
             right: 0,
             bottom: 0,
             left: 0,

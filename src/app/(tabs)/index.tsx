@@ -59,33 +59,18 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Notifications"
-            className="h-11 w-11 items-center justify-center rounded-full bg-surface"
-          >
-            <Ionicons
-              name="notifications-outline"
-              size={21}
-              color={colors.textSecondary}
-            />
-            <View className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary" />
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push("/settings")}
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-            className="h-11 w-11 items-center justify-center rounded-full bg-surface"
-          >
-            <Ionicons
-              name="settings-outline"
-              size={21}
-              color={colors.textSecondary}
-            />
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={() => router.push("/settings")}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          className="h-11 w-11 items-center justify-center rounded-full bg-surface"
+        >
+          <Ionicons
+            name="settings-outline"
+            size={21}
+            color={colors.textSecondary}
+          />
+        </Pressable>
       </View>
 
       {isEmpty ? (
