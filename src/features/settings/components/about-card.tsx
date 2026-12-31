@@ -1,8 +1,5 @@
-import { useState } from "react";
 import { Image, View } from "react-native";
 import Constants from "expo-constants";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { PressableScale } from "@/components/ui/pressable-scale";
 import { Text } from "@/components/ui/text";
 
 const MASCOT = require("../../../../assets/images/minto-about.webp");
@@ -12,22 +9,17 @@ const OVERLAP = 32;
 
 const NOTES = [
   {
-    label: "Privacy",
-    title: "Private by default",
+    title: "Privacy",
     body: "Minto has no account and no server, and never sends your records anywhere. Your phone's own backup may still include app data.",
   },
   {
-    label: "Trademarks",
-    title: "Third-party trademarks",
+    title: "Trademarks",
     body: "Bank and e-wallet names and marks belong to their owners. Minto is not affiliated with, endorsed by or sponsored by any of them.",
   },
 ] as const;
 
-/** Who Minto is, standing on a card, with the small print one tap away. */
+/** Who Minto is, standing on a card, with the small print in view. */
 export function AboutCard() {
-  const [open, setOpen] = useState<(typeof NOTES)[number]>();
-  // Kept after closing, so the sheet's text stays while it slides away.
-  const [shown, setShown] = useState<(typeof NOTES)[number]>(NOTES[0]);
   const version = Constants.expoConfig?.version;
 
   return (
@@ -53,21 +45,14 @@ export function AboutCard() {
           </Text>
         </View>
 
-        <View className="flex-row gap-2">
+        <View className="w-full gap-2">
           {NOTES.map((note) => (
-            <PressableScale
-              key={note.label}
-              onPress={() => {
-                setShown(note);
-                setOpen(note);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={note.title}
-              hitSlop={6}
-              className="rounded-full bg-primary-subtle px-4 py-2"
-            >
-              <Text className="text-xs font-semibold text-primary-strong">{note.label}</Text>
-            </PressableScale>
+            <View key={note.title} className="gap-1 rounded-2xl bg-surface-secondary px-3 py-3">
+              <Text accessibilityRole="header" className="text-sm font-semibold text-text-primary">
+                {note.title}
+              </Text>
+              <Text className="text-xs leading-5 text-text-secondary">{note.body}</Text>
+            </View>
           ))}
         </View>
 
@@ -75,15 +60,6 @@ export function AboutCard() {
           Made by Annol Manggona{version ? ` · v${version}` : ""}
         </Text>
       </View>
-
-      <BottomSheet visible={!!open} onClose={() => setOpen(undefined)}>
-        <View className="gap-2 pb-2">
-          <Text accessibilityRole="header" className="text-lg font-bold text-text-primary">
-            {shown.title}
-          </Text>
-          <Text className="text-sm leading-6 text-text-secondary">{shown.body}</Text>
-        </View>
-      </BottomSheet>
     </View>
   );
 }
