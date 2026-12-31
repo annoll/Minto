@@ -27,7 +27,7 @@ export default function WalletsScreen() {
   const hostRef = useRef<ComponentRef<typeof View>>(null);
   const [details, setDetails] = useState<{ wallet: Wallet; origin: Rect } | null>(null);
 
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
   // Set when another tab asks for a wallet's details, such as a due reminder.
   const { open } = useLocalSearchParams<{ open?: string }>();
 
@@ -46,12 +46,12 @@ export default function WalletsScreen() {
       wallet,
       origin: {
         x: (windowWidth - getWalletCardWidth(windowWidth)) / 2,
-        y: (windowHeight - WALLET_CARD_HEIGHT) / 2,
+        y: insets.top + 236,
         width: getWalletCardWidth(windowWidth),
         height: WALLET_CARD_HEIGHT,
       },
     });
-  }, [open, isLoading, wallets, router, windowWidth, windowHeight]);
+  }, [open, isLoading, wallets, router, windowWidth, insets.top]);
 
   // The latest copy of the open wallet, so a deleted transaction shows in its
   // balance. A deleted wallet keeps its last copy while the details close.
@@ -118,7 +118,7 @@ export default function WalletsScreen() {
             wallets={wallets}
             onAddWallet={openWalletForm}
             onOpenWallet={openWalletDetails}
-            // Centered in what the floating tab bar leaves free.
+            // Room to scroll past the floating tab bar.
             bottomInset={insets.bottom + 110}
           />
         )}

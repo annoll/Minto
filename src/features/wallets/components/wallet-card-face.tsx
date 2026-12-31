@@ -52,8 +52,8 @@ export function WalletCardFace({
           numberOfLines={1}
           style={{
             flex: 1,
-            fontSize: 15,
-            fontWeight: "600",
+            fontSize: 17,
+            fontWeight: "700",
             color: textColor,
             opacity: trimmed ? 1 : 0.7,
           }}
@@ -64,12 +64,20 @@ export function WalletCardFace({
         <View
           style={{
             borderRadius: 999,
-            paddingHorizontal: 8,
-            paddingVertical: 2,
+            paddingHorizontal: 10,
+            paddingVertical: 3,
             backgroundColor: "rgba(255, 255, 255, 0.9)",
           }}
         >
-          <Text style={{ fontSize: 10, fontWeight: "600", color: "#0B100D" }}>
+          <Text
+            style={{
+              fontSize: 10,
+              fontWeight: "700",
+              letterSpacing: 0.6,
+              textTransform: "uppercase",
+              color: "#0B100D",
+            }}
+          >
             {typeLabel}
           </Text>
         </View>

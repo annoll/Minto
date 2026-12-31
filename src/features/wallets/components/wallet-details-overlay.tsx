@@ -27,7 +27,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { RecentHeading } from "@/features/transactions/components/recent-heading";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { WalletCardBackground } from "./wallet-card-background";
-import { WalletCardDoodles } from "./wallet-card-doodles";
+import { WalletCardDecor } from "./wallet-card-decor";
 import { WalletCardFace } from "./wallet-card-face";
 import { WalletDetailsCards } from "./wallet-details-cards";
 import { WalletQuickActions } from "./wallet-quick-actions";
@@ -263,7 +263,7 @@ export function WalletDetailsOverlay({
           <WalletCardBackground color={color} />
         </Animated.View>
 
-        <WalletCardDoodles color={color} />
+        <WalletCardDecor color={color} />
 
         <WalletCardFace
           name={wallet.name}

@@ -15,11 +15,16 @@ const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 /** The centavos are this much smaller than the pesos. */
 const CENTS_SCALE = 0.55;
 
-/** How wide a character of Rubik Bold is, as a share of the font size. */
+/** How wide 0 to 9 are in Rubik Bold, as a share of the font size. */
+const DIGIT_WIDTHS = [0.68, 0.5, 0.65, 0.66, 0.68, 0.65, 0.65, 0.57, 0.68, 0.64];
+/** Pulls large digits a little closer. */
+const TRACKING = 0.015;
+
+/** How wide a character is, as a share of the font size. */
 function widthOf(char: string) {
   if (char === "," || char === ".") return 0.29;
   if (char === "-") return 0.48;
-  return 0.69;
+  return DIGIT_WIDTHS[Number(char)] ?? 0.69;
 }
 
 /** The largest size, up to `max`, at which the whole amount fits in `width`. */
@@ -33,12 +38,14 @@ function fitSize(width: number, pesos: string, cents: string, max: number) {
 type GlyphProps = {
   char: string;
   height: number;
+  /** The font size. */
+  size: number;
   style: TextStyle;
   className: string;
 };
 
 /** A column of 0 to 9 that slides to show one of them. */
-function RollingDigit({ char, height, style, className }: GlyphProps) {
+function RollingDigit({ char, height, size, style, className }: GlyphProps) {
   const position = useSharedValue(0);
   const digit = Number(char);
   const slide = useAnimatedStyle(() => ({
@@ -54,8 +61,17 @@ function RollingDigit({ char, height, style, className }: GlyphProps) {
   }, [digit, position]);
 
   return (
-    <View style={{ height, overflow: "hidden" }}>
-      <Animated.View style={slide}>
+    // As wide as the digit shown. A column of all ten would be as wide as the
+    // widest, leaving gaps around a 1.
+    <View
+      style={{
+        width: (widthOf(char) - TRACKING) * size,
+        height,
+        overflow: "hidden",
+        alignItems: "center",
+      }}
+    >
+      <Animated.View style={[{ width: size }, slide]}>
         {DIGITS.map((item) => (
           <Text
             key={item}
@@ -128,6 +144,7 @@ export function RollingAmount({ value, maxSize, align = "right" }: RollingAmount
               key={pesos.length - index}
               char={char}
               height={height}
+              size={size}
               className="text-text-primary"
               style={{ fontSize: size, lineHeight: height, fontWeight: "700" }}
             />
@@ -143,6 +160,7 @@ export function RollingAmount({ value, maxSize, align = "right" }: RollingAmount
                 key={index}
                 char={char}
                 height={centsHeight}
+                size={centsSize}
                 className="text-text-secondary"
                 style={{ fontSize: centsSize, lineHeight: centsHeight, fontWeight: "700" }}
               />

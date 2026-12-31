@@ -1,9 +1,11 @@
-import { ScrollView, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { EmptyState } from "../../../components/ui";
 import type { Wallet } from "../types";
+import { getWalletCardWidth } from "../utils/card-size";
 import { useWalletSelection } from "../wallet-selection-store";
 import { WalletBalanceHero } from "./wallet-balance-hero";
 import { WalletCardCarousel } from "./wallet-card-carousel";
+import { WalletCardShadow } from "./wallet-card-shadow";
 import type { Rect } from "./wallet-details-overlay";
 
 /** Above this many wallets the page dots would stop being useful. */
@@ -23,6 +25,7 @@ export function WalletsOverview({
   onOpenWallet,
   bottomInset = 0,
 }: WalletsOverviewProps) {
+  const { width: windowWidth } = useWindowDimensions();
   const { selectedId, select } = useWalletSelection();
   const visible = wallets.filter((wallet) => !wallet.isArchived);
   // The first card when nothing is selected, or what was is gone.
@@ -51,21 +54,20 @@ export function WalletsOverview({
     <ScrollView
       className="-mx-5 flex-1"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: "center",
-        paddingBottom: bottomInset,
-      }}
+      contentContainerStyle={{ paddingTop: 20, paddingBottom: bottomInset }}
     >
       <WalletBalanceHero wallet={selected} />
 
-      <View className="mt-4">
+      <View className="mt-3">
         <WalletCardCarousel
           wallets={visible}
           selectedIndex={index}
           onSelectedIndexChange={(next) => visible[next] && select(visible[next].id)}
           onOpenWallet={onOpenWallet}
         />
+        <View className="-mt-2 items-center">
+          <WalletCardShadow width={getWalletCardWidth(windowWidth)} />
+        </View>
       </View>
 
       {visible.length <= MAX_DOTS && visible.length > 1 ? (
