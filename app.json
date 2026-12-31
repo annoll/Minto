@@ -16,7 +16,8 @@
         "backgroundImage": "./assets/images/icon-background.png",
         "monochromeImage": "./assets/images/icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.minto.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -34,6 +35,22 @@
           "imageWidth": 220
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "da819114-db30-493e-8671-6ab4afff2e3c"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/da819114-db30-493e-8671-6ab4afff2e3c"
+    }
   }
 }
