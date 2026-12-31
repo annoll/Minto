@@ -1,4 +1,3 @@
-import { balanceEffects } from "../../transactions/utils/balance-effects";
 import type { TransactionEntry } from "../../transactions/types";
 import { getStatementDates } from "./statement-dates";
 
@@ -17,67 +16,83 @@ export function getLastClosing(billingDay: number, today: Date): Date {
   return thisMonth < new Date(year, month, today.getDate()) ? thisMonth : closingIn(month - 1);
 }
 
-type StatementBalanceInput = {
-  walletId: string;
-  /** The card's balance now, in centavos. Negative while money is owed. */
-  balance: number;
-  billingDay: number;
-  dueDay: number | null;
-  /** The card's transactions, at least those since the last closing. */
-  transactions: readonly TransactionEntry[];
-  today: Date;
-};
-
 function dayAfter(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
 }
 
+/** The first day of the cycle behind the last statement: load from here. */
+export function getLastCycleStart(billingDay: number, today: Date): Date {
+  return dayAfter(getLastClosing(billingDay, getLastClosing(billingDay, today)));
+}
+
+type StatementInput = {
+  walletId: string;
+  /** The card's balance now, in centavos. Negative while money is owed. */
+  balance: number;
+  /** When the card was added to the app. */
+  createdAt: number;
+  billingDay: number;
+  dueDay: number | null;
+  /** The card's transactions, at least those since `getLastCycleStart`. */
+  transactions: readonly TransactionEntry[];
+  today: Date;
+};
+
 /**
- * What the last statement asked for and how much of it is still unpaid, and
- * what has been spent in the cycle that is still open.
+ * The last closed cycle and the one still open, from the spending recorded in
+ * each. What was already owed when the card was added belongs to neither, as
+ * there is no telling which statement it was on.
  */
-export function getStatementBalance({
+export function getStatements({
   walletId,
   balance,
+  createdAt,
   billingDay,
   dueDay,
   transactions,
   today,
-}: StatementBalanceInput) {
+}: StatementInput) {
   const closed = getLastClosing(billingDay, today);
+  const from = getLastCycleStart(billingDay, today);
   const opened = dayAfter(closed);
-  const after = opened.getTime();
   const next = getStatementDates(billingDay, dueDay, today);
   // Set whenever there is a statement day.
   const closes = next.closes!;
   const end = dayAfter(closes).getTime();
-  let spent = 0;
-  let change = 0;
+  let lastSpent = 0;
+  let currentSpent = 0;
   let paid = 0;
 
   for (const entry of transactions) {
-    if (entry.date < after) continue;
+    if (entry.date < from.getTime()) continue;
 
-    for (const effect of balanceEffects(entry)) {
-      if (effect.walletId === walletId) change += effect.amount;
+    const isOpen = entry.date >= opened.getTime();
+
+    if (entry.type === "expense" && entry.walletId === walletId) {
+      if (!isOpen) lastSpent += entry.amount;
+      else if (entry.date < end) currentSpent += entry.amount;
     }
-    if (entry.type === "expense" && entry.walletId === walletId && entry.date < end) {
-      spent += entry.amount;
-    }
-    if (entry.type === "transfer" && entry.destinationWalletId === walletId) {
+    if (isOpen && entry.type === "transfer" && entry.destinationWalletId === walletId) {
       paid += entry.amount;
     }
   }
 
-  // The balance on the closing day is today's without what came after it.
-  const amount = Math.max(change - balance, 0);
+  const created = new Date(createdAt);
+  const createdDay = new Date(created.getFullYear(), created.getMonth(), created.getDate());
+  // A cycle that closed before the card was added only counts with spending in it.
+  const hasLast = closed >= createdDay || lastSpent > 0;
 
   return {
-    from: dayAfter(getLastClosing(billingDay, closed)),
-    closed,
-    due: getStatementDates(billingDay, dueDay, closed).due,
-    amount,
-    remaining: Math.max(amount - paid, 0),
-    current: { from: opened, closes, due: next.due, spent },
+    last: hasLast
+      ? {
+          from,
+          to: closed,
+          due: getStatementDates(billingDay, dueDay, closed).due,
+          amount: lastSpent,
+          // Never more than the card still owes.
+          remaining: Math.max(Math.min(lastSpent - paid, -balance), 0),
+        }
+      : null,
+    current: { from: opened, to: closes, spent: currentSpent },
   };
 }

@@ -1,13 +1,13 @@
 import type { TransactionEntry } from "../../../transactions/types";
-import { getLastClosing, getStatementBalance } from "../statement-balance";
+import { getLastClosing, getStatements } from "../statement-balance";
 
 function entry(changes: Partial<TransactionEntry>): TransactionEntry {
   return {
     id: Math.random().toString(),
     type: "expense",
-    amount: 100,
+    amount: 3000,
     note: null,
-    date: new Date(2026, 11, 28).getTime(),
+    date: new Date(2026, 11, 20).getTime(),
     walletId: "card",
     destinationWalletId: null,
     walletName: "Card",
@@ -20,68 +20,71 @@ function entry(changes: Partial<TransactionEntry>): TransactionEntry {
   };
 }
 
-const today = new Date(2026, 11, 31);
-const card = { walletId: "card", billingDay: 25, dueDay: 15, today };
+const payment = (amount: number) =>
+  entry({
+    type: "transfer",
+    amount,
+    walletId: "bank",
+    destinationWalletId: "card",
+    date: new Date(2027, 0, 8).getTime(),
+  });
+
+// Billing day 5: the last cycle is Dec 6 to Jan 5.
+const card = {
+  walletId: "card",
+  balance: -5000,
+  createdAt: new Date(2026, 11, 1).getTime(),
+  billingDay: 5,
+  dueDay: 25,
+  today: new Date(2027, 0, 10),
+};
 
 describe("getLastClosing", () => {
   it("is this month's once it has passed, and last month's until then", () => {
+    const today = new Date(2026, 11, 31);
+
     expect(getLastClosing(25, today)).toEqual(new Date(2026, 11, 25));
     expect(getLastClosing(31, today)).toEqual(new Date(2026, 10, 30));
     expect(getLastClosing(31, new Date(2027, 0, 10))).toEqual(new Date(2026, 11, 31));
   });
 });
 
-describe("getStatementBalance", () => {
-  it("leaves out spending after the closing day", () => {
-    const result = getStatementBalance({
-      ...card,
-      balance: -1500,
-      transactions: [entry({ amount: 500 })],
-    });
+describe("getStatements", () => {
+  it("turns a closed cycle's spending into the last statement", () => {
+    const { last, current } = getStatements({ ...card, transactions: [entry({})] });
 
-    expect(result).toMatchObject({ amount: 1000, remaining: 1000 });
-    expect(result.due).toEqual(new Date(2027, 0, 15));
+    expect(last).toEqual({
+      from: new Date(2026, 11, 6),
+      to: new Date(2027, 0, 5),
+      due: new Date(2027, 0, 25),
+      amount: 3000,
+      remaining: 3000,
+    });
+    expect(current).toEqual({
+      from: new Date(2027, 0, 6),
+      to: new Date(2027, 1, 5),
+      spent: 0,
+    });
   });
 
-  it("takes payments made since then off what is left", () => {
-    const payment = entry({
-      type: "transfer",
-      amount: 400,
-      walletId: "bank",
-      destinationWalletId: "card",
-    });
-    const result = getStatementBalance({ ...card, balance: -600, transactions: [payment] });
+  it("takes later payments off what is left, never below zero", () => {
+    const paidPart = getStatements({ ...card, transactions: [entry({}), payment(1000)] });
+    const paidOver = getStatements({ ...card, transactions: [entry({}), payment(4000)] });
 
-    expect(result).toMatchObject({ amount: 1000, remaining: 600 });
+    expect(paidPart.last?.remaining).toBe(2000);
+    expect(paidOver.last?.remaining).toBe(0);
   });
 
-  it("is zero when nothing was owed at closing", () => {
-    const result = getStatementBalance({
+  it("has no statement until a cycle closes after the card was added", () => {
+    const { last, current } = getStatements({
       ...card,
-      balance: -500,
-      transactions: [entry({ amount: 500 })],
+      createdAt: new Date(2026, 11, 31).getTime(),
+      today: new Date(2026, 11, 31),
+      transactions: [],
     });
 
-    expect(result).toMatchObject({ amount: 0, remaining: 0 });
-  });
-
-  it("gives both periods and what the open cycle has spent", () => {
-    const result = getStatementBalance({
-      ...card,
-      balance: -800,
-      transactions: [
-        entry({ amount: 500 }),
-        entry({ amount: 300, date: new Date(2026, 11, 20).getTime() }),
-      ],
-    });
-
-    expect(result.from).toEqual(new Date(2026, 10, 26));
-    expect(result.closed).toEqual(new Date(2026, 11, 25));
-    expect(result.current).toEqual({
-      from: new Date(2026, 11, 26),
-      closes: new Date(2027, 0, 25),
-      due: new Date(2027, 1, 15),
-      spent: 500,
-    });
+    expect(last).toBeNull();
+    // What was owed already isn't counted as this cycle's spending.
+    expect(current.spent).toBe(0);
   });
 });
