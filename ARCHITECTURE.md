@@ -121,7 +121,7 @@ Current ownership:
   deletes it and shows `GoalCelebration` when the target is reached; `GoalForm` only creates and edits. Home lists up
   to two in a card (`features/home/components/goals-section.tsx`). Icons and their colors are in `data/goal-icons.ts`.
 - **transactions** — `TransactionList` (FlashList) shows recent ones on Home and all of them, grouped by day with sticky
-  `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows under the card carousel and in the details,
+  `DateHeader`s, on History. Wallets passes `walletId` to show one wallet's rows in the details,
   with a `TopFade` at the list's top edge.
   It loads its own data with `listTransactions`. History (`history-view.tsx`) loads once and draws with
   `TransactionRows`, adding search (debounced) and type, month and wallet filters applied in memory
@@ -160,7 +160,7 @@ Current ownership:
 - **profile** — the user's name for the Home greeting (`name-store.ts`, AsyncStorage), edited in Settings
   (`settings/components/name-row.tsx`).
 - **settings** — the settings screen (`settings-view`), consumed by `src/app/settings.tsx`: appearance selector, an expandable Manage row linking to Budgets, Goals and Categories, and the import, backup and delete cards (`data-management/components/data-section.tsx`).
-- **wallets** — data layer (service, validation), Wallets screen UI (card carousel with the balance on each card; Transfer, Adjust and Pay card are on the details) and the add/edit wallet form
+- **wallets** — data layer (service, validation), Wallets screen UI (the selected card's balance over an arc carousel; Transfer, Adjust and Pay card are on the details) and the add/edit wallet form
   (`WalletForm`, appearance picker, zod form schema, money parsing). It also has a `hooks/` folder (loading, form state and wallet actions).
   Wallets can use a preset icon and color, or a brand logo from `assets/images/wallet/` (stored in `styleBrand`; the brand list and card colors
   are in `wallets/data/wallet-brands.ts`, the images in `wallet-brand-images.ts`).

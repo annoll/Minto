@@ -16,16 +16,29 @@ import { useTheme } from "@/theme/theme-provider";
 import { WALLET_TYPE_LABELS } from "../data/wallet-types";
 import { isWalletBrandKey } from "../data/wallet-brands";
 import type { Wallet } from "../types";
-import { getCardAmount } from "../utils/card-amount";
 import { getWalletCardWidth, WALLET_CARD_HEIGHT } from "../utils/card-size";
 import { WalletCardBackground } from "./wallet-card-background";
+import { WalletCardDoodles } from "./wallet-card-doodles";
 import { WalletCardFace } from "./wallet-card-face";
 import type { Rect } from "./wallet-details-overlay";
 
 const CARD_RADIUS = 24;
 const GAP = 8;
-/** Pulls a turned card back into view, as shrinking it moved its edge away. */
-const PEEK_SHIFT = 22;
+/** Room under and over the cards, so the ends of the arc aren't cut off. */
+const ARC_TOP = 8;
+const ARC_BOTTOM = 44;
+
+// How a card sits by its distance from the middle, in cards: the arc drops,
+// leans and turns away to both sides. `x` pulls a turned card back into view,
+// as shrinking it moved its edge away.
+const STEPS = [-2, -1, 0, 1, 2];
+const ARC = {
+  x: [-58, -24, 0, 24, 58],
+  y: [66, 22, 0, 22, 66],
+  lean: [-18, -9, 0, 9, 18],
+  turn: [-40, -28, 0, 28, 40],
+  scale: [0.74, 0.86, 1, 0.86, 0.74],
+};
 
 type CarouselCardProps = {
   wallet: Wallet;
@@ -41,21 +54,22 @@ function CarouselCard({ wallet, index, width, offset, onPress }: CarouselCardPro
   const color = wallet.styleColor ?? colors.primary;
   const snap = width + GAP;
 
-  // Cards beside the selected one shrink and turn away.
+  // Cards beside the selected one follow the arc away from it.
   const style = useAnimatedStyle(() => {
     const distance = offset.value / snap - index;
+    // A card left of the middle has a positive distance, hence the minus.
+    const at = (values: number[]) =>
+      interpolate(-distance, STEPS, values, Extrapolation.CLAMP);
 
     return {
       transform: [
         // First, so it moves across the screen rather than along the turned card.
-        {
-          translateX: interpolate(distance, [-1, 0, 1], [-PEEK_SHIFT, 0, PEEK_SHIFT], Extrapolation.CLAMP),
-        },
+        { translateX: at(ARC.x) },
+        { translateY: at(ARC.y) },
         { perspective: 700 },
-        {
-          rotateY: `${interpolate(distance, [-1, 0, 1], [-22, 0, 22], Extrapolation.CLAMP)}deg`,
-        },
-        { scale: interpolate(distance, [-1, 0, 1], [0.88, 1, 0.88], Extrapolation.CLAMP) },
+        { rotateZ: `${at(ARC.lean)}deg` },
+        { rotateY: `${-at(ARC.turn)}deg` },
+        { scale: at(ARC.scale) },
       ],
     };
   });
@@ -82,13 +96,13 @@ function CarouselCard({ wallet, index, width, offset, onPress }: CarouselCardPro
         }}
       >
         <WalletCardBackground color={color} />
+        <WalletCardDoodles color={color} />
         <WalletCardFace
           name={wallet.name}
           typeLabel={WALLET_TYPE_LABELS[wallet.type]}
           color={color}
           icon={wallet.styleIcon}
           brand={isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null}
-          {...getCardAmount(wallet)}
         />
       </Pressable>
     </Animated.View>
@@ -180,6 +194,8 @@ export function WalletCardCarousel({
       contentContainerStyle={{
         gap: GAP,
         paddingHorizontal: (windowWidth - width) / 2,
+        paddingTop: ARC_TOP,
+        paddingBottom: ARC_BOTTOM,
       }}
     >
       {wallets.map((wallet, index) => (

@@ -27,6 +27,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { RecentHeading } from "@/features/transactions/components/recent-heading";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { WalletCardBackground } from "./wallet-card-background";
+import { WalletCardDoodles } from "./wallet-card-doodles";
 import { WalletCardFace } from "./wallet-card-face";
 import { WalletDetailsCards } from "./wallet-details-cards";
 import { WalletQuickActions } from "./wallet-quick-actions";
@@ -163,6 +164,11 @@ export function WalletDetailsOverlay({
     ],
   }));
 
+  // The carousel's card has no amount, so it arrives on the way.
+  const amountStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0.4, 1], [0, 1], Extrapolation.CLAMP),
+  }));
+
   const headerStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0.4, 1], [0, 1], Extrapolation.CLAMP),
   }));
@@ -257,15 +263,17 @@ export function WalletDetailsOverlay({
           <WalletCardBackground color={color} />
         </Animated.View>
 
+        <WalletCardDoodles color={color} />
+
         <WalletCardFace
           name={wallet.name}
           typeLabel={WALLET_TYPE_LABELS[wallet.type]}
           color={color}
           icon={wallet.styleIcon}
           brand={isWalletBrandKey(wallet.styleBrand) ? wallet.styleBrand : null}
-          // The credit bar and what is left are on the card under it.
           amount={cardAmount.amount}
           amountLabel={cardAmount.amountLabel}
+          amountStyle={amountStyle}
         />
       </Animated.View>
 

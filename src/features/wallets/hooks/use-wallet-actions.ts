@@ -56,7 +56,7 @@ export function useWalletActions(wallet: Wallet, onDone: () => void, onUndone: (
     } catch {
       toast.error({
         title: "Couldn't undo",
-        description: "You can restore it from Archived.",
+        description: "Tap Undo to bring it back.",
       });
     }
   }
@@ -64,7 +64,7 @@ export function useWalletActions(wallet: Wallet, onDone: () => void, onUndone: (
   function confirmArchive() {
     Alert.alert(
       `Archive ${wallet.name}?`,
-      "It will be hidden from your wallets. You can restore it from Archived.",
+      "It will be hidden from your wallets. Only Undo, right after, brings it back for now.",
       [
         { text: "Cancel", style: "cancel" },
         {

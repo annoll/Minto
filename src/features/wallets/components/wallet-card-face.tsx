@@ -1,9 +1,9 @@
-import { View } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui/text";
 import { formatCurrency } from "@/lib/utils";
 import { getWalletIconName } from "../data/wallet-appearance";
-import type { CreditUsageLevel } from "../utils/credit-usage";
 import { getReadableTextColor } from "../utils/readable-text-color";
 import { WalletBrandLogo } from "./wallet-brand-logo";
 
@@ -17,16 +17,13 @@ type WalletCardFaceProps = {
   /** Centavos. Left out, such as in the form's preview, no amount is shown. */
   amount?: number;
   amountLabel?: string;
-  /** A short line under the amount, such as the credit left. */
-  note?: string;
-  /** Share of the credit limit used, from 0 to 100. Draws a bar. */
-  progress?: number;
-  level?: CreditUsageLevel;
+  /** Fades the amount, while a card turns into the one on the details. */
+  amountStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
 };
 
 /**
- * What is printed on a large wallet card: logo, name and type on top, the
- * amount at the bottom. It fills its parent, which provides the size and
+ * What is printed on a large wallet card: logo, name and type on top, and on
+ * the details the amount at the bottom. It fills its parent, which provides the size and
  * background.
  */
 export function WalletCardFace({
@@ -37,15 +34,10 @@ export function WalletCardFace({
   brand,
   amount,
   amountLabel,
-  note,
-  progress,
-  level = "normal",
+  amountStyle,
 }: WalletCardFaceProps) {
   const trimmed = name.trim();
   const textColor = getReadableTextColor(color);
-
-  // Near or past the limit the bar changes color, on a track that shows it.
-  const barColor = { normal: textColor, warning: "#FFC25C", danger: "#FF8A8A" }[level];
 
   return (
     <View style={{ flex: 1, padding: 16, justifyContent: "space-between" }}>
@@ -84,7 +76,7 @@ export function WalletCardFace({
       </View>
 
       {amount === undefined ? null : (
-        <View style={{ gap: 2 }}>
+        <Animated.View style={[{ gap: 2 }, amountStyle]}>
           <Text style={{ fontSize: 11, color: textColor, opacity: 0.85 }}>{amountLabel}</Text>
 
           <Text
@@ -95,29 +87,7 @@ export function WalletCardFace({
           >
             {formatCurrency(amount)}
           </Text>
-
-          {progress === undefined ? null : (
-            <View
-              style={{
-                height: 5,
-                marginTop: 4,
-                borderRadius: 3,
-                overflow: "hidden",
-                backgroundColor: "rgba(127, 127, 127, 0.45)",
-              }}
-            >
-              <View
-                style={{ width: `${progress}%`, height: "100%", backgroundColor: barColor }}
-              />
-            </View>
-          )}
-
-          {note ? (
-            <Text numberOfLines={1} style={{ fontSize: 11, color: textColor, opacity: 0.85 }}>
-              {note}
-            </Text>
-          ) : null}
-        </View>
+        </Animated.View>
       )}
     </View>
   );
