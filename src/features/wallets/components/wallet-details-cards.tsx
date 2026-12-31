@@ -155,50 +155,37 @@ function CreditCard({ wallet, onSeeStatistics }: FlowCardProps) {
   );
 }
 
-/** A statement period: its name and dates, the amount, then two short notes. */
-function CycleBlock({
-  title,
-  period,
-  amount,
-  note,
-  aside,
-  highlight = false,
-}: {
-  title: string;
-  period: string;
-  amount: string;
-  note: string;
-  aside?: string;
-  /** Colors the note, for money that is still to be paid. */
-  highlight?: boolean;
+/** A calendar icon and label on top, the amount, then the days it covers. */
+function CycleColumn({ label, amount, from, to }: {
+  label: string;
+  amount: number;
+  from: Date;
+  to: Date;
 }) {
   const { colors } = useTheme();
 
   return (
-    <View className="gap-1">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className={LABEL_CLASS}>{title}</Text>
-        <Text className="text-xs text-text-tertiary">{period}</Text>
-      </View>
-      <Amount value={amount} className="text-xl font-bold text-text-primary" />
-      <View className="flex-row flex-wrap justify-between gap-x-3">
-        <Text
-          className={`text-sm ${highlight ? "font-semibold" : ""}`}
-          style={{ color: highlight ? colors.expense : colors.textSecondary }}
-        >
-          {note}
+    <View className="flex-1 gap-1">
+      <View className="flex-row items-center gap-2">
+        <Ionicons name="calendar-outline" size={16} color={colors.primaryText} />
+        <Text numberOfLines={1} className="flex-1 text-xs font-semibold text-text-secondary">
+          {label}
         </Text>
-        {aside ? <Text className="text-sm text-text-tertiary">{aside}</Text> : null}
       </View>
+      <Amount value={formatCurrency(amount)} className="text-xl font-bold text-text-primary" />
+      <Text numberOfLines={1} className="text-xs text-text-tertiary">
+        {formatShortDate(from)} – {formatShortDate(to)}
+      </Text>
     </View>
   );
 }
 
-const formatPeriod = (from: Date, to: Date) =>
-  `${formatShortDate(from)} – ${formatShortDate(to)}`;
-
-/** The last statement and whether it is paid, over the cycle still open. */
+/**
+ * The last statement beside the cycle still open, with what is left to pay
+ * across the bottom.
+ */
 function Statements({ wallet, billingDay }: { wallet: Wallet; billingDay: number }) {
+  const { colors } = useTheme();
   const today = new Date();
   const closing = getLastClosing(billingDay, today);
   const { transactions, isLoading, error } = useTransactions({
@@ -219,43 +206,47 @@ function Statements({ wallet, billingDay }: { wallet: Wallet; billingDay: number
     today,
   });
   const isPastDue = due !== null && daysBetween(today, due) < 0;
+  const status =
+    amount === 0
+      ? "Nothing to pay"
+      : remaining === 0
+        ? "Paid"
+        : `${formatCurrency(remaining)} left to pay`;
 
   return (
     <Card style={{ padding: 16, borderRadius: 24, gap: 12 }}>
-      <CycleBlock
-        title="Last statement"
-        period={formatPeriod(from, closed)}
-        amount={formatCurrency(amount)}
-        note={
-          amount === 0
-            ? "Nothing to pay"
-            : remaining === 0
-              ? "Paid"
-              : `${formatCurrency(remaining)} left to pay`
-        }
-        aside={
-          remaining > 0 && due
-            ? `${isPastDue ? "Was due" : "Due"} ${formatShortDate(due)}`
-            : undefined
-        }
-        highlight={remaining > 0}
-      />
+      <View className="flex-row">
+        <CycleColumn label="Last statement" amount={amount} from={from} to={closed} />
+        <View className="mx-4 w-px self-stretch bg-border" />
+        <CycleColumn
+          label="Current cycle"
+          amount={current.spent}
+          from={current.from}
+          to={current.closes}
+        />
+      </View>
 
-      <View className="h-px bg-border" />
-
-      <CycleBlock
-        title="Current cycle"
-        period={formatPeriod(current.from, current.closes)}
-        amount={formatCurrency(current.spent)}
-        note="Spent so far"
-        aside={current.due ? `Due ${formatShortDate(current.due)}` : undefined}
-      />
+      <View className="flex-row flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-surface-secondary px-3 py-2.5">
+        <Text
+          className="text-sm font-semibold"
+          style={{ color: remaining > 0 ? colors.expense : colors.textSecondary }}
+        >
+          {status}
+        </Text>
+        {remaining > 0 && due ? (
+          <Text className="text-sm text-text-secondary">
+            {isPastDue ? "Was due" : "Due"} {formatShortDate(due)}
+          </Text>
+        ) : null}
+      </View>
     </Card>
   );
 }
 
 /** Without a statement day there are no periods to show. */
 function StatementCard({ wallet }: { wallet: Wallet }) {
+  const { colors } = useTheme();
+
   if (wallet.billingDay) {
     return <Statements wallet={wallet} billingDay={wallet.billingDay} />;
   }
@@ -263,15 +254,20 @@ function StatementCard({ wallet }: { wallet: Wallet }) {
   const { due } = getStatementDates(null, wallet.dueDay, new Date());
 
   return (
-    <Card style={{ padding: 16, borderRadius: 24, gap: 4 }}>
-      {due ? (
-        <Text className="text-sm font-semibold text-text-primary">
-          Due {formatShortDate(due)}
-        </Text>
-      ) : null}
-      <Text className="text-sm text-text-secondary">
-        Add a statement day in Edit wallet to see your statements.
-      </Text>
+    <Card style={{ padding: 16, borderRadius: 24 }}>
+      <View className="flex-row items-center gap-3">
+        <Ionicons name="calendar-outline" size={18} color={colors.primaryText} />
+        <View className="flex-1">
+          {due ? (
+            <Text className="text-sm font-semibold text-text-primary">
+              Due {formatShortDate(due)}
+            </Text>
+          ) : null}
+          <Text className="text-xs text-text-secondary">
+            Add a statement day in Edit wallet to see your statements.
+          </Text>
+        </View>
+      </View>
     </Card>
   );
 }
