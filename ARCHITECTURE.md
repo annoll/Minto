@@ -7,8 +7,8 @@ This document describes the architecture **as it exists today**. Items marked **
 
 Expo SDK 58 · React Native 0.88 · Expo Router · NativeWind v5 (Tailwind 4) · expo-sqlite + Drizzle ORM ·
 Reanimated · FlashList · AsyncStorage (theme preference) · Jest (`jest-expo`).
-`react-hook-form` is installed but not used in `src/` yet. `zod` is used for the wallet form, and `zustand` only for
-`components/navigation/tab-bar-store.ts`, which lets a screen hide the tab bar.
+`react-hook-form` is installed but not used in `src/` yet. `zod` validates the wallet form and JSON backups.
+`zustand` holds small shared state, such as the tab bar's visibility, the user's name and the mascot's outfit.
 
 ## Project Structure
 
@@ -147,7 +147,8 @@ Current ownership:
   left out. A new expense that leaves its category past a budget makes the mascot sad (`isOverBudget`).
 - **data-management** — JSON backup, CSV import, export and restore, and deleting everything. The SQLite database
   itself is never exported or imported.
-  A JSON backup (`utils/backup-json.ts`) holds every table, not the preferences in AsyncStorage. It is validated with
+  A JSON backup (`utils/backup-json.ts`) holds every table, plus the name, theme, accent color and outfit from
+  AsyncStorage (`hooks/use-backup-preferences.ts`); a setting the file lacks stays as it is. Tables are validated with
   zod, written to an empty in-memory database to check the database rules (`services/json-backup.ts`), then
   replaces the data in one transaction (`replaceData`). **When a table changes**, update the zod schema (the types
   fail until you do); give a new field a default for older files, raise `FORMAT`, and convert old files if a
@@ -166,7 +167,8 @@ Current ownership:
   are in `wallets/data/wallet-brands.ts`, the images in `wallet-brand-images.ts`).
   Tapping the selected card on the Wallets screen opens `WalletDetailsOverlay`, which morphs from the card on the same screen
   (no navigation or shared element transition); it hides the tab bar and closes with the back button or the back arrow. Its header edits, deletes and archives (or restores) the wallet.
-  The Wallets screen filters by type with `WalletFilterBar` chips; "Archived" appears while something is archived.
+  The Wallets screen has no filter or archived list: an archived wallet can only be brought back with the Undo
+  shown right after archiving. Its data is kept.
   Transfer opens a bottom sheet where the source card is dragged onto a destination (`transfer-form.tsx`);
   then `transfer-confirm.tsx` takes the amount (`use-transfer.ts`) and `services/transfer-service.ts` moves the money.
   Pay card (`pay-card-form.tsx`) is the mirror image: pick the paying wallet, drag it onto the card.
@@ -242,9 +244,7 @@ Jest currently only matches `**/__tests__/**/*.test.ts` (not `.tsx`).
 
 ## Planned (not yet implemented)
 
-Per `PROJECT_CONTEXT.md`, these product areas have no feature folder yet:
-categories (management) and insights.
-(The database schema for categories and budgets already exists. Wallets are partly built; see above.)
+Per `PROJECT_CONTEXT.md`, insights has no feature folder yet.
 
 `src/hooks/` holds hooks that no feature owns (such as `use-debounced-value.ts`), and `src/lib/utils/` holds pure
 helpers any feature can use. There is no shared `stores/` directory. Keep everything else inside the feature that

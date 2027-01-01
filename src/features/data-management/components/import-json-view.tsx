@@ -60,6 +60,7 @@ export function ImportJsonView({ onBack, onRestored }: ImportJsonViewProps) {
 
           <Notice icon="warning-outline" tone="warning">
             Importing replaces everything in Minto right now. It doesn't merge the two.
+            Your name, theme, color and outfit change too, if the file has them.
           </Notice>
 
           <Button

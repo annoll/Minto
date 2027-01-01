@@ -11,6 +11,7 @@ import type {
   transactions,
   wallets,
 } from "../../../db/schema";
+import { accentNames } from "../../../theme/tokens/accents";
 import type { DataSummary } from "../services/data-service";
 
 /** Raised when the fields change, so an older app refuses a newer file. */
@@ -33,6 +34,19 @@ export type BackupData = {
   goals: (typeof goals.$inferSelect)[];
   goalContributions: (typeof goalContributions.$inferSelect)[];
 };
+
+/**
+ * The settings kept outside the database. Each one is optional, and one this app
+ * can't read is skipped instead of failing the whole backup.
+ */
+const preferencesSchema = z.object({
+  name: z.string().optional().catch(undefined),
+  theme: z.enum(["light", "dark", "system"]).optional().catch(undefined),
+  accent: z.enum(accentNames).optional().catch(undefined),
+  outfit: z.record(z.string(), z.string()).optional().catch(undefined),
+});
+
+export type BackupPreferences = z.infer<typeof preferencesSchema>;
 
 const id = z.string().min(1);
 const int = z.int();
@@ -127,16 +141,22 @@ const dataSchema = z.object({
   ),
 });
 
-export function buildBackupJson(data: BackupData, now: number = Date.now()) {
+export function buildBackupJson(
+  data: BackupData,
+  now: number = Date.now(),
+  preferences?: BackupPreferences,
+) {
+  const exportedAt = new Date(now).toISOString();
+
   return JSON.stringify(
-    { app: "minto", format: FORMAT, exportedAt: new Date(now).toISOString(), data },
+    { app: "minto", format: FORMAT, exportedAt, data, preferences },
     null,
     2,
   );
 }
 
-/** The data in a backup file. Throws `BackupError` for anything else. */
-export function parseBackupJson(input: string): BackupData {
+/** What is in a backup file. Throws `BackupError` for anything else. */
+export function parseBackupJson(input: string) {
   let file: unknown;
 
   try {
@@ -146,7 +166,13 @@ export function parseBackupJson(input: string): BackupData {
   }
 
   const envelope = z
-    .object({ app: z.literal("minto"), format: int.positive(), data: z.unknown() })
+    .object({
+      app: z.literal("minto"),
+      format: int.positive(),
+      data: z.unknown(),
+      // Files made before settings were saved have none.
+      preferences: preferencesSchema.optional().catch(undefined),
+    })
     .safeParse(file);
 
   if (!envelope.success) throw new BackupError(NOT_A_BACKUP);
@@ -164,7 +190,9 @@ export function parseBackupJson(input: string): BackupData {
     throw new BackupError(`${DAMAGED}${where}`);
   }
 
-  return result.data;
+  const data: BackupData = result.data;
+
+  return { data, preferences: envelope.data.preferences ?? {} };
 }
 
 export function summarizeBackup(data: BackupData): DataSummary {

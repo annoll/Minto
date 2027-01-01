@@ -4,6 +4,7 @@ import { useToast } from "@/components/ui/toast";
 import { pickFile } from "../services/files";
 import { openJsonBackup, type OpenBackup } from "../services/json-backup";
 import { errorMessage } from "../utils/error-message";
+import { useBackupPreferences } from "./use-backup-preferences";
 import { useBusyTask } from "./use-busy-task";
 
 /** Plenty for years of records, and small enough to hold in memory. */
@@ -11,6 +12,7 @@ const MAX_BYTES = 30 * 1024 * 1024;
 
 export function useImportJson(onRestored: () => void) {
   const toast = useToast();
+  const preferences = useBackupPreferences();
   const { busy, run } = useBusyTask<"choose" | "restore">();
   const [chosen, setChosen] = useState<{ name: string; backup: OpenBackup }>();
   const [error, setError] = useState<string>();
@@ -37,6 +39,7 @@ export function useImportJson(onRestored: () => void) {
 
       try {
         chosen.backup.restore();
+        preferences.apply(chosen.backup.preferences);
         toast.success({ title: "Backup restored" });
         onRestored();
       } catch (reason) {

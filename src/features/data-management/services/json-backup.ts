@@ -9,12 +9,13 @@ import {
   parseBackupJson,
   summarizeBackup,
   type BackupData,
+  type BackupPreferences,
 } from "../utils/backup-json";
 import { readData, replaceData, type DataSummary } from "./data-service";
 
-/** The whole database as JSON text. */
-export function createJsonBackup() {
-  return buildBackupJson(readData());
+/** The whole database and the given settings as JSON text. */
+export function createJsonBackup(preferences: BackupPreferences) {
+  return buildBackupJson(readData(), Date.now(), preferences);
 }
 
 /** Writes the rows to an empty database first, so bad ones are caught early. */
@@ -36,13 +37,19 @@ async function tryRestore(data: BackupData) {
 /** A backup file, checked and ready to replace the data. */
 export type OpenBackup = {
   summary: DataSummary;
+  /** Empty for a file made before settings were saved. */
+  preferences: BackupPreferences;
   /** Replaces all data with the backup's. The app's data stays as it was on failure. */
   restore: () => void;
 };
 
 export async function openJsonBackup(text: string): Promise<OpenBackup> {
-  const data = parseBackupJson(text);
+  const { data, preferences } = parseBackupJson(text);
   await tryRestore(data);
 
-  return { summary: summarizeBackup(data), restore: () => replaceData(data) };
+  return {
+    summary: summarizeBackup(data),
+    preferences,
+    restore: () => replaceData(data),
+  };
 }

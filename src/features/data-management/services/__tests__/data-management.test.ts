@@ -339,7 +339,7 @@ describeWithSqlite("JSON backup", () => {
     const from = await source();
     const to = await target();
 
-    const data = parseBackupJson(buildBackupJson(readData(from), now));
+    const { data } = parseBackupJson(buildBackupJson(readData(from), now));
     replaceData(data, to);
 
     expect(sorted(to)).toEqual(sorted(from));
@@ -370,7 +370,7 @@ describeWithSqlite("JSON backup", () => {
     // Off, as on the phone, so only the restore's own check can catch it.
     to.run(sql.raw("PRAGMA foreign_keys = OFF"));
     const before = sorted(to);
-    const data = parseBackupJson(
+    const { data } = parseBackupJson(
       altered(buildBackupJson(readData(await source())), change),
     );
 
@@ -472,5 +472,43 @@ describeWithSqlite("restoring a Minto CSV", () => {
 
     expect(result.rows.every((row) => row.status === "invalid")).toBe(true);
     expect(result.missingWallets.sort()).toEqual(["Card", "Cash", "GCash"]);
+  });
+});
+
+describe("settings in a JSON backup", () => {
+  const empty = {
+    wallets: [],
+    categories: [],
+    transactions: [],
+    budgets: [],
+    goals: [],
+    goalContributions: [],
+  };
+  const preferences = {
+    name: "Nol",
+    theme: "dark" as const,
+    accent: "blue" as const,
+    outfit: { head: "cap" },
+  };
+
+  it("comes back as it was saved", () => {
+    const text = buildBackupJson(empty, 0, preferences);
+
+    expect(parseBackupJson(text).preferences).toEqual(preferences);
+  });
+
+  it("is empty for an older file", () => {
+    expect(parseBackupJson(buildBackupJson(empty, 0)).preferences).toEqual({});
+  });
+
+  it("skips a value it can't read and keeps the rest", () => {
+    const file = JSON.parse(buildBackupJson(empty, 0, preferences));
+    file.preferences.accent = "rainbow";
+
+    expect(parseBackupJson(JSON.stringify(file)).preferences).toEqual({
+      name: "Nol",
+      theme: "dark",
+      outfit: { head: "cap" },
+    });
   });
 });
