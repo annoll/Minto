@@ -236,12 +236,12 @@ export async function deleteTransaction(
 }
 
 /**
- * Records an expense or income and updates the wallet balance together. An
- * expense on a credit wallet lowers its balance, which raises what is owed.
+ * The rules and writes of `createEntry`, for a caller that already has a
+ * database transaction open. It must stay synchronous.
  */
-export async function createEntry(
+export function insertEntry(
+  tx: Pick<TransactionDatabase, "select" | "insert" | "update">,
   input: EntryInput,
-  database: TransactionDatabase = db,
 ) {
   const { id, type, amount, walletId, categoryId, date } = input;
 
@@ -249,61 +249,70 @@ export async function createEntry(
     throw new TransactionRuleError("Enter an amount above zero.");
   }
 
+  const wallet = tx.select().from(wallets).where(eq(wallets.id, walletId)).get();
+
+  if (!wallet) throw new TransactionRuleError("Wallet not found.");
+  if (wallet.isArchived) {
+    throw new TransactionRuleError(`${wallet.name} is archived.`);
+  }
+  if (type === "income" && wallet.type === "credit") {
+    throw new TransactionRuleError("Income can't go to a credit wallet.");
+  }
+
+  const category = tx
+    .select()
+    .from(categories)
+    .where(eq(categories.id, categoryId))
+    .get();
+
+  if (!category || category.type !== type) {
+    throw new TransactionRuleError("Choose a category.");
+  }
+
+  const { error } = checkAmount(type, wallet, amount);
+  if (error) throw new TransactionRuleError(error);
+
+  const subcategoryId = checkSubcategory(tx, input.subcategoryId ?? null, categoryId);
+  const balance = wallet.balance + (type === "income" ? amount : -amount);
+
+  if (!Number.isSafeInteger(balance)) {
+    throw new TransactionRuleError("Amount is too large.");
+  }
+
+  const now = Date.now();
+  const entry = {
+    id,
+    type,
+    amount,
+    walletId,
+    categoryId,
+    subcategoryId,
+    note: input.note?.trim() || null,
+    date,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  tx.update(wallets)
+    .set({ balance, updatedAt: now })
+    .where(eq(wallets.id, walletId))
+    .run();
+  tx.insert(transactions).values(entry).run();
+
+  return entry;
+}
+
+/**
+ * Records an expense or income and updates the wallet balance together. An
+ * expense on a credit wallet lowers its balance, which raises what is owed.
+ */
+export async function createEntry(
+  input: EntryInput,
+  database: TransactionDatabase = db,
+) {
   // Synchronous on purpose: the Expo SQLite driver commits as soon as the
   // callback returns.
-  return database.transaction((tx) => {
-    const wallet = tx.select().from(wallets).where(eq(wallets.id, walletId)).get();
-
-    if (!wallet) throw new TransactionRuleError("Wallet not found.");
-    if (wallet.isArchived) {
-      throw new TransactionRuleError(`${wallet.name} is archived.`);
-    }
-    if (type === "income" && wallet.type === "credit") {
-      throw new TransactionRuleError("Income can't go to a credit wallet.");
-    }
-
-    const category = tx
-      .select()
-      .from(categories)
-      .where(eq(categories.id, categoryId))
-      .get();
-
-    if (!category || category.type !== type) {
-      throw new TransactionRuleError("Choose a category.");
-    }
-
-    const { error } = checkAmount(type, wallet, amount);
-    if (error) throw new TransactionRuleError(error);
-
-    const subcategoryId = checkSubcategory(tx, input.subcategoryId ?? null, categoryId);
-    const balance = wallet.balance + (type === "income" ? amount : -amount);
-
-    if (!Number.isSafeInteger(balance)) {
-      throw new TransactionRuleError("Amount is too large.");
-    }
-
-    const now = Date.now();
-    const entry = {
-      id,
-      type,
-      amount,
-      walletId,
-      categoryId,
-      subcategoryId,
-      note: input.note?.trim() || null,
-      date,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    tx.update(wallets)
-      .set({ balance, updatedAt: now })
-      .where(eq(wallets.id, walletId))
-      .run();
-    tx.insert(transactions).values(entry).run();
-
-    return entry;
-  });
+  return database.transaction((tx) => insertEntry(tx, input));
 }
 
 /**
