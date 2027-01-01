@@ -19,7 +19,6 @@ import { getNetAmounts, getScheduleTotals, type Paid } from "../utils/amounts";
 import { InstallmentError, type Interest, type ScheduleItem } from "../utils/types";
 import { ensureFeesCategory } from "./fees-category";
 import { findInstallmentLink } from "./installment-links";
-import { getItemStatus, listWalletItems } from "./item-status";
 
 type Database = typeof db;
 type Reader = Pick<Database, "select">;
@@ -51,6 +50,8 @@ export type NewPlanInput = PlanInput & {
       };
   /** A processing fee charged at once, outside the schedule. */
   upfrontFee?: number;
+  /** Paid at once from another wallet. The purchase above is what was financed. */
+  downPayment?: { walletId: string; amount: number };
 };
 
 export type ExistingPlanInput = PlanInput & {
@@ -178,6 +179,7 @@ function insertPlan(
     | "purchaseTransactionId"
     | "openingAdjustmentId"
     | "upfrontFeeTransactionId"
+    | "downPaymentTransactionId"
     | "processingFee"
   >,
   now: number,
@@ -217,7 +219,7 @@ function insertPlan(
  * or already on the wallet; interest and scheduled fees come when billed.
  */
 export async function createNewPlan(input: NewPlanInput, database: Database = db) {
-  const { purchase, upfrontFee = 0 } = input;
+  const { purchase, upfrontFee = 0, downPayment } = input;
 
   if (!Number.isSafeInteger(upfrontFee) || upfrontFee < 0) {
     throw new InstallmentError("Enter a valid processing fee.");
@@ -276,6 +278,27 @@ export async function createNewPlan(input: NewPlanInput, database: Database = db
             date: entry.date,
           })
         : null;
+    let down = null;
+    if (downPayment) {
+      if ("transactionId" in purchase) {
+        throw new InstallmentError("A recorded purchase can't take a down payment.");
+      }
+      const from = tx.select().from(wallets).where(eq(wallets.id, downPayment.walletId)).get();
+      if (!from || from.type === "credit") {
+        throw new InstallmentError("Pay the down payment with cash, a bank or an e-wallet.");
+      }
+      // Its own expense, so the full price counts as spent and nothing counts twice.
+      down = insertEntry(tx, {
+        id: `${input.id}_down`,
+        type: "expense",
+        amount: downPayment.amount,
+        walletId: from.id,
+        categoryId: entry.categoryId!,
+        subcategoryId: entry.subcategoryId,
+        note: `Down payment · ${name}`,
+        date: entry.date,
+      });
+    }
     const now = Date.now();
 
     insertPlan(
@@ -284,6 +307,7 @@ export async function createNewPlan(input: NewPlanInput, database: Database = db
       {
         name,
         origin: "new",
+        downPaymentTransactionId: down?.id ?? null,
         totalMonths: input.items.length,
         purchaseTransactionId: entry.id,
         upfrontFeeTransactionId: fee?.id ?? null,
@@ -379,17 +403,3 @@ export async function createExistingPlan(input: ExistingPlanInput, database: Dat
   });
 }
 
-/** One plan with its items in order, what was paid on each and their status. */
-export async function getPlan(id: string, database: Database = db) {
-  const plan = database.select().from(installmentPlans).where(eq(installmentPlans.id, id)).get();
-
-  if (!plan) return null;
-
-  const today = new Date();
-  const items = listWalletItems(database, plan.walletId)
-    .filter((item) => item.planId === id)
-    .sort((a, b) => a.number - b.number)
-    .map((item) => ({ ...item, status: getItemStatus(item, item.paid, today) }));
-
-  return { ...plan, items };
-}

@@ -95,6 +95,17 @@ export function getStatements({
         0,
       );
       paid += entry.amount - elsewhere;
+    } else if (entry.type === "transfer" && entry.destinationWalletId === walletId) {
+      // Paid before it closed, such as a settlement, yet billed on that statement.
+      paid += allocated.reduce(
+        (total, part) =>
+          part.transactionId === entry.id &&
+          part.date >= from.getTime() &&
+          part.date < opened.getTime()
+            ? total + part.amount
+            : total,
+        0,
+      );
     }
   }
 

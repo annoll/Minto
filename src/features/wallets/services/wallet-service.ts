@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../../db/client";
 import { goalContributions, installmentPlans, transactions, wallets } from "../../../db/schema";
+import { hasActivePlans } from "../../installments/services/item-status";
 import {
   validateWalletInput,
   type CreditSubtype,
@@ -69,6 +70,12 @@ export async function archiveWallet(
     }
 
     if (!wallet.isArchived) {
+      if (wallet.type === "credit" && hasActivePlans(tx, walletId)) {
+        throw new WalletInUseError(
+          "This card still has active installments. Settle, cancel or finish them first.",
+        );
+      }
+
       tx.update(wallets)
         .set({ isArchived: true, updatedAt: Date.now() })
         .where(eq(wallets.id, walletId))
@@ -81,8 +88,10 @@ export async function archiveWallet(
 
 /** Thrown when a wallet can't be deleted because other records point to it. */
 export class WalletInUseError extends Error {
-  constructor() {
-    super("This wallet has transactions, so it can't be deleted. Archive it instead.");
+  constructor(
+    message = "This wallet has transactions, so it can't be deleted. Archive it instead.",
+  ) {
+    super(message);
     this.name = "WalletInUseError";
   }
 }

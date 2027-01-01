@@ -11,10 +11,10 @@ import { FEES_CATEGORY_ID } from "../fees-category";
 import {
   createExistingPlan,
   createNewPlan,
-  getPlan,
   type ExistingPlanInput,
   type NewPlanInput,
 } from "../installment-service";
+import { getPlan } from "../plan-queries";
 
 const describeWithSqlite = sqlite ? describe : describe.skip;
 const stamps = { createdAt: 1, updatedAt: 1 };

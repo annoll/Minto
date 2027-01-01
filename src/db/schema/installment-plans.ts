@@ -62,6 +62,12 @@ export const installmentPlans = sqliteTable(
       onDelete: "restrict",
     }),
 
+    // Set with `settledAt` when the plan was cancelled instead of paid off.
+    cancelledAt: integer("cancelled_at"),
+    // The down payment recorded with a new purchase. No foreign key: a column
+    // added later would need the whole table rebuilt to get one.
+    downPaymentTransactionId: text("down_payment_transaction_id"),
+
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },

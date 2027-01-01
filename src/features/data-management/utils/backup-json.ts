@@ -18,7 +18,7 @@ import { accentNames } from "../../../theme/tokens/accents";
 import type { DataSummary } from "../services/data-service";
 
 /** Raised when the fields change, so an older app refuses a newer file. */
-const FORMAT = 2;
+const FORMAT = 3;
 
 /** Why a file can't be restored. The message can be shown to the user. */
 export class BackupError extends Error {
@@ -169,6 +169,9 @@ const dataSchema = z.object({
         settlementTransactionId: text,
         settlementFeeTransactionId: text,
         settlementAdjustmentId: text,
+        // Added in format 3.
+        cancelledAt: whole.default(null),
+        downPaymentTransactionId: text.default(null),
         ...stamps,
       }),
     )
@@ -186,6 +189,8 @@ const dataSchema = z.object({
         feeAmount: int,
         waivedAmount: int,
         chargeTransactionId: text,
+        originalBillingDate: whole.default(null),
+        originalDueDate: whole.default(null),
         ...stamps,
       }),
     )

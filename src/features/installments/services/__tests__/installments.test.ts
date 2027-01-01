@@ -241,7 +241,7 @@ async function statements(database: Database, unbilled = 0) {
 }
 
 describeWithSqlite("upgrading a used database", () => {
-  it("runs 0007 once and keeps balances and statements", async () => {
+  it("runs the installment migrations once and keeps balances and statements", async () => {
     const database = createSqliteDatabase({ migrated: false });
     await migrate(database, readMigrations(6));
     database.insert(wallets).values([{ ...card, balance: -2500 }, cash]).run();
@@ -258,7 +258,7 @@ describeWithSqlite("upgrading a used database", () => {
     await migrate(database, appMigrations);
     await migrate(database, appMigrations);
 
-    expect(applied()).toBe(8);
+    expect(applied()).toBe(9);
     expect(await read()).toEqual(before);
   });
 });

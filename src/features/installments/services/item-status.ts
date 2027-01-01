@@ -26,6 +26,25 @@ export function getItemStatus(item: ScheduleItem, paid: number, today: Date): It
   return isBilled(item, today) ? "billed" : "upcoming";
 }
 
+/** Whether a wallet has a plan that is still being paid. */
+export function hasActivePlans(tx: Reader, walletId: string) {
+  const closed = new Set(
+    tx
+      .select()
+      .from(installmentPlans)
+      .where(eq(installmentPlans.walletId, walletId))
+      .all()
+      .filter((plan) => plan.settledAt !== null)
+      .map((plan) => plan.id),
+  );
+
+  return listWalletItems(tx, walletId).some((item) => {
+    const net = getNetAmounts(item);
+
+    return !closed.has(item.planId) && item.paid < net.principal + net.interest + net.fee;
+  });
+}
+
 /** Every item of a wallet's plans with what was paid, oldest billing first. */
 export function listWalletItems(tx: Reader, walletId: string) {
   const items = tx

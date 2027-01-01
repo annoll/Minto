@@ -136,6 +136,36 @@ export async function createTransfer(
   );
 }
 
+/** `createCardPayment` inside a caller's database transaction. Stays synchronous. */
+export function insertCardPayment(tx: Tx, input: TransferInput) {
+  checkTransfer(input);
+  const installments = hasPlans(tx, input.destinationWalletId);
+  // So that what is billed can be paid, and counts towards the debt.
+  if (installments) postCharges(tx, Date.now());
+
+  const transfer = insertTransfer(tx, input, (source, card) => {
+    if (source.type === "credit") {
+      throw new Error("A card can't be paid from a credit wallet.");
+    }
+    if (card.type !== "credit") {
+      throw new Error("Only a credit wallet can be paid.");
+    }
+    if (input.amount > -card.balance) {
+      throw new OverpaymentError(card.name);
+    }
+    const today = new Date().setHours(0, 0, 0, 0);
+    if (installments && input.amount > -card.balance - getUnbilledPrincipal(card.id, today, tx)) {
+      throw new EarlyInstallmentError(card.name);
+    }
+  });
+
+  if (installments) {
+    allocatePayment(tx, { ...transfer, walletId: input.destinationWalletId });
+  }
+
+  return transfer;
+}
+
 /**
  * Pays a credit wallet (the destination) from another wallet. The card's
  * balance is negative while money is owed, so paying brings it towards zero,
@@ -147,31 +177,5 @@ export async function createCardPayment(
 ) {
   checkTransfer(input);
 
-  return database.transaction((tx) => {
-    const installments = hasPlans(tx, input.destinationWalletId);
-    // So that what is billed can be paid, and counts towards the debt.
-    if (installments) postCharges(tx, Date.now());
-
-    const transfer = insertTransfer(tx, input, (source, card) => {
-      if (source.type === "credit") {
-        throw new Error("A card can't be paid from a credit wallet.");
-      }
-      if (card.type !== "credit") {
-        throw new Error("Only a credit wallet can be paid.");
-      }
-      if (input.amount > -card.balance) {
-        throw new OverpaymentError(card.name);
-      }
-      const today = new Date().setHours(0, 0, 0, 0);
-      if (installments && input.amount > -card.balance - getUnbilledPrincipal(card.id, today, tx)) {
-        throw new EarlyInstallmentError(card.name);
-      }
-    });
-
-    if (installments) {
-      allocatePayment(tx, { ...transfer, walletId: input.destinationWalletId });
-    }
-
-    return transfer;
-  });
+  return database.transaction((tx) => insertCardPayment(tx, input));
 }

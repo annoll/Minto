@@ -40,7 +40,7 @@ export function useWalletActions(wallet: Wallet, onDone: () => void, onUndone: (
       isBusy.current = false;
 
       if (reason instanceof WalletInUseError) {
-        Alert.alert("Can't delete this wallet", reason.message);
+        Alert.alert(failureTitle, reason.message);
         return;
       }
 

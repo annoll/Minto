@@ -28,6 +28,10 @@ export const installmentItems = sqliteTable(
       onDelete: "restrict",
     }),
 
+    // The dates a settlement or cancellation replaced, to put back if undone.
+    originalBillingDate: integer("original_billing_date"),
+    originalDueDate: integer("original_due_date"),
+
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },

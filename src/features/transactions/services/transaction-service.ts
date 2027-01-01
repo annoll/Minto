@@ -181,6 +181,56 @@ export async function getTransaction(
 }
 
 /**
+ * `deleteTransaction` inside a caller's database transaction, without asking
+ * whether an installment uses the row. It must stay synchronous.
+ */
+export function removeEntry(
+  tx: Pick<TransactionDatabase, "select" | "update" | "delete">,
+  id: string,
+) {
+  const entry = tx.select().from(transactions).where(eq(transactions.id, id)).get();
+
+  if (!entry) throw new TransactionRuleError("This transaction no longer exists.");
+
+  const now = Date.now();
+
+  for (const effect of balanceEffects(entry)) {
+    const wallet = tx.select().from(wallets).where(eq(wallets.id, effect.walletId)).get();
+
+    if (!wallet) throw new TransactionRuleError("Wallet not found.");
+    if (wallet.isArchived) {
+      throw new TransactionRuleError(`${wallet.name} is archived. Restore it first.`);
+    }
+
+    const balance = wallet.balance - effect.amount;
+
+    if (!Number.isSafeInteger(balance)) {
+      throw new TransactionRuleError("Amount is too large.");
+    }
+    if (wallet.type !== "credit" && balance < 0 && balance < wallet.balance) {
+      throw new TransactionRuleError(
+        `${wallet.name} doesn't have enough balance to remove this.`,
+      );
+    }
+    if (wallet.type === "credit" && balance > 0 && balance > wallet.balance) {
+      throw new TransactionRuleError(
+        `${wallet.name} would be overpaid. Delete a card payment first.`,
+      );
+    }
+
+    // A later wallet failing rolls this one back too.
+    tx.update(wallets)
+      .set({ balance, updatedAt: now })
+      .where(eq(wallets.id, wallet.id))
+      .run();
+  }
+
+  tx.delete(transactions).where(eq(transactions.id, id)).run();
+
+  return entry;
+}
+
+/**
  * Removes a transaction of any type and puts back what it did to its wallets.
  * Refused when a wallet is archived, would go below zero, or (a card) would end
  * up overpaid.
@@ -191,49 +241,18 @@ export async function deleteTransaction(
 ) {
   // Synchronous on purpose, like `createEntry`.
   return database.transaction((tx) => {
-    const entry = tx.select().from(transactions).where(eq(transactions.id, id)).get();
+    const link = findInstallmentLink(tx, id);
 
-    if (!entry) throw new TransactionRuleError("This transaction no longer exists.");
-    if (findInstallmentLink(tx, id)) {
+    if (link === "payment") {
+      throw new TransactionRuleError(
+        "This paid an installment. Undo it from the installment's payment history.",
+      );
+    }
+    if (link) {
       throw new TransactionRuleError("This belongs to an installment, so it can't be deleted.");
     }
 
-    const now = Date.now();
-
-    for (const effect of balanceEffects(entry)) {
-      const wallet = tx.select().from(wallets).where(eq(wallets.id, effect.walletId)).get();
-
-      if (!wallet) throw new TransactionRuleError("Wallet not found.");
-      if (wallet.isArchived) {
-        throw new TransactionRuleError(`${wallet.name} is archived. Restore it first.`);
-      }
-
-      const balance = wallet.balance - effect.amount;
-
-      if (!Number.isSafeInteger(balance)) {
-        throw new TransactionRuleError("Amount is too large.");
-      }
-      if (wallet.type !== "credit" && balance < 0 && balance < wallet.balance) {
-        throw new TransactionRuleError(
-          `${wallet.name} doesn't have enough balance to remove this.`,
-        );
-      }
-      if (wallet.type === "credit" && balance > 0 && balance > wallet.balance) {
-        throw new TransactionRuleError(
-          `${wallet.name} would be overpaid. Delete a card payment first.`,
-        );
-      }
-
-      // A later wallet failing rolls this one back too.
-      tx.update(wallets)
-        .set({ balance, updatedAt: now })
-        .where(eq(wallets.id, wallet.id))
-        .run();
-    }
-
-    tx.delete(transactions).where(eq(transactions.id, id)).run();
-
-    return entry;
+    return removeEntry(tx, id);
   });
 }
 

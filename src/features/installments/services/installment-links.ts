@@ -26,6 +26,7 @@ export function findInstallmentLink(
         eq(installmentPlans.settlementTransactionId, transactionId),
         eq(installmentPlans.settlementFeeTransactionId, transactionId),
         eq(installmentPlans.settlementAdjustmentId, transactionId),
+        eq(installmentPlans.downPaymentTransactionId, transactionId),
       ),
     )
     .get();
