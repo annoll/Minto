@@ -13,6 +13,9 @@ import {
   readMigrations,
   sqlite,
 } from "../../../../db/__tests__/sqlite-database";
+import appMigrations from "../../../../../drizzle/migrations";
+import { getStatements } from "../../../wallets/utils/statement-balance";
+import { listTransactions } from "../../../transactions/services/transaction-service";
 import {
   deleteFinancialData,
   readData,
@@ -209,5 +212,75 @@ describeWithSqlite("installments in backups", () => {
       installmentItems: [],
       installmentPayments: [],
     });
+  });
+});
+
+const day = (month: number, date: number) => new Date(2026, month, date, 12).getTime();
+
+/** A card with a closed statement, a payment and spending in the open cycle. */
+const history = [
+  { ...purchase, id: "closed", amount: 3000, date: day(10, 20) },
+  { ...payment, id: "part", amount: 1000, date: day(11, 10) },
+  { ...purchase, id: "open", amount: 500, date: day(11, 20) },
+];
+
+async function statements(database: Database) {
+  const wallet = database.select().from(wallets).all().find((row) => row.id === "card")!;
+
+  return getStatements({
+    walletId: "card",
+    balance: wallet.balance,
+    createdAt: day(9, 1),
+    billingDay: 5,
+    dueDay: 25,
+    transactions: await listTransactions({ walletId: "card" }, database),
+    today: new Date(2026, 11, 28),
+  });
+}
+
+describeWithSqlite("upgrading a used database", () => {
+  it("runs 0007 once and keeps balances and statements", async () => {
+    const database = createSqliteDatabase({ migrated: false });
+    await migrate(database, readMigrations(6));
+    database.insert(wallets).values([{ ...card, balance: -2500 }, cash]).run();
+    database.insert(transactions).values(history).run();
+    const read = async () => ({
+      wallets: database.select().from(wallets).all(),
+      transactions: database.select().from(transactions).all(),
+      statements: await statements(database),
+    });
+    const applied = () => database.all(sql`SELECT * FROM __drizzle_migrations`).length;
+    const before = await read();
+
+    // The bundle the app itself runs, twice, as on two launches.
+    await migrate(database, appMigrations);
+    await migrate(database, appMigrations);
+
+    expect(applied()).toBe(8);
+    expect(await read()).toEqual(before);
+  });
+});
+
+describeWithSqlite("an existing debt the card's used credit didn't have", () => {
+  it("is added as an adjustment, not as a second expense", async () => {
+    const database = createSqliteDatabase();
+    database.insert(wallets).values([{ ...card, balance: -2500 }, cash]).run();
+    database.insert(transactions).values(history).run();
+    const before = await statements(database);
+
+    database
+      .insert(transactions)
+      .values({ id: "debt", type: "adjustment", amount: -6000, walletId: "card", date: day(11, 28), ...stamps })
+      .run();
+    database.update(wallets).set({ balance: -8500 }).where(sql`id = 'card'`).run();
+    database
+      .insert(installmentPlans)
+      .values({ ...existing, openingAdjustmentId: "debt", principalAmount: 6000 })
+      .run();
+
+    const expenses = database.select().from(transactions).all().filter((row) => row.type === "expense");
+    expect(expenses).toHaveLength(2);
+    expect(await statements(database)).toEqual(before);
+    await expect(deleteTransaction("debt", database)).rejects.toThrow("installment");
   });
 });
