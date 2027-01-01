@@ -55,13 +55,13 @@ export function summarizePlan(
 /** The day a payment has to be made by. */
 export const getDueDay = (item: ScheduleItem) => item.dueDate ?? item.billingDate;
 
-type Summarized<Item extends PaidItem> = {
-  items: readonly Item[];
+type Summarized = {
+  items: readonly PaidItem[];
   summary: ReturnType<typeof summarizePlan>;
 };
 
 /** The numbers at the top of the installments screen, and what is due next. */
-export function buildOverview<Item extends PaidItem, Plan extends Summarized<Item>>(
+export function buildOverview<Plan extends Summarized>(
   plans: readonly Plan[],
   count = 3,
 ) {
@@ -77,7 +77,7 @@ export function buildOverview<Item extends PaidItem, Plan extends Summarized<Ite
       .flatMap((plan) =>
         plan.items
           .filter((item) => item.paid < getItemTotal(item))
-          .map((item) => ({ plan, item })),
+          .map((item) => ({ plan, item: item as Plan["items"][number] })),
       )
       .sort((a, b) => getDueDay(a.item) - getDueDay(b.item))
       .slice(0, count),

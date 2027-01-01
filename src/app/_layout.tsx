@@ -14,6 +14,7 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 
 import { db } from "../db/client";
 import migrations from "../../drizzle/migrations";
+import { useReminderSync } from "../features/installments/hooks/use-reminder-sync";
 import { usePostCharges } from "../features/installments/hooks/use-post-charges";
 import { ToastProvider } from "../components/ui/toast";
 import { NavigationTheme } from "../theme/navigation-theme";
@@ -36,6 +37,7 @@ export default function RootLayout() {
   });
 
   const charged = usePostCharges(success);
+  useReminderSync(charged);
 
   // The error screen has to be seen too.
   useEffect(() => {
@@ -81,6 +83,12 @@ export default function RootLayout() {
         <Stack.Screen name="goals/create" options={MODAL} />
         <Stack.Screen name="goals/[id]" options={PUSHED} />
         <Stack.Screen name="goals/edit/[id]" options={MODAL} />
+
+        <Stack.Screen name="installments/index" options={PUSHED} />
+        <Stack.Screen name="installments/completed" options={PUSHED} />
+        <Stack.Screen name="installments/create" options={MODAL} />
+        <Stack.Screen name="installments/[id]" options={PUSHED} />
+        <Stack.Screen name="installments/edit/[id]" options={MODAL} />
 
         <Stack.Screen name="categories/index" options={PUSHED} />
         <Stack.Screen name="categories/create" options={MODAL} />

@@ -19,6 +19,7 @@ import { NameRow } from "./name-row";
 const MANAGE_LINKS = [
   { href: "/budgets", label: "Budgets", icon: "pie-chart-outline" },
   { href: "/goals", label: "Goals", icon: "flag-outline" },
+  { href: "/installments", label: "Installments", icon: "card-outline" },
   { href: "/categories", label: "Categories", icon: "pricetags-outline" },
 ] as const;
 
@@ -86,7 +87,7 @@ export function SettingsView({ onBack, onOpen }: SettingsViewProps) {
       <View className="rounded-3xl bg-surface px-3">
         <ExpandableRow
           label="Manage"
-          description="Budgets, goals and categories"
+          description="Budgets, goals, installments and categories"
           icon="options-outline"
         >
           {MANAGE_LINKS.map((link) => (

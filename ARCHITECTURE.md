@@ -67,6 +67,12 @@ src/app/
 │   ├── create.tsx         Modal: new goal
 │   ├── [id].tsx           Pushed: one goal, its money and history
 │   └── edit/[id].tsx      Modal: edit a goal
+├── installments/
+│   ├── index.tsx          Pushed: totals, next payments and active plans
+│   ├── completed.tsx      Pushed: paid off, settled and cancelled plans
+│   ├── create.tsx         Modal: add a plan, `?walletId=`
+│   ├── [id].tsx           Pushed: one plan, its schedule and payments
+│   └── edit/[id].tsx      Modal: rename, change coming payments
 ├── categories/
 │   ├── index.tsx          Pushed: built-in and own categories
 │   ├── create.tsx         Modal: new category, `?type=`
@@ -77,7 +83,7 @@ src/app/
 │   ├── export.tsx         Pushed: filtered CSV export
 │   ├── restore-csv.tsx    Pushed: add back transactions from a Minto CSV
 │   └── delete.tsx         Pushed: delete all data
-├── settings.tsx           Pushed: appearance, a Manage row (Budgets, Goals, Categories), then import, backup and delete
+├── settings.tsx           Pushed: appearance, a Manage row (Budgets, Goals, Installments, Categories), then import, backup and delete
 └── wardrobe.tsx           Pushed: dress the mascot
 ```
 
@@ -145,11 +151,16 @@ Current ownership:
   holds the chosen period. Home's `BudgetCard` (`features/home/`) adds up all three periods (`use-budget-summary.ts`,
   `utils/budget-summary.ts`): an expense counts once per budget it falls under, and categories without a budget are
   left out. A new expense that leaves its category past a budget makes the mascot sad (`isOverBudget`).
-- **installments** — database, saving new and existing plans (`services/installment-service.ts`), billed charges posted at launch and on return (`services/post-charges.ts`), card statements that bill
-  installments by their schedule, card payments split over billed
-  items, oldest first (`services/allocate-payment.ts`), early settlement (`services/settlement-service.ts`), schedule math (`utils/`: dates, equal and custom schedules, amounts owed, settlement) and the unbilled principal that "left to pay" leaves out. A plan (on a credit wallet) has scheduled items, and payments
-  split a card payment across items. Foreign keys aren't relied on: nothing cascades, and
-  `services/installment-links.ts` stops the transaction and wallet services from deleting or changing rows a plan uses.
+- **installments** — purchases and older debts paid in parts on a credit wallet. A plan has scheduled items, and
+  `installment_payments` splits card payments across them; paid, partial and overdue are derived, never stored.
+  Services: saving plans (`installment-service.ts`), posting billed interest and fees at launch and on return
+  (`post-charges.ts`), splitting card payments oldest first (`allocate-payment.ts`), early settlement
+  (`settlement-service.ts`), undo and correction of payments, undoing a settlement, editing, cancelling and removing
+  (`plan-actions.ts`), reads for the screens (`plan-queries.ts`) and local reminder notifications
+  (`reminder-scheduler.ts`, settings in `reminder-store.ts`). `utils/` holds the schedule, settlement, summary, form and
+  reminder math. A settlement or cancellation keeps the dates it replaced so it can be undone. Foreign keys aren't
+  relied on: nothing cascades, and `installment-links.ts` stops the transaction and wallet services from deleting or
+  changing rows a plan uses; a card with active plans can't be archived.
 - **data-management** — JSON backup, CSV import, export and restore, and deleting everything. The SQLite database
   itself is never exported or imported.
   A JSON backup (`utils/backup-json.ts`) holds every table, plus the name, theme, accent color and outfit from

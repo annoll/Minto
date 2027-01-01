@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Text } from "./text";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../theme/theme-provider";
@@ -42,6 +42,7 @@ export function Select<T extends string>({
 }: SelectProps<T>) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
+  const { height } = useWindowDimensions();
 
   const selected = options.find((option) => option.value === value);
   const title = dialogTitle ?? label ?? placeholder;
@@ -158,6 +159,8 @@ export function Select<T extends string>({
               {title}
             </Text>
 
+            {/* Long lists, such as categories, scroll inside the dialog. */}
+            <ScrollView style={{ maxHeight: height * 0.6 }} bounces={false}>
             {options.map((option) => {
               const isSelected = option.value === value;
 
@@ -208,6 +211,7 @@ export function Select<T extends string>({
                 </View>
               );
             })}
+            </ScrollView>
           </View>
         </View>
       </Modal>

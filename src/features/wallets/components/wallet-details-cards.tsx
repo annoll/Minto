@@ -9,6 +9,7 @@ import {
   getUnbilledFrom,
   getUnbilledPrincipal,
 } from "@/features/installments/services/unbilled-principal";
+import { WalletInstallments } from "@/features/installments/components/wallet-installments";
 import { useTransactions } from "@/features/transactions/hooks/use-transactions";
 import { useWalletFlow } from "@/features/wallets/hooks/use-wallet-flow";
 import type { Wallet } from "@/features/wallets/types";
@@ -336,6 +337,11 @@ export function WalletDetailsCards({ wallet }: { wallet: Wallet }) {
           {wallet.billingDay ? (
             <Cycles wallet={wallet} billingDay={wallet.billingDay} />
           ) : null}
+          <WalletInstallments
+            walletId={wallet.id}
+            version={wallet.updatedAt}
+            isArchived={wallet.isArchived}
+          />
         </>
       ) : (
         <FlowCard wallet={wallet} onSeeStatistics={open} />
