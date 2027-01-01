@@ -28,11 +28,11 @@ const GAP = 8;
 const ARC_PADDING = 10;
 
 // How a card sits by its distance from the middle, in cards: it turns toward
-// the middle one and shrinks. `x` pulls it back into view, as shrinking it
-// moved its edge away.
+// the middle one and shrinks. `x` pulls it toward the middle, so that an edge
+// of each neighbour stays on the screen.
 const STEPS = [-2, -1, 0, 1, 2];
 const ARC = {
-  x: [-52, -22, 0, 22, 52],
+  x: [72, 36, 0, -36, -72],
   turn: [-48, -36, 0, 36, 48],
   scale: [0.72, 0.86, 1, 0.86, 0.72],
 };

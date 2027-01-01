@@ -1,7 +1,7 @@
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { EmptyState } from "../../../components/ui";
 import type { Wallet } from "../types";
-import { getWalletCardWidth } from "../utils/card-size";
+import { getOverviewSpacing, getWalletCardWidth } from "../utils/card-size";
 import { useWalletSelection } from "../wallet-selection-store";
 import { WalletBalanceHero } from "./wallet-balance-hero";
 import { WalletCardCarousel } from "./wallet-card-carousel";
@@ -25,7 +25,8 @@ export function WalletsOverview({
   onOpenWallet,
   bottomInset = 0,
 }: WalletsOverviewProps) {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const spacing = getOverviewSpacing(windowHeight);
   const { selectedId, select } = useWalletSelection();
   const visible = wallets.filter((wallet) => !wallet.isArchived);
   // The first card when nothing is selected, or what was is gone.
@@ -54,11 +55,11 @@ export function WalletsOverview({
     <ScrollView
       className="-mx-5 flex-1"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingTop: 20, paddingBottom: bottomInset }}
+      contentContainerStyle={{ paddingTop: spacing.top, paddingBottom: bottomInset }}
     >
       <WalletBalanceHero wallet={selected} />
 
-      <View className="mt-3">
+      <View style={{ marginTop: spacing.gap }}>
         <WalletCardCarousel
           wallets={visible}
           selectedIndex={index}

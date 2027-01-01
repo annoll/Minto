@@ -7,9 +7,11 @@ type ScreenHeaderProps = {
   title: string;
   subtitle?: string;
   onBack?: () => void;
-  /** "large" is for the main tab screens. */
-  size?: "default" | "large";
+  /** "large" is for the main tab screens, "hero" for a title on its own. */
+  size?: "default" | "large" | "hero";
 };
+
+const SIZES = { default: "text-xl", large: "text-3xl", hero: "text-4xl" };
 
 export function ScreenHeader({
   title,
@@ -40,7 +42,7 @@ export function ScreenHeader({
         <Text
           className={[
             "font-bold text-text-primary",
-            size === "large" ? "text-3xl" : "text-xl",
+            SIZES[size],
           ].join(" ")}
         >
           {title}

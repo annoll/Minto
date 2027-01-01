@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, LoadingState } from "../../components/ui";
 import { ScreenHeader } from "../../components/layout/screen-header";
 import {
+  getOverviewSpacing,
   getWalletCardWidth,
   WALLET_CARD_HEIGHT,
 } from "../../features/wallets/utils/card-size";
@@ -27,7 +28,7 @@ export default function WalletsScreen() {
   const hostRef = useRef<ComponentRef<typeof View>>(null);
   const [details, setDetails] = useState<{ wallet: Wallet; origin: Rect } | null>(null);
 
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   // Set when another tab asks for a wallet's details, such as a due reminder.
   const { open } = useLocalSearchParams<{ open?: string }>();
 
@@ -41,17 +42,18 @@ export default function WalletsScreen() {
     // Cleared, so coming back to this tab doesn't open it again.
     router.setParams({ open: undefined });
 
-    // No card was tapped, so it grows from where the selected one sits.
+    // No card was tapped, so it grows from about where the selected one sits.
+    const spacing = getOverviewSpacing(windowHeight);
     setDetails({
       wallet,
       origin: {
         x: (windowWidth - getWalletCardWidth(windowWidth)) / 2,
-        y: insets.top + 236,
+        y: insets.top + 216 + spacing.top + spacing.gap,
         width: getWalletCardWidth(windowWidth),
         height: WALLET_CARD_HEIGHT,
       },
     });
-  }, [open, isLoading, wallets, router, windowWidth, insets.top]);
+  }, [open, isLoading, wallets, router, windowWidth, windowHeight, insets.top]);
 
   // The latest copy of the open wallet, so a deleted transaction shows in its
   // balance. A deleted wallet keeps its last copy while the details close.
@@ -89,9 +91,8 @@ export default function WalletsScreen() {
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1">
           <ScreenHeader
-            title="Wallets"
-            subtitle="Track where your money lives."
-            size="large"
+            title="Account"
+            size="hero"
           />
         </View>
 
