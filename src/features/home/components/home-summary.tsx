@@ -8,6 +8,10 @@ import { useTransactions } from "@/features/transactions/hooks/use-transactions"
 import { WalletCardChip } from "@/features/wallets/components/wallet-card-chip";
 import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { formatCurrency } from "@/lib/utils/format-currency";
+import {
+  getUnbilledFrom,
+  getUnbilledPrincipal,
+} from "@/features/installments/services/unbilled-principal";
 import { buildSummary, type SummarySentence } from "../utils/summary";
 import { CategoryStack } from "./category-stack";
 
@@ -171,5 +175,15 @@ export function HomeSummary() {
     }
   }
 
-  return <View className="gap-3 px-5">{buildSummary(wallets, transactions).map(render)}</View>;
+  const unbilled = Object.fromEntries(
+    wallets
+      .filter((wallet) => wallet.type === "credit")
+      .map((wallet) => [
+        wallet.id,
+        getUnbilledPrincipal(wallet.id, getUnbilledFrom(wallet.billingDay, today)),
+      ]),
+  );
+  const sentences = buildSummary(wallets, transactions, today.getTime(), unbilled);
+
+  return <View className="gap-3 px-5">{sentences.map(render)}</View>;
 }

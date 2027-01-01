@@ -14,6 +14,7 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 
 import { db } from "../db/client";
 import migrations from "../../drizzle/migrations";
+import { usePostCharges } from "../features/installments/hooks/use-post-charges";
 import { ToastProvider } from "../components/ui/toast";
 import { NavigationTheme } from "../theme/navigation-theme";
 import { ThemeProvider } from "../theme/theme-provider";
@@ -34,6 +35,8 @@ export default function RootLayout() {
     Rubik_700Bold,
   });
 
+  const charged = usePostCharges(success);
+
   // The error screen has to be seen too.
   useEffect(() => {
     if (error) SplashScreen.hide();
@@ -53,7 +56,7 @@ export default function RootLayout() {
   }
 
   // If the fonts fail to load, carry on with the system font instead of blocking the app.
-  if (!success || (!fontsLoaded && !fontError)) return null;
+  if (!success || !charged || (!fontsLoaded && !fontError)) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }} onLayout={() => SplashScreen.hide()}>

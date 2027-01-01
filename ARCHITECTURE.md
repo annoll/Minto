@@ -145,7 +145,8 @@ Current ownership:
   holds the chosen period. Home's `BudgetCard` (`features/home/`) adds up all three periods (`use-budget-summary.ts`,
   `utils/budget-summary.ts`): an expense counts once per budget it falls under, and categories without a budget are
   left out. A new expense that leaves its category past a budget makes the mascot sad (`isOverBudget`).
-- **installments** — database, saving new and existing plans (`services/installment-service.ts`), schedule math (`utils/`: dates, equal and custom schedules, amounts owed, settlement) and the unbilled principal that "left to pay" leaves out. A plan (on a credit wallet) has scheduled items, and payments
+- **installments** — database, saving new and existing plans (`services/installment-service.ts`), billed charges posted at launch and on return (`services/post-charges.ts`), card statements that bill
+  installments by their schedule, schedule math (`utils/`: dates, equal and custom schedules, amounts owed, settlement) and the unbilled principal that "left to pay" leaves out. A plan (on a credit wallet) has scheduled items, and payments
   split a card payment across items. Foreign keys aren't relied on: nothing cascades, and
   `services/installment-links.ts` stops the transaction and wallet services from deleting or changing rows a plan uses.
 - **data-management** — JSON backup, CSV import, export and restore, and deleting everything. The SQLite database

@@ -32,7 +32,11 @@ export type SummarySentence =
   | { kind: "top-category"; category: SummaryCategory };
 
 /** Cards with money owed whose next due day is near, soonest first. */
-function cardsDueSoon(wallets: readonly Wallet[], today: Date): SummarySentence[] {
+function cardsDueSoon(
+  wallets: readonly Wallet[],
+  today: Date,
+  unbilled: Readonly<Record<string, number>>,
+): SummarySentence[] {
   return wallets
     .flatMap((wallet) => {
       // A card's balance is negative while money is owed.
@@ -45,8 +49,11 @@ function cardsDueSoon(wallets: readonly Wallet[], today: Date): SummarySentence[
 
       const days = daysBetween(today, due);
 
-      return days <= DUE_SOON_DAYS
-        ? [{ kind: "card-due" as const, wallet, owed: -wallet.balance, days }]
+      // Later installments aren't asked for yet.
+      const owed = -wallet.balance - (unbilled[wallet.id] ?? 0);
+
+      return days <= DUE_SOON_DAYS && owed > 0
+        ? [{ kind: "card-due" as const, wallet, owed, days }]
         : [];
     })
     .sort((a, b) => a.days - b.days)
@@ -83,14 +90,15 @@ export function byCategory(entries: readonly TransactionEntry[]) {
  * Up to three things worth saying, in this order: card payments due soon,
  * money received today, today's spending, money received this month (when none
  * came today), and this month's largest spending category. `transactions` must
- * hold this month's.
+ * hold this month's, and `unbilled` each card's installments not yet billed.
  */
 export function buildSummary(
   wallets: readonly Wallet[],
   transactions: readonly TransactionEntry[],
   now: number = Date.now(),
+  unbilled: Readonly<Record<string, number>> = {},
 ): SummarySentence[] {
-  const sentences = cardsDueSoon(wallets, new Date(now));
+  const sentences = cardsDueSoon(wallets, new Date(now), unbilled);
   const month = new Date(now);
   const monthStart = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
   const thisMonth = transactions.filter((entry) => entry.date >= monthStart);

@@ -38,6 +38,10 @@ type StatementInput = {
   today: Date;
   /** Debt not billed by the last closing, such as later installments. */
   unbilled?: number;
+  /** Purchases paid in installments, which aren't billed at once. */
+  purchaseIds?: ReadonlySet<string>;
+  /** What the installments bill instead, each on its own date. */
+  billed?: readonly { date: number; amount: number }[];
 };
 
 /**
@@ -54,6 +58,8 @@ export function getStatements({
   transactions,
   today,
   unbilled = 0,
+  purchaseIds,
+  billed = [],
 }: StatementInput) {
   const closed = getLastClosing(billingDay, today);
   const from = getLastCycleStart(billingDay, today);
@@ -71,13 +77,20 @@ export function getStatements({
 
     const isOpen = entry.date >= opened.getTime();
 
-    if (entry.type === "expense" && entry.walletId === walletId) {
+    if (entry.type === "expense" && entry.walletId === walletId && !purchaseIds?.has(entry.id)) {
       if (!isOpen) lastSpent += entry.amount;
       else if (entry.date < end) currentSpent += entry.amount;
     }
     if (isOpen && entry.type === "transfer" && entry.destinationWalletId === walletId) {
       paid += entry.amount;
     }
+  }
+
+  for (const { date, amount } of billed) {
+    if (date < from.getTime() || date >= end) continue;
+
+    if (date < opened.getTime()) lastSpent += amount;
+    else currentSpent += amount;
   }
 
   const created = new Date(createdAt);

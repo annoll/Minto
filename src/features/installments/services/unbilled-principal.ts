@@ -1,6 +1,7 @@
 import { and, eq, gte } from "drizzle-orm";
 import { db } from "../../../db/client";
 import { installmentItems, installmentPayments, installmentPlans } from "../../../db/schema";
+import { getLastClosing } from "../../wallets/utils/statement-balance";
 
 /**
  * Installment principal on a wallet that is owed but billed only from `from`
@@ -37,4 +38,12 @@ export function getUnbilledPrincipal(
   }
 
   return [...left.values()].reduce((total, owed) => total + Math.max(owed, 0), 0);
+}
+
+/** Where a card's unbilled installments start, for what is due next. */
+export function getUnbilledFrom(billingDay: number | null, today: Date) {
+  // Without a statement day, a payment is billed on its own date, today's included.
+  const last = billingDay ? getLastClosing(billingDay, today) : today;
+
+  return new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1).getTime();
 }
