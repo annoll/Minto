@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
 import { categories, transactions, wallets } from "../../../db/schema";
+import { findInstallmentLink } from "../../installments/services/installment-links";
 import type { EntryType, TransactionDetails, TransactionEntry } from "../types";
 import { balanceEffects } from "../utils/balance-effects";
 import { checkAmount } from "../utils/check-amount";
@@ -191,6 +192,9 @@ export async function deleteTransaction(
     const entry = tx.select().from(transactions).where(eq(transactions.id, id)).get();
 
     if (!entry) throw new TransactionRuleError("This transaction no longer exists.");
+    if (findInstallmentLink(tx, id)) {
+      throw new TransactionRuleError("This belongs to an installment, so it can't be deleted.");
+    }
 
     const now = Date.now();
 
@@ -414,6 +418,19 @@ export async function updateTransaction(
           entry.subcategoryId,
         );
       }
+    }
+
+    // An installment was worked out from these, so only the rest can change.
+    const link = findInstallmentLink(tx, entry.id);
+    if (
+      link &&
+      (updated.amount !== entry.amount ||
+        updated.walletId !== entry.walletId ||
+        updated.destinationWalletId !== entry.destinationWalletId ||
+        updated.date !== entry.date ||
+        (link === "charge" && updated.categoryId !== entry.categoryId))
+    ) {
+      throw new TransactionRuleError("This belongs to an installment, so only some details can change.");
     }
 
     // How far each wallet moves: the new effect minus the old one.

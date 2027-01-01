@@ -6,6 +6,9 @@ import {
   categories,
   goalContributions,
   goals,
+  installmentItems,
+  installmentPayments,
+  installmentPlans,
   transactions,
   wallets,
 } from "../../../db/schema";
@@ -46,6 +49,9 @@ const CHUNK = 100;
 
 /** In the order that never leaves a row pointing at a deleted one. */
 function clear(tx: Writer, { keepBuiltIn }: { keepBuiltIn: boolean }) {
+  tx.delete(installmentPayments).run();
+  tx.delete(installmentItems).run();
+  tx.delete(installmentPlans).run();
   tx.delete(goalContributions).run();
   tx.delete(goals).run();
   tx.delete(budgets).run();
@@ -86,6 +92,9 @@ export function readData(database: DataDatabase = db): BackupData {
     budgets: database.select().from(budgets).all(),
     goals: database.select().from(goals).all(),
     goalContributions: database.select().from(goalContributions).all(),
+    installmentPlans: database.select().from(installmentPlans).all(),
+    installmentItems: database.select().from(installmentItems).all(),
+    installmentPayments: database.select().from(installmentPayments).all(),
   };
 }
 
@@ -108,6 +117,9 @@ export function replaceData(data: BackupData, target: DataDatabase = db) {
     insertAll(tx, budgets, data.budgets);
     insertAll(tx, goals, data.goals);
     insertAll(tx, goalContributions, data.goalContributions);
+    insertAll(tx, installmentPlans, data.installmentPlans);
+    insertAll(tx, installmentItems, data.installmentItems);
+    insertAll(tx, installmentPayments, data.installmentPayments);
 
     if (tx.all(sql`PRAGMA foreign_key_check`).length) {
       throw new Error("The data points at records that aren't there.");

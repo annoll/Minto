@@ -8,6 +8,9 @@ import type {
   categories,
   goalContributions,
   goals,
+  installmentItems,
+  installmentPayments,
+  installmentPlans,
   transactions,
   wallets,
 } from "../../../db/schema";
@@ -15,7 +18,7 @@ import { accentNames } from "../../../theme/tokens/accents";
 import type { DataSummary } from "../services/data-service";
 
 /** Raised when the fields change, so an older app refuses a newer file. */
-const FORMAT = 1;
+const FORMAT = 2;
 
 /** Why a file can't be restored. The message can be shown to the user. */
 export class BackupError extends Error {
@@ -33,6 +36,9 @@ export type BackupData = {
   budgets: (typeof budgets.$inferSelect)[];
   goals: (typeof goals.$inferSelect)[];
   goalContributions: (typeof goalContributions.$inferSelect)[];
+  installmentPlans: (typeof installmentPlans.$inferSelect)[];
+  installmentItems: (typeof installmentItems.$inferSelect)[];
+  installmentPayments: (typeof installmentPayments.$inferSelect)[];
 };
 
 /**
@@ -139,6 +145,54 @@ const dataSchema = z.object({
       ...stamps,
     }),
   ),
+  // Format 1 files have no installments.
+  installmentPlans: z
+    .array(
+      z.object({
+        id,
+        walletId: id,
+        name: z.string(),
+        origin: z.enum(["new", "existing"]),
+        purchaseTransactionId: text,
+        openingAdjustmentId: text,
+        upfrontFeeTransactionId: text,
+        principalAmount: int,
+        totalMonths: int,
+        interestType: z.enum(["none", "fixed", "rate"]),
+        interestValue: int,
+        rateBasis: z.enum(["monthly", "annual"]).nullable(),
+        processingFee: int,
+        scheduleType: z.enum(["equal", "custom"]),
+        billingMode: z.enum(["statement", "own_dates"]),
+        settledAt: whole,
+        settlementAmount: whole,
+        settlementTransactionId: text,
+        settlementFeeTransactionId: text,
+        settlementAdjustmentId: text,
+        ...stamps,
+      }),
+    )
+    .default([]),
+  installmentItems: z
+    .array(
+      z.object({
+        id,
+        planId: id,
+        number: int,
+        billingDate: int,
+        dueDate: whole,
+        principalAmount: int,
+        interestAmount: int,
+        feeAmount: int,
+        waivedAmount: int,
+        chargeTransactionId: text,
+        ...stamps,
+      }),
+    )
+    .default([]),
+  installmentPayments: z
+    .array(z.object({ id, itemId: id, transactionId: id, amount: int, ...stamps }))
+    .default([]),
 });
 
 export function buildBackupJson(

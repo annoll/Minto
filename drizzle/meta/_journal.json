@@ -50,6 +50,13 @@
       "when": 1798431374093,
       "tag": "0006_goal_unlink",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798775098163,
+      "tag": "0007_installments",
+      "breakpoints": true
     }
   ]
 }

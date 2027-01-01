@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../../db/client";
-import { goalContributions, transactions, wallets } from "../../../db/schema";
+import { goalContributions, installmentPlans, transactions, wallets } from "../../../db/schema";
 import {
   validateWalletInput,
   type CreditSubtype,
@@ -299,9 +299,17 @@ export async function deleteWallet(
       .where(eq(goalContributions.walletId, walletId))
       .get();
 
+    // An older debt can have a plan and no transaction.
+    const planCount = tx
+      .select({ count: sql<number>`count(*)` })
+      .from(installmentPlans)
+      .where(eq(installmentPlans.walletId, walletId))
+      .get();
+
     if (
       Number(transactionCount?.count ?? 0) > 0 ||
-      Number(contributionCount?.count ?? 0) > 0
+      Number(contributionCount?.count ?? 0) > 0 ||
+      Number(planCount?.count ?? 0) > 0
     ) {
       throw new WalletInUseError();
     }

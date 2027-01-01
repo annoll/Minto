@@ -4,3 +4,6 @@ export * from "./transactions";
 export * from "./budgets";
 export * from "./goals";
 export * from "./goal-contributions";
+export * from "./installment-plans";
+export * from "./installment-items";
+export * from "./installment-payments";

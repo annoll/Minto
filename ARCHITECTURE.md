@@ -145,6 +145,9 @@ Current ownership:
   holds the chosen period. Home's `BudgetCard` (`features/home/`) adds up all three periods (`use-budget-summary.ts`,
   `utils/budget-summary.ts`): an expense counts once per budget it falls under, and categories without a budget are
   left out. A new expense that leaves its category past a budget makes the mascot sad (`isOverBudget`).
+- **installments** — database only so far. A plan (on a credit wallet) has scheduled items, and payments
+  split a card payment across items. Foreign keys aren't relied on: nothing cascades, and
+  `services/installment-links.ts` stops the transaction and wallet services from deleting or changing rows a plan uses.
 - **data-management** — JSON backup, CSV import, export and restore, and deleting everything. The SQLite database
   itself is never exported or imported.
   A JSON backup (`utils/backup-json.ts`) holds every table, plus the name, theme, accent color and outfit from
@@ -199,7 +202,8 @@ Current ownership:
 
 - SQLite via `expo-sqlite` (`minto.db`), accessed through Drizzle (`src/db/client.ts`).
   `createDatabase(expoDb)` is a factory; services take an optional `database` argument so tests can inject a mock.
-- Schema in `src/db/schema/`: wallets, categories, transactions, budgets, goals, goal-contributions.
+- Schema in `src/db/schema/`: wallets, categories, transactions, budgets, goals, goal-contributions,
+  installment-plans, installment-items, installment-payments.
   Every table is exported from `schema/index.ts`.
 - Migrations are generated into `drizzle/` and bundled into the app (`.sql` handled via Babel inline-import and Metro `sourceExts`).
 - Default categories are seeded by the `default_categories` migration. To add or rename one, write a new custom migration
