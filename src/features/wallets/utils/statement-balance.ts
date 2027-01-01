@@ -42,6 +42,8 @@ type StatementInput = {
   purchaseIds?: ReadonlySet<string>;
   /** What the installments bill instead, each on its own date. */
   billed?: readonly { date: number; amount: number }[];
+  /** Which part of a payment went to something billed on `date`. */
+  allocated?: readonly { transactionId: string | null; date: number; amount: number }[];
 };
 
 /**
@@ -60,6 +62,7 @@ export function getStatements({
   unbilled = 0,
   purchaseIds,
   billed = [],
+  allocated = [],
 }: StatementInput) {
   const closed = getLastClosing(billingDay, today);
   const from = getLastCycleStart(billingDay, today);
@@ -82,7 +85,16 @@ export function getStatements({
       else if (entry.date < end) currentSpent += entry.amount;
     }
     if (isOpen && entry.type === "transfer" && entry.destinationWalletId === walletId) {
-      paid += entry.amount;
+      // What went to an older statement, or to this cycle, didn't pay the last one.
+      const elsewhere = allocated.reduce(
+        (total, part) =>
+          part.transactionId === entry.id &&
+          (part.date < from.getTime() || part.date >= opened.getTime())
+            ? total + part.amount
+            : total,
+        0,
+      );
+      paid += entry.amount - elsewhere;
     }
   }
 

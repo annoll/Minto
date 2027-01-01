@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../../db/client";
 import { transactions, wallets } from "../../../db/schema";
+import { allocatePayment, hasPlans } from "../../installments/services/allocate-payment";
+import { postCharges } from "../../installments/services/post-charges";
+import { getUnbilledPrincipal } from "../../installments/services/unbilled-principal";
 
 type WalletDatabase = typeof db;
 
@@ -31,23 +34,20 @@ export type TransferInput = {
   date?: number;
 };
 
+/** Thrown when a card payment would pay installments before they are billed. */
+export class EarlyInstallmentError extends OverpaymentError {
+  constructor(cardName: string) {
+    super(cardName);
+    this.name = "EarlyInstallmentError";
+    this.message = `That pays installments on ${cardName} that aren't billed yet. Settle the installment early instead.`;
+  }
+}
+
 type WalletRow = typeof wallets.$inferSelect;
+type Tx = Pick<WalletDatabase, "select" | "insert" | "update">;
+type Validate = (source: WalletRow, destination: WalletRow, tx: Tx) => void;
 
-/**
- * Takes `amount` from the source, adds it to the destination and records one
- * "transfer" transaction. `validate` rejects the wallet pair by throwing.
- *
- * The callback is synchronous on purpose. The Expo SQLite driver commits as
- * soon as the callback returns, so with an `async` callback the queries after
- * the first `await` would run outside the transaction and couldn't roll back.
- */
-async function moveMoney(
-  input: TransferInput,
-  database: WalletDatabase,
-  validate: (source: WalletRow, destination: WalletRow) => void,
-) {
-  const { id, sourceWalletId, destinationWalletId, amount } = input;
-
+function checkTransfer({ sourceWalletId, destinationWalletId, amount }: TransferInput) {
   if (!Number.isSafeInteger(amount) || amount <= 0) {
     throw new Error("Amount must be a positive integer in centavos.");
   }
@@ -55,56 +55,64 @@ async function moveMoney(
   if (sourceWalletId === destinationWalletId) {
     throw new Error("Choose two different wallets.");
   }
+}
 
-  return database.transaction((tx) => {
-    const findActive = (walletId: string) => {
-      const wallet = tx.select().from(wallets).where(eq(wallets.id, walletId)).get();
+/**
+ * Takes `amount` from the source, adds it to the destination and records one
+ * "transfer" transaction, inside the caller's database transaction. `validate`
+ * rejects the wallet pair by throwing.
+ */
+export function insertTransfer(tx: Tx, input: TransferInput, validate: Validate) {
+  const { id, sourceWalletId, destinationWalletId, amount } = input;
+  checkTransfer(input);
 
-      if (!wallet) throw new Error("Wallet not found.");
-      if (wallet.isArchived) throw new Error(`${wallet.name} is archived.`);
+  const findActive = (walletId: string) => {
+    const wallet = tx.select().from(wallets).where(eq(wallets.id, walletId)).get();
 
-      return wallet;
-    };
+    if (!wallet) throw new Error("Wallet not found.");
+    if (wallet.isArchived) throw new Error(`${wallet.name} is archived.`);
 
-    const source = findActive(sourceWalletId);
-    const destination = findActive(destinationWalletId);
-    validate(source, destination);
+    return wallet;
+  };
 
-    if (source.balance < amount) {
-      throw new InsufficientBalanceError(source.name);
-    }
+  const source = findActive(sourceWalletId);
+  const destination = findActive(destinationWalletId);
+  validate(source, destination, tx);
 
-    const destinationBalance = destination.balance + amount;
+  if (source.balance < amount) {
+    throw new InsufficientBalanceError(source.name);
+  }
 
-    if (!Number.isSafeInteger(destinationBalance)) {
-      throw new Error("Amount is too large.");
-    }
+  const destinationBalance = destination.balance + amount;
 
-    const now = Date.now();
-    const transfer = {
-      id,
-      type: "transfer" as const,
-      amount,
-      walletId: sourceWalletId,
-      destinationWalletId,
-      note: input.note ?? null,
-      date: input.date ?? now,
-      createdAt: now,
-      updatedAt: now,
-    };
+  if (!Number.isSafeInteger(destinationBalance)) {
+    throw new Error("Amount is too large.");
+  }
 
-    tx.update(wallets)
-      .set({ balance: source.balance - amount, updatedAt: now })
-      .where(eq(wallets.id, sourceWalletId))
-      .run();
-    tx.update(wallets)
-      .set({ balance: destinationBalance, updatedAt: now })
-      .where(eq(wallets.id, destinationWalletId))
-      .run();
-    tx.insert(transactions).values(transfer).run();
+  const now = Date.now();
+  const transfer = {
+    id,
+    type: "transfer" as const,
+    amount,
+    walletId: sourceWalletId,
+    destinationWalletId,
+    note: input.note ?? null,
+    date: input.date ?? now,
+    createdAt: now,
+    updatedAt: now,
+  };
 
-    return transfer;
-  });
+  tx.update(wallets)
+    .set({ balance: source.balance - amount, updatedAt: now })
+    .where(eq(wallets.id, sourceWalletId))
+    .run();
+  tx.update(wallets)
+    .set({ balance: destinationBalance, updatedAt: now })
+    .where(eq(wallets.id, destinationWalletId))
+    .run();
+  tx.insert(transactions).values(transfer).run();
+
+  return transfer;
 }
 
 /**
@@ -115,31 +123,55 @@ export async function createTransfer(
   input: TransferInput,
   database: WalletDatabase = db,
 ) {
-  return moveMoney(input, database, (source, destination) => {
-    if (source.type === "credit" || destination.type === "credit") {
-      throw new Error("Transfers can't use a credit wallet.");
-    }
-  });
+  checkTransfer(input);
+
+  // Synchronous on purpose: the Expo SQLite driver commits as soon as the
+  // callback returns, so queries after an `await` couldn't roll back.
+  return database.transaction((tx) =>
+    insertTransfer(tx, input, (source, destination) => {
+      if (source.type === "credit" || destination.type === "credit") {
+        throw new Error("Transfers can't use a credit wallet.");
+      }
+    }),
+  );
 }
 
 /**
  * Pays a credit wallet (the destination) from another wallet. The card's
  * balance is negative while money is owed, so paying brings it towards zero,
- * and it can't go past zero.
+ * and it can't go past zero. Billed installments are paid first, oldest first.
  */
 export async function createCardPayment(
   input: TransferInput,
   database: WalletDatabase = db,
 ) {
-  return moveMoney(input, database, (source, card) => {
-    if (source.type === "credit") {
-      throw new Error("A card can't be paid from a credit wallet.");
+  checkTransfer(input);
+
+  return database.transaction((tx) => {
+    const installments = hasPlans(tx, input.destinationWalletId);
+    // So that what is billed can be paid, and counts towards the debt.
+    if (installments) postCharges(tx, Date.now());
+
+    const transfer = insertTransfer(tx, input, (source, card) => {
+      if (source.type === "credit") {
+        throw new Error("A card can't be paid from a credit wallet.");
+      }
+      if (card.type !== "credit") {
+        throw new Error("Only a credit wallet can be paid.");
+      }
+      if (input.amount > -card.balance) {
+        throw new OverpaymentError(card.name);
+      }
+      const today = new Date().setHours(0, 0, 0, 0);
+      if (installments && input.amount > -card.balance - getUnbilledPrincipal(card.id, today, tx)) {
+        throw new EarlyInstallmentError(card.name);
+      }
+    });
+
+    if (installments) {
+      allocatePayment(tx, { ...transfer, walletId: input.destinationWalletId });
     }
-    if (card.type !== "credit") {
-      throw new Error("Only a credit wallet can be paid.");
-    }
-    if (input.amount > -card.balance) {
-      throw new OverpaymentError(card.name);
-    }
+
+    return transfer;
   });
 }

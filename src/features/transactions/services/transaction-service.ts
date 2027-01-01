@@ -2,7 +2,9 @@ import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
 import { categories, transactions, wallets } from "../../../db/schema";
+import { hasPlans } from "../../installments/services/allocate-payment";
 import { findInstallmentLink } from "../../installments/services/installment-links";
+import { getUnbilledPrincipal } from "../../installments/services/unbilled-principal";
 import type { EntryType, TransactionDetails, TransactionEntry } from "../types";
 import { balanceEffects } from "../utils/balance-effects";
 import { checkAmount } from "../utils/check-amount";
@@ -474,6 +476,20 @@ export async function updateTransaction(
         .set({ balance, updatedAt: now })
         .where(eq(wallets.id, walletId))
         .run();
+    }
+
+    // A larger card payment mustn't reach installments that aren't billed yet.
+    if (
+      changes.type === "transfer" &&
+      changes.amount > entry.amount &&
+      hasPlans(tx, changes.destinationWalletId)
+    ) {
+      const card = findWallet(changes.destinationWalletId);
+      const today = new Date(now).setHours(0, 0, 0, 0);
+
+      if (card.type === "credit" && -card.balance < getUnbilledPrincipal(card.id, today, tx)) {
+        throw new TransactionRuleError("That pays installments that aren't billed yet.");
+      }
     }
 
     tx.update(transactions).set(updated).where(eq(transactions.id, entry.id)).run();

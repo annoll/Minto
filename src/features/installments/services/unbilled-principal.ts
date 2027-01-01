@@ -11,7 +11,7 @@ import { getLastClosing } from "../../wallets/utils/statement-balance";
 export function getUnbilledPrincipal(
   walletId: string,
   from: number,
-  database: typeof db = db,
+  database: Pick<typeof db, "select"> = db,
 ) {
   const rows = database
     .select({

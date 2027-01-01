@@ -19,6 +19,7 @@ import { getNetAmounts, getScheduleTotals, type Paid } from "../utils/amounts";
 import { InstallmentError, type Interest, type ScheduleItem } from "../utils/types";
 import { ensureFeesCategory } from "./fees-category";
 import { findInstallmentLink } from "./installment-links";
+import { getItemStatus, listWalletItems } from "./item-status";
 
 type Database = typeof db;
 type Reader = Pick<Database, "select">;
@@ -378,18 +379,17 @@ export async function createExistingPlan(input: ExistingPlanInput, database: Dat
   });
 }
 
-/** One plan with its payments in order, or null. */
+/** One plan with its items in order, what was paid on each and their status. */
 export async function getPlan(id: string, database: Database = db) {
   const plan = database.select().from(installmentPlans).where(eq(installmentPlans.id, id)).get();
 
   if (!plan) return null;
 
-  const items = database
-    .select()
-    .from(installmentItems)
-    .where(eq(installmentItems.planId, id))
-    .orderBy(asc(installmentItems.number))
-    .all();
+  const today = new Date();
+  const items = listWalletItems(database, plan.walletId)
+    .filter((item) => item.planId === id)
+    .sort((a, b) => a.number - b.number)
+    .map((item) => ({ ...item, status: getItemStatus(item, item.paid, today) }));
 
   return { ...plan, items };
 }
