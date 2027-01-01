@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Card, ProgressBar, Text } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useTheme } from "@/theme/theme-provider";
+import { getUnbilledPrincipal } from "@/features/installments/services/unbilled-principal";
 import { useTransactions } from "@/features/transactions/hooks/use-transactions";
 import { useWalletFlow } from "@/features/wallets/hooks/use-wallet-flow";
 import type { Wallet } from "@/features/wallets/types";
@@ -12,6 +13,7 @@ import {
   type CreditUsageLevel,
 } from "@/features/wallets/utils/credit-usage";
 import {
+  getLastClosing,
   getLastCycleStart,
   getStatements,
 } from "@/features/wallets/utils/statement-balance";
@@ -230,6 +232,15 @@ function Cycles({ wallet, billingDay }: { wallet: Wallet; billingDay: number }) 
     dueDay: wallet.dueDay,
     transactions,
     today,
+    // Billed after the closing day itself.
+    unbilled: getUnbilledPrincipal(
+      wallet.id,
+      new Date(
+        getLastClosing(billingDay, today).getFullYear(),
+        getLastClosing(billingDay, today).getMonth(),
+        getLastClosing(billingDay, today).getDate() + 1,
+      ).getTime(),
+    ),
   });
   const isPastDue = !!last?.due && daysBetween(today, last.due) < 0;
 

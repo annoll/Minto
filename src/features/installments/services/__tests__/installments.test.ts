@@ -16,6 +16,7 @@ import {
 import appMigrations from "../../../../../drizzle/migrations";
 import { getStatements } from "../../../wallets/utils/statement-balance";
 import { listTransactions } from "../../../transactions/services/transaction-service";
+import { getUnbilledPrincipal } from "../unbilled-principal";
 import {
   deleteFinancialData,
   readData,
@@ -224,7 +225,7 @@ const history = [
   { ...purchase, id: "open", amount: 500, date: day(11, 20) },
 ];
 
-async function statements(database: Database) {
+async function statements(database: Database, unbilled = 0) {
   const wallet = database.select().from(wallets).all().find((row) => row.id === "card")!;
 
   return getStatements({
@@ -235,6 +236,7 @@ async function statements(database: Database) {
     dueDay: 25,
     transactions: await listTransactions({ walletId: "card" }, database),
     today: new Date(2026, 11, 28),
+    unbilled,
   });
 }
 
@@ -282,5 +284,44 @@ describeWithSqlite("an existing debt the card's used credit didn't have", () => 
     expect(expenses).toHaveLength(2);
     expect(await statements(database)).toEqual(before);
     await expect(deleteTransaction("debt", database)).rejects.toThrow("installment");
+  });
+});
+
+describeWithSqlite("left to pay with a later installment", () => {
+  it("is not raised by debt that isn't billed yet", async () => {
+    const database = createSqliteDatabase();
+    // 3,000 spent and 1,000 paid before the closing, then 6,000 added for later months.
+    database.insert(wallets).values([{ ...card, balance: -8000 }, cash]).run();
+    database
+      .insert(transactions)
+      .values([
+        { ...purchase, id: "closed", amount: 3000, date: day(10, 20) },
+        { ...payment, id: "early", amount: 1000, date: day(11, 1) },
+      ])
+      .run();
+    database.insert(installmentPlans).values({ ...existing, principalAmount: 6000 }).run();
+    database
+      .insert(installmentItems)
+      .values([
+        { ...item, planId: "p2", billingDate: day(0, 5) + 31536000000, principalAmount: 3000 },
+        { ...item, id: "i2", planId: "p2", number: 2, billingDate: day(1, 5) + 31536000000, principalAmount: 3000 },
+      ])
+      .run();
+
+    const unbilled = getUnbilledPrincipal("card", day(11, 6), database);
+
+    expect(unbilled).toBe(6000);
+    expect((await statements(database, unbilled)).last?.remaining).toBe(2000);
+  });
+
+  it("counts only what is still unpaid and billed later", () => {
+    const database = setUp();
+
+    // The 1,000 item is fully paid.
+    expect(getUnbilledPrincipal("card", 0, database)).toBe(0);
+    database.update(installmentPayments).set({ amount: 400 }).run();
+    expect(getUnbilledPrincipal("card", 0, database)).toBe(600);
+    expect(getUnbilledPrincipal("card", 16, database)).toBe(0);
+    expect(getUnbilledPrincipal("cash", 0, database)).toBe(0);
   });
 });

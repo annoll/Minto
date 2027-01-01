@@ -36,6 +36,8 @@ type StatementInput = {
   /** The card's transactions, at least those since `getLastCycleStart`. */
   transactions: readonly TransactionEntry[];
   today: Date;
+  /** Debt not billed by the last closing, such as later installments. */
+  unbilled?: number;
 };
 
 /**
@@ -51,6 +53,7 @@ export function getStatements({
   dueDay,
   transactions,
   today,
+  unbilled = 0,
 }: StatementInput) {
   const closed = getLastClosing(billingDay, today);
   const from = getLastCycleStart(billingDay, today);
@@ -89,8 +92,8 @@ export function getStatements({
           to: closed,
           due: getStatementDates(billingDay, dueDay, closed).due,
           amount: lastSpent,
-          // Never more than the card still owes.
-          remaining: Math.max(Math.min(lastSpent - paid, -balance), 0),
+          // Never more than the card still owes of what has been billed.
+          remaining: Math.max(Math.min(lastSpent - paid, -balance - unbilled), 0),
         }
       : null,
     current: { from: opened, to: closes, spent: currentSpent },
