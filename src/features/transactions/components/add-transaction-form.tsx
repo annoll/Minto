@@ -122,7 +122,6 @@ export function AddTransactionForm({
                   : "Pay card"
             }
             size="lg"
-            className="rounded-2xl"
             disabled={!form.canSubmit}
             loading={form.isSaving}
             onPress={form.submit}
@@ -141,7 +140,6 @@ export function AddTransactionForm({
               <Button
                 title="Save"
                 size="lg"
-                className="rounded-2xl"
                 disabled={!form.canSubmit}
                 loading={form.isSaving}
                 onPress={form.submit}

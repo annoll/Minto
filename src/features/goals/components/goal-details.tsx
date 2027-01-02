@@ -108,7 +108,6 @@ export function GoalDetails({ goalId, onBack, onEdit }: GoalDetailsProps) {
           <View className="flex-row gap-3">
             <Button
               title="Add money"
-              pill
               className="flex-1"
               disabled={details.isSaving}
               onPress={() => setEntryType("contribution")}
@@ -116,7 +115,6 @@ export function GoalDetails({ goalId, onBack, onEdit }: GoalDetailsProps) {
             <Button
               title="Withdraw"
               variant="outline"
-              pill
               className="flex-1"
               disabled={details.isSaving || goal.saved === 0}
               onPress={() => setEntryType("withdrawal")}

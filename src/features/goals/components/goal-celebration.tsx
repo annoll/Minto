@@ -56,7 +56,7 @@ export function GoalCelebration({ visible, name, saved, onClose }: GoalCelebrati
           </Text>
         </View>
 
-        <Button title="Yay!" size="lg" pill onPress={onClose} />
+        <Button title="Yay!" size="lg" onPress={onClose} />
 
         {reduceMotion ? null : (
           <View

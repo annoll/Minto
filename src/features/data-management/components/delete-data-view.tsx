@@ -23,7 +23,6 @@ export function DeleteDataView({ onBack, onDeleted }: DeleteDataViewProps) {
           title="Delete all data"
           variant="danger"
           size="lg"
-          className="rounded-2xl"
           loading={form.busy === "delete"}
           disabled={!form.isUnlocked || form.busy !== null}
           onPress={form.confirmDelete}

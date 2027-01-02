@@ -53,7 +53,7 @@ export function GoalIconSheet({ visible, selected, onSelect, onClose }: GoalIcon
             );
           })}
         </View>
-        <Button title="Done" size="lg" className="rounded-2xl" onPress={onClose} />
+        <Button title="Done" size="lg" onPress={onClose} />
       </View>
     </BottomSheet>
   );

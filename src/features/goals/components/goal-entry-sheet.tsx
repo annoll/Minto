@@ -73,7 +73,6 @@ export function GoalEntrySheet(props: GoalEntrySheetProps) {
         />
         <Button
           title={isAdding ? "Add money" : "Withdraw"}
-          pill
           disabled={amount <= 0 || !!short}
           loading={isSaving}
           onPress={submit}

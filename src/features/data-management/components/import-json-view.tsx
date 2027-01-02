@@ -25,7 +25,6 @@ export function ImportJsonView({ onBack, onRestored }: ImportJsonViewProps) {
             title="Replace my data"
             variant="danger"
             size="lg"
-            className="rounded-2xl"
             loading={busy === "restore"}
             disabled={busy !== null}
             onPress={confirmRestore}

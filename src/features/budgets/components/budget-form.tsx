@@ -84,7 +84,6 @@ export function BudgetForm({ categoryId, onClose }: BudgetFormProps) {
         <Button
           title="Save budget"
           size="lg"
-          className="rounded-2xl"
           disabled={!form.canSubmit}
           loading={form.isSaving}
           onPress={form.submit}

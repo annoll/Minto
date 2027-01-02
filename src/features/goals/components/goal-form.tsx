@@ -90,7 +90,6 @@ export function GoalForm({ goalId, onClose }: GoalFormProps) {
           <Button
             title="Save goal"
             size="lg"
-            className="rounded-2xl"
             disabled={!form.canSubmit}
             loading={form.isSaving}
             onPress={form.submit}

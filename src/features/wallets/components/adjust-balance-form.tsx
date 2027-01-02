@@ -47,7 +47,6 @@ export function AdjustBalanceForm({ wallet, onDone }: AdjustBalanceFormProps) {
 
       <Button
         title="Save balance"
-        pill
         disabled={!canSubmit}
         loading={isSaving}
         onPress={submit}

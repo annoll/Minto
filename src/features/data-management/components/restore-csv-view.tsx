@@ -36,7 +36,6 @@ export function RestoreCsvView({ onBack, onRestored }: RestoreCsvViewProps) {
                   : `Restore ${count} ${count === 1 ? "transaction" : "transactions"}`
               }
               size="lg"
-              className="rounded-2xl"
               loading={form.busy === "restore"}
               disabled={count === 0 || form.busy !== null}
               onPress={form.restore}

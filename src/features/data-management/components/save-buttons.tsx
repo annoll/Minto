@@ -16,7 +16,6 @@ export function SaveButtons({ busy, disabled = false, onPress }: SaveButtonsProp
         title="Save to a folder"
         icon="folder-outline"
         size="lg"
-        className="rounded-2xl"
         loading={busy === "folder"}
         disabled={disabled || busy !== null}
         onPress={() => onPress("folder")}
@@ -26,7 +25,6 @@ export function SaveButtons({ busy, disabled = false, onPress }: SaveButtonsProp
         icon="share-outline"
         variant="outline"
         size="lg"
-        className="rounded-2xl"
         loading={busy === "share"}
         disabled={disabled || busy !== null}
         onPress={() => onPress("share")}

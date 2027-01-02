@@ -124,7 +124,6 @@ export function SubcategorySheet({ target, onClose, onSaved }: SubcategorySheetP
             <Button
               title={subcategory ? "Save changes" : "Add subcategory"}
               size="lg"
-              className="rounded-2xl"
               disabled={!name.trim()}
               loading={isSaving}
               onPress={submit}

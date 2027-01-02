@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Pressable } from "react-native";
+import { PressableScale } from "@/components/ui/pressable-scale";
 import { Text } from "@/components/ui/text";
+import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import Animated, {
   Easing,
   Extrapolation,
@@ -203,8 +206,12 @@ export function FloatingActionButton() {
         </Animated.View>
       </Animated.View>
 
-      <Pressable
-        onPress={toggleSheet}
+      <PressableScale
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch(() => {});
+          toggleSheet();
+        }}
+        scaleTo={0.92}
         accessibilityRole="button"
         accessibilityLabel={isOpen ? "Close quick actions" : "Add transaction"}
         style={{
@@ -217,13 +224,24 @@ export function FloatingActionButton() {
           backgroundColor: colors.primary,
           alignItems: "center",
           justifyContent: "center",
+          // A soft glow in the accent color.
+          boxShadow: `0px 6px 18px ${colors.primary}73`,
           zIndex: 30,
         }}
       >
+        <Svg width={FAB_SIZE} height={FAB_SIZE} style={{ position: "absolute" }}>
+          <Defs>
+            <LinearGradient id="fab" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0.2" stopColor={colors.primary} />
+              <Stop offset="1" stopColor={colors.primaryGradientEnd} />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={FAB_SIZE / 2} cy={FAB_SIZE / 2} r={FAB_SIZE / 2} fill="url(#fab)" />
+        </Svg>
         <Animated.View style={iconStyle}>
           <Ionicons name="add" size={30} color={colors.onPrimary} />
         </Animated.View>
-      </Pressable>
+      </PressableScale>
     </>
   );
 }

@@ -114,7 +114,6 @@ function EditFields({ entry, wallets, onClose }: EditFieldsProps) {
     <Button
       title="Save changes"
       size="lg"
-      className="rounded-2xl"
       disabled={!form.canSubmit}
       loading={form.isSaving}
       onPress={form.submit}

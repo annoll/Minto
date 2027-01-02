@@ -84,7 +84,6 @@ export function TransferConfirm({
 
         <Button
           title={transfer.isPayment ? "Confirm payment" : "Confirm transfer"}
-          pill
           disabled={!transfer.canSubmit}
           loading={transfer.isSaving}
           onPress={transfer.submit}

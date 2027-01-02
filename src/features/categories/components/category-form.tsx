@@ -195,7 +195,6 @@ export function CategoryForm({
         <Button
           title={categoryId ? "Save changes" : "Save category"}
           size="lg"
-          className="rounded-2xl"
           disabled={!form.canSubmit}
           loading={form.isSaving}
           onPress={form.submit}
