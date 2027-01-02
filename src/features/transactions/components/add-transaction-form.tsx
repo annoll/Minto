@@ -54,9 +54,11 @@ export function AddTransactionForm({
   const form = useAddTransaction(initialType, wallets, onClose, initialWalletId);
   const isTransfer = form.type === "transfer";
   // Transfers have no category; the expense ones stay loaded behind that tab.
-  const { categories, error: categoriesError } = useCategories(
-    form.type === "transfer" ? "expense" : form.type,
-  );
+  // Both are loaded up front, so switching tabs never leaves the row empty.
+  const expenseCategories = useCategories("expense");
+  const incomeCategories = useCategories("income");
+  const { categories, error: categoriesError } =
+    form.type === "income" ? incomeCategories : expenseCategories;
   const subcategories = useSubcategories(
     form.type === "transfer" ? "expense" : form.type,
   );
@@ -67,7 +69,7 @@ export function AddTransactionForm({
   const header = (
     <View className="flex-row items-center justify-between px-5">
       <IconButton icon="close" label="Close" onPress={onClose} />
-      <View className="mx-3 flex-1">
+      <View style={{ width: 168 }}>
         <SegmentedControl
           size="sm"
           options={TYPE_OPTIONS}
@@ -159,16 +161,6 @@ export function AddTransactionForm({
         <DateField value={form.date} onChange={form.changeDate} />
       </View>
 
-      {isTransfer ? (
-        <TransferFields
-          choices={form.transfer}
-          isPayment={form.isPayment}
-          onChangeSource={form.changeSource}
-          onChangeDestination={form.changeDestination}
-          onSwap={form.swapWallets}
-        />
-      ) : null}
-
       <NoteField
         value={form.note}
         onChange={form.changeNote}
@@ -176,25 +168,36 @@ export function AddTransactionForm({
         onFocusChange={setIsTypingNote}
       />
 
-      {isTransfer ? null : categoriesError ? (
-        <Text className="px-5 text-sm text-expense">{categoriesError}</Text>
-      ) : (
-        // Together, so the closed subcategory row adds no gap.
-        <View>
-          <CategoryPicker
-            key={form.type}
-            categories={categories}
-            value={form.categoryId}
-            onChange={form.changeCategory}
+      {/* As tall on every tab, so what is above doesn't move. */}
+      <View className="min-h-[52px] justify-center">
+        {isTransfer ? (
+          <TransferFields
+            choices={form.transfer}
+            isPayment={form.isPayment}
+            onChangeSource={form.changeSource}
+            onChangeDestination={form.changeDestination}
+            onSwap={form.swapWallets}
           />
-          <SubcategoryPicker
-            subcategories={subcategories}
-            category={categories.find((item) => item.id === form.categoryId)}
-            value={form.subcategoryId}
-            onChange={form.changeSubcategory}
-          />
-        </View>
-      )}
+        ) : categoriesError ? (
+          <Text className="px-5 text-sm text-expense">{categoriesError}</Text>
+        ) : (
+          // Together, so the closed subcategory row adds no gap.
+          <View>
+            <CategoryPicker
+              key={form.type}
+              categories={categories}
+              value={form.categoryId}
+              onChange={form.changeCategory}
+            />
+            <SubcategoryPicker
+              subcategories={subcategories}
+              category={categories.find((item) => item.id === form.categoryId)}
+              value={form.subcategoryId}
+              onChange={form.changeSubcategory}
+            />
+          </View>
+        )}
+      </View>
     </EntryFormLayout>
   );
 }

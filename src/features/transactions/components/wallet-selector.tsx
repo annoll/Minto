@@ -17,8 +17,8 @@ type WalletSelectorProps = {
   /** Heading of the list, such as "Pay from". */
   title: string;
   onChange: (id: string) => void;
-  /** "card" is taller, with the balance on its own line, for narrow spaces. */
-  variant?: "row" | "card";
+  /** Such as "From". Makes the button fit a narrow space. */
+  label?: string;
 };
 
 /** A button in the wallet's color that opens a sheet of wallets to pick from. */
@@ -27,14 +27,14 @@ export function WalletSelector({
   selected,
   title,
   onChange,
-  variant = "row",
+  label,
 }: WalletSelectorProps) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
 
   const color = selected ? (selected.styleColor ?? colors.primary) : colors.surface;
   const textColor = selected ? getReadableTextColor(color) : colors.textPrimary;
-  const iconSize = variant === "card" ? 24 : 30;
+  const iconSize = label ? 22 : 30;
   const icon = selected?.styleBrand ? (
     <WalletBrandLogo brand={selected.styleBrand} size={iconSize} radius={8} />
   ) : (
@@ -44,7 +44,6 @@ export function WalletSelector({
       color={textColor}
     />
   );
-  const chevron = <Ionicons name="chevron-up" size={16} color={textColor} />;
 
   return (
     <>
@@ -56,46 +55,24 @@ export function WalletSelector({
             ? `${title}: ${selected.name}, ${getWalletBalanceLabel(selected)}`
             : `${title}: choose wallet`
         }
-        className={
-          variant === "card"
-            ? "h-[72px] justify-center gap-1 rounded-2xl px-3"
-            : "h-[52px] flex-row items-center gap-2.5 rounded-2xl px-3"
-        }
+        className={`h-[52px] flex-row items-center rounded-2xl ${label ? "gap-2 px-2.5" : "gap-2.5 px-3"}`}
         style={{ backgroundColor: color }}
       >
-        {variant === "card" ? (
-          <>
-            <View className="flex-row items-center gap-2">
-              {icon}
-              <Text
-                numberOfLines={1}
-                className="flex-1 text-sm font-semibold"
-                style={{ color: textColor }}
-              >
-                {selected?.name ?? "Choose"}
-              </Text>
-              {chevron}
-            </View>
+        {icon}
+        <View className="flex-1">
+          <Text numberOfLines={1} className="text-sm font-semibold" style={{ color: textColor }}>
+            {label
+              ? `${label} · ${selected?.name ?? "Choose"}`
+              : (selected?.name ?? "Choose wallet")}
+          </Text>
+          {selected ? (
             <Text numberOfLines={1} className="text-xs" style={{ color: textColor }}>
-              {selected ? getWalletBalanceLabel(selected) : "Tap to pick"}
+              {getWalletBalanceLabel(selected)}
             </Text>
-          </>
-        ) : (
-          <>
-            {icon}
-            <View className="flex-1">
-              <Text numberOfLines={1} className="text-sm font-semibold" style={{ color: textColor }}>
-                {selected?.name ?? "Choose wallet"}
-              </Text>
-              {selected ? (
-                <Text numberOfLines={1} className="text-xs" style={{ color: textColor }}>
-                  {getWalletBalanceLabel(selected)}
-                </Text>
-              ) : null}
-            </View>
-            {chevron}
-          </>
-        )}
+          ) : null}
+        </View>
+        {/* No room for it beside a label. */}
+        {label ? null : <Ionicons name="chevron-up" size={16} color={textColor} />}
       </PressableScale>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)}>

@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { IconButton, Text } from "@/components/ui";
+import { IconButton } from "@/components/ui";
 import type { Wallet } from "@/features/wallets/types";
 import type { getTransferChoices } from "@/features/wallets/utils/transfer-destinations";
 import { WalletSelector } from "./wallet-selector";
@@ -25,11 +25,10 @@ export function TransferFields({
   const canSwap = !!source && !!destination && !isPayment;
 
   return (
-    <View className="flex-row items-end gap-2 px-5">
-      <View className="flex-1 gap-1">
-        <Text className="text-xs text-text-secondary">From</Text>
+    <View className="flex-row items-center gap-1.5 px-5">
+      <View className="flex-1">
         <WalletSelector
-          variant="card"
+          label="From"
           wallets={sources}
           selected={source}
           title="Transfer from"
@@ -37,20 +36,16 @@ export function TransferFields({
         />
       </View>
 
-      {/* Sits level with the middle of the two cards. */}
-      <View className="h-[72px] justify-center">
-        <IconButton
-          icon="swap-horizontal"
-          label="Swap wallets"
-          disabled={!canSwap}
-          onPress={onSwap}
-        />
-      </View>
+      <IconButton
+        icon="swap-horizontal"
+        label="Swap wallets"
+        disabled={!canSwap}
+        onPress={onSwap}
+      />
 
-      <View className="flex-1 gap-1">
-        <Text className="text-xs text-text-secondary">To</Text>
+      <View className="flex-1">
         <WalletSelector
-          variant="card"
+          label="To"
           wallets={destinations}
           selected={destination}
           title={isPayment ? "Card to pay" : "Transfer to"}
