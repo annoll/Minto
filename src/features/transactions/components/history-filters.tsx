@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Dropdown } from "@/components/ui/dropdown";
+import { Dropdown, DropdownOption } from "@/components/ui/dropdown";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { SearchField } from "@/components/ui/search-field";
 import { Text } from "@/components/ui/text";
@@ -77,29 +77,17 @@ export function HistoryFilters({
               <Text className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
                 Wallet
               </Text>
-              {walletOptions.map((option) => {
-                const selected = option.id === filters.walletId;
-
-                return (
-                  <Pressable
-                    key={option.id ?? "all"}
-                    onPress={() => {
-                      onChange({ walletId: option.id });
-                      close();
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    className="h-12 flex-row items-center gap-3 rounded-2xl px-3 active:bg-surface-secondary"
-                  >
-                    <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text-primary">
-                      {option.name}
-                    </Text>
-                    {selected ? (
-                      <Ionicons name="checkmark" size={18} color={colors.primaryText} />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
+              {walletOptions.map((option) => (
+                <DropdownOption
+                  key={option.id ?? "all"}
+                  label={option.name}
+                  selected={option.id === filters.walletId}
+                  onPress={() => {
+                    onChange({ walletId: option.id });
+                    close();
+                  }}
+                />
+              ))}
             </ScrollView>
           )}
         </Dropdown>

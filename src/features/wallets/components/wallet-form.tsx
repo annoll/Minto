@@ -56,7 +56,7 @@ export function WalletForm({ onClose, onSaved, wallet }: WalletFormProps) {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: insets.top + 12,
-          paddingBottom: 24,
+          paddingBottom: insets.bottom + 24,
           gap: 24,
         }}
       >
@@ -162,23 +162,22 @@ export function WalletForm({ onClose, onSaved, wallet }: WalletFormProps) {
             brandError={errors.brand}
           />
         </Card>
+
+        <View className="gap-3">
+          {form.saveError ? (
+            <Text accessibilityRole="alert" className="text-sm text-expense">
+              {form.saveError}
+            </Text>
+          ) : null}
+
+          <Button
+            title={isEditing ? "Save changes" : "Save wallet"}
+            size="lg"
+            loading={form.isSaving}
+            onPress={form.submit}
+          />
+        </View>
       </ScrollView>
-
-      {/* Outside the ScrollView, so the button stays at the bottom of the screen. */}
-      <View className="gap-3 px-5 pt-3" style={{ paddingBottom: insets.bottom + 16 }}>
-        {form.saveError ? (
-          <Text accessibilityRole="alert" className="text-sm text-expense">
-            {form.saveError}
-          </Text>
-        ) : null}
-
-        <Button
-          title={isEditing ? "Save changes" : "Save wallet"}
-          size="lg"
-          loading={form.isSaving}
-          onPress={form.submit}
-        />
-      </View>
     </KeyboardAvoidingView>
   );
 }

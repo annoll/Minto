@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { View } from "react-native";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { LoadingState } from "@/components/ui/loading-state";
-import { OptionSheet } from "@/components/ui/option-sheet";
+import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { DateField } from "@/features/transactions/components/date-field";
 import { TYPE_FILTERS } from "@/features/transactions/components/history-filters";
@@ -21,8 +20,6 @@ const PRESETS: { value: RangePreset; label: string }[] = [
 
 export function ExportView({ onBack }: { onBack: () => void }) {
   const form = useExport();
-  const [isPickingWallet, setIsPickingWallet] = useState(false);
-  const wallet = form.wallets.find((item) => item.id === form.walletId);
 
   return (
     <DataScreen
@@ -80,28 +77,19 @@ export function ExportView({ onBack }: { onBack: () => void }) {
       </Section>
 
       <Section title="Wallet">
-        <FilterChip
-          icon="wallet-outline"
-          label={wallet?.name ?? "All wallets"}
-          selected={form.walletId !== null}
-          onPress={() => setIsPickingWallet(true)}
+        <Select
+          // Empty stands for every wallet.
+          value={form.walletId ?? ""}
+          options={[
+            { value: "", label: "All wallets" },
+            ...form.wallets.map((item) => ({
+              value: item.id,
+              label: item.isArchived ? `${item.name} (archived)` : item.name,
+            })),
+          ]}
+          onChange={(id) => form.setWalletId(id || null)}
         />
       </Section>
-
-      <OptionSheet<string | null>
-        visible={isPickingWallet}
-        title="Wallet"
-        options={[
-          { value: null, label: "All wallets" },
-          ...form.wallets.map((item) => ({
-            value: item.id,
-            label: item.isArchived ? `${item.name} (archived)` : item.name,
-          })),
-        ]}
-        value={form.walletId}
-        onChange={form.setWalletId}
-        onClose={() => setIsPickingWallet(false)}
-      />
     </DataScreen>
   );
 }
