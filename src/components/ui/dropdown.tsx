@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Keyboard, Modal, Pressable, View, useWindowDimensions } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { getTimingConfig } from "../../theme/reanimated-motion";
@@ -19,7 +19,7 @@ type DropdownProps = {
 export function Dropdown({ width, align = "left", trigger, children }: DropdownProps) {
   const { colors } = useTheme();
   const window = useWindowDimensions();
-  const anchorRef = useRef<View>(null);
+  const anchorRef = useRef<ComponentRef<typeof View>>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const progress = useSharedValue(0);
