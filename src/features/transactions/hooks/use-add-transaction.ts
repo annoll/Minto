@@ -20,6 +20,7 @@ import { getTransferChoices } from "@/features/wallets/utils/transfer-destinatio
 import { createId, formatCurrency } from "@/lib/utils";
 import {
   createEntry,
+  getLastUsedWallets,
   TransactionRuleError,
 } from "../services/transaction-service";
 import type { Wallet } from "@/features/wallets/types";
@@ -49,6 +50,14 @@ export function useAddTransaction(
   const [note, setNote] = useState("");
   const [saveError, setSaveError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
+  // Read once. Without it the form still works, with nothing chosen.
+  const [lastUsed] = useState(() => {
+    try {
+      return getLastUsedWallets();
+    } catch {
+      return { expense: null, income: null, transfer: null };
+    }
+  });
   // Stops a second tap from saving twice.
   const isBusy = useRef(false);
 
@@ -59,9 +68,10 @@ export function useAddTransaction(
   // With a single possible wallet there is nothing to choose.
   const wallet =
     options.find((option) => option.id === walletId) ??
+    options.find((option) => type !== "transfer" && option.id === lastUsed[type]) ??
     (options.length === 1 ? options[0] : undefined);
 
-  const transfer = getTransferChoices(wallets, sourceId, destinationId);
+  const transfer = getTransferChoices(wallets, sourceId ?? lastUsed.transfer, destinationId);
   const { source, destination } = transfer;
   const isPayment = destination?.type === "credit";
 

@@ -1,5 +1,9 @@
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+// The same icons as the add button's sheet.
+import BanknoteArrowDown from "lucide-react-native/icons/banknote-arrow-down";
+import BanknoteArrowUp from "lucide-react-native/icons/banknote-arrow-up";
+import ChevronsRightLeftOffset from "lucide-react-native/icons/chevrons-right-left-offset";
 import {
   Button,
   EmptyState,
@@ -24,9 +28,9 @@ import { TransferFields } from "./transfer-fields";
 import { WalletSelector } from "./wallet-selector";
 
 const TYPE_OPTIONS = [
-  { value: "expense", label: "Expense" },
-  { value: "income", label: "Income" },
-  { value: "transfer", label: "Transfer" },
+  { value: "expense", label: "Expense", icon: (color: string) => <BanknoteArrowUp size={20} color={color} /> },
+  { value: "income", label: "Income", icon: (color: string) => <BanknoteArrowDown size={20} color={color} /> },
+  { value: "transfer", label: "Transfer", icon: (color: string) => <ChevronsRightLeftOffset size={20} color={color} /> },
 ] as const;
 
 type AddTransactionFormProps = {

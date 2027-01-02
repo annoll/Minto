@@ -115,6 +115,23 @@ function checkSubcategory(
   return id;
 }
 
+/**
+ * The wallet last used for each kind of entry, for the add form to start on.
+ * Charges that installments post by themselves don't count.
+ */
+export function getLastUsedWallets(database: Pick<TransactionDatabase, "select"> = db) {
+  const last = (type: "expense" | "income" | "transfer") =>
+    database
+      .select({ walletId: transactions.walletId })
+      .from(transactions)
+      .where(and(eq(transactions.type, type), sql`${transactions.id} not like '%\\_charge' escape '\\'`))
+      .orderBy(desc(transactions.createdAt))
+      .limit(1)
+      .get()?.walletId ?? null;
+
+  return { expense: last("expense"), income: last("income"), transfer: last("transfer") };
+}
+
 /** Transactions with the wallet and category names that describe them. */
 function selectEntries(database: TransactionDatabase) {
   return database
