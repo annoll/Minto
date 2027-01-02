@@ -24,6 +24,7 @@ import { buildOverview } from "../../utils/plan-summary";
 import {
   cancelPlan,
   correctPayment,
+  editSettlement,
   removePlan,
   reversePayment,
   undoSettlement,
@@ -339,5 +340,111 @@ describeWithSqlite("overview, completion and backups", () => {
     expect(getPlan("p3", to)!.downPayment).toBe(2000);
     await undoSettlement("p1", to);
     expect(state(to)).toBe("active");
+  });
+});
+
+describeWithSqlite("editing a settlement", () => {
+  const edit = (database: Database, amount: number, date = Date.now(), from = "cash", id = "edited") =>
+    editSettlement({ planId: "p1", amount, date, transferId: id, sourceWalletId: from }, database);
+  const rows = (database: Database) =>
+    database
+      .select()
+      .from(transactions)
+      .all()
+      .map((row) => [row.type, row.amount, row.walletId, row.date])
+      .sort();
+
+  async function settled(amount: number) {
+    clock(1, 10);
+    const database = await setUp();
+    database.insert(wallets).values({ id: "bank", name: "Bank", type: "debit", balance: 50000, ...stamps }).run();
+    clock(2, 10);
+    await pay(database, "a", 1000);
+    await settle(database, amount);
+
+    return database;
+  }
+
+  it.each([
+    [2000, 9000],
+    [9000, 8100],
+    [8100, 0],
+    [0, 2000],
+  ])("ends the same as having settled for %i -> %i", async (first, second) => {
+    const expected = await settled(second);
+    const database = await settled(first);
+
+    await edit(database, second);
+
+    expect(snapshot(database)).toEqual(snapshot(expected));
+    expect(rows(database)).toEqual(rows(expected));
+    const paid = getPlan("p1", database)!.payments.filter((payment) => payment.isSettlement);
+    expect(paid).toHaveLength(second ? 1 : 0);
+    expect(getPlan("p1", database)!.payments.find((row) => row.transactionId === "a")!.applied).toBe(1000);
+    expect(database.select().from(transactions).where(eq(transactions.id, "buy_p1")).get()!.amount).toBe(9000);
+  });
+
+  it("moves the money to another wallet and day", async () => {
+    const database = await settled(8100);
+    clock(2, 12);
+
+    await edit(database, 8000, noon(2, 8), "bank");
+
+    const plan = getPlan("p1", database)!;
+    expect(plan.settledAt).toBe(noon(2, 8));
+    expect(plan.settlementSourceId).toBe("bank");
+    expect(balanceOf(database, "cash")).toBe(99000);
+    expect(balanceOf(database, "bank")).toBe(42000);
+    expect(balanceOf(database)).toBe(0);
+  });
+
+  it("drops the interest that the corrected day had not billed yet", async () => {
+    const database = await settled(8100);
+    clock(4, 10);
+
+    await edit(database, 8100, noon(2, 10));
+
+    expect(balanceOf(database)).toBe(0);
+    expect(database.select().from(transactions).all().filter((row) => row.id.startsWith("p1_") && row.id.endsWith("_charge"))).toHaveLength(1);
+  });
+
+  it("can be corrected to a later day, adding what was billed by then", async () => {
+    const database = await settled(8100);
+    clock(3, 10);
+
+    await edit(database, 8200, noon(3, 8));
+
+    expect(balanceOf(database)).toBe(0);
+    expect(getPlan("p1", database)!.summary.interest).toBe(200);
+  });
+
+  it("changes nothing when refused", async () => {
+    const database = await settled(8100);
+    const before = readData(database);
+
+    await expect(edit(database, 999999)).rejects.toThrow();
+    await expect(edit(database, 8100, noon(2, 1))).rejects.toThrow("later date");
+    await expect(edit(database, 8100, noon(3, 1))).rejects.toThrow("future");
+    expect(readData(database)).toEqual(before);
+  });
+
+  it("is only for a settled plan", async () => {
+    const database = await setUp();
+    clock(2, 10);
+    await expect(edit(database, 100)).rejects.toThrow("no settlement to edit");
+    await cancelPlan("p1", "keep", database);
+    await expect(edit(database, 100)).rejects.toThrow("no settlement to edit");
+  });
+
+  it("keeps the earlier schedule for the preview", async () => {
+    const database = await setUp();
+    clock(2, 10);
+    await pay(database, "a", 1000);
+    const open = getPlan("p1", database)!.items.map((item) => [item.billingDate, item.waivedAmount, item.paid]);
+    await settle(database, 500);
+
+    expect(
+      getPlan("p1", database)!.beforeSettlement.map((item) => [item.billingDate, item.waivedAmount, item.paid]),
+    ).toEqual(open);
   });
 });

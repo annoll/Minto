@@ -99,8 +99,25 @@ export function getPlan(id: string, database: Database = db) {
     payments.set(entry.id, payment);
   }
 
+  const settlement = findEntry(plan.settlementTransactionId);
+  const settlementShares = new Map<string, number>();
+  for (const { share } of shares) {
+    if (share.transactionId === plan.settlementTransactionId) {
+      settlementShares.set(share.itemId, share.amount);
+    }
+  }
+
   return {
     ...plan,
+    /** The wallet the settlement was paid from, when anything was paid. */
+    settlementSourceId: settlement?.walletId ?? null,
+    /** The schedule as it was before settling, for correcting the settlement. */
+    beforeSettlement: plan.items.map((item) => ({
+      ...item,
+      billingDate: item.originalBillingDate ?? item.billingDate,
+      waivedAmount: item.originalBillingDate === null ? item.waivedAmount : 0,
+      paid: item.paid - (settlementShares.get(item.id) ?? 0),
+    })),
     purchase,
     category,
     downPayment: findEntry(plan.downPaymentTransactionId)?.amount ?? 0,

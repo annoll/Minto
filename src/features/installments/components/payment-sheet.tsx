@@ -36,8 +36,13 @@ function Fields({ form, wallets, onDone }: { form: PaymentForm; wallets: Wallet[
   // One id for this form, so a second tap can't record it again.
   const [id] = useState(() => createId("txn"));
   const [input, setInput] = useState(() => moneyText(form.amount));
-  const [sourceId, setSourceId] = useState(
-    form.sourceId ?? (sources.length === 1 ? sources[0].id : null),
+  // A wallet archived since can't be picked again.
+  const [sourceId, setSourceId] = useState(() =>
+    sources.some((wallet) => wallet.id === form.sourceId)
+      ? form.sourceId
+      : sources.length === 1
+        ? sources[0].id
+        : null,
   );
   const [date, setDate] = useState(form.date);
   const [error, setError] = useState<string>();

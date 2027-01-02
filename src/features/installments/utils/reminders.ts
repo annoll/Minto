@@ -24,6 +24,14 @@ type ReminderPlan = {
   items: readonly (PaidItem & { id: string })[];
 };
 
+export type Reminder = { id: string; planId: string; at: number; title: string; body: string };
+
+/**
+ * Android may deliver a little late, so a reminder just past its time is left
+ * waiting instead of being cancelled.
+ */
+export const LATE_DELIVERY = 60 * 60 * 1000;
+
 /** The phone keeps only so many; the soonest matter. */
 const LIMIT = 48;
 
@@ -39,7 +47,7 @@ export function buildReminders(
     { key: "due", days: 0, on: settings.onDue },
     { key: "overdue", days: 1, on: settings.overdue },
   ] as const;
-  const reminders: { id: string; at: number; title: string; body: string }[] = [];
+  const reminders: Reminder[] = [];
 
   for (const plan of plans) {
     if (plan.summary.state !== "active") continue;
@@ -57,6 +65,7 @@ export function buildReminders(
         const amount = formatCurrency(left);
         reminders.push({
           id: `installment:${item.id}:${kind.key}`,
+          planId: plan.id,
           at,
           title:
             kind.key === "before"
@@ -74,4 +83,46 @@ export function buildReminders(
   }
 
   return reminders.sort((a, b) => a.at - b.at).slice(0, LIMIT);
+}
+
+/** A notification already waiting on the phone. */
+export type ScheduledReminder = {
+  identifier: string;
+  content: { title?: string | null; body?: string | null; data?: Record<string, unknown> | null };
+};
+
+/**
+ * What to change so the phone holds exactly the reminders wanted. Unchanged ones
+ * are left alone. `wanted` is built from `now - LATE_DELIVERY`.
+ */
+export function diffReminders(
+  scheduled: readonly ScheduledReminder[],
+  wanted: readonly Reminder[],
+  now: number,
+) {
+  const ours = new Map(
+    scheduled
+      .filter((entry) => entry.identifier.startsWith("installment:"))
+      .map((entry) => [entry.identifier, entry.content]),
+  );
+  const keep = new Set<string>();
+  const schedule: Reminder[] = [];
+
+  for (const reminder of wanted) {
+    const current = ours.get(reminder.id);
+    const same =
+      current?.data?.at === reminder.at &&
+      current.data?.planId === reminder.planId &&
+      current.title === reminder.title &&
+      current.body === reminder.body;
+
+    if (same) keep.add(reminder.id);
+    // Scheduling an id again replaces it.
+    else if (reminder.at > now) {
+      keep.add(reminder.id);
+      schedule.push(reminder);
+    }
+  }
+
+  return { cancel: [...ours.keys()].filter((id) => !keep.has(id)), schedule };
 }

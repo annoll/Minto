@@ -14,6 +14,7 @@ import { usePlan } from "../hooks/use-plan";
 import {
   cancelPlan,
   correctPayment,
+  editSettlement,
   removePlan,
   reversePayment,
   undoSettlement,
@@ -137,9 +138,37 @@ export function PlanDetailsView({ planId, onBack, onEdit }: PlanDetailsViewProps
     );
   }
 
+  /** What an amount would mean for the schedule as it was before settling. */
+  function previewSettlement(items: PlanDetails["beforeSettlement"]) {
+    const paid = Object.fromEntries(items.map((item) => [item.number, item.paid]));
+
+    return (amount: number, date: number) => {
+      const result = calculateSettlement(items, amount, new Date(date), paid);
+
+      return result.discount
+        ? `Discount of ${formatCurrency(result.discount)}`
+        : result.extraCharge
+          ? `${formatCurrency(result.extraCharge)} recorded as a fee`
+          : "Pays exactly what is owed";
+    };
+  }
+
+  function correctSettlement() {
+    setForm({
+      title: "Edit settlement",
+      note: `Replaces the settlement with what you enter here. Earlier payments stay.`,
+      amount: plan!.settlementAmount!,
+      sourceId: plan!.settlementSourceId,
+      date: plan!.settledAt!,
+      allowZero: true,
+      preview: previewSettlement(plan!.beforeSettlement),
+      save: ({ id, ...values }) =>
+        saving(() => editSettlement({ planId, transferId: id, ...values }), "Settlement updated"),
+    });
+  }
+
   function settle() {
     const owed = summary.remaining;
-    const paid = Object.fromEntries(plan!.items.map((item) => [item.number, item.paid]));
 
     setForm({
       title: "Settle early",
@@ -148,15 +177,7 @@ export function PlanDetailsView({ planId, onBack, onEdit }: PlanDetailsViewProps
       sourceId: null,
       date: Date.now(),
       allowZero: true,
-      preview: (amount, date) => {
-        const result = calculateSettlement(plan!.items, amount, new Date(date), paid);
-
-        return result.discount
-          ? `Discount of ${formatCurrency(result.discount)}`
-          : result.extraCharge
-            ? `${formatCurrency(result.extraCharge)} recorded as a fee`
-            : "Pays exactly what is owed";
-      },
+      preview: previewSettlement(plan!.items),
       save: ({ id, ...values }) =>
         saving(() => settlePlan({ planId, transferId: id, ...values }), "Installment settled"),
     });
@@ -314,6 +335,15 @@ export function PlanDetailsView({ planId, onBack, onEdit }: PlanDetailsViewProps
             ))
           )}
         </Section>
+
+        {summary.state === "settled" ? (
+          <Button
+            title="Edit settlement"
+            variant="secondary"
+            disabled={isSaving || plan.wallet.isArchived}
+            onPress={correctSettlement}
+          />
+        ) : null}
 
         {closed ? (
           <Button

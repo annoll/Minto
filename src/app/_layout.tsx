@@ -14,6 +14,7 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 
 import { db } from "../db/client";
 import migrations from "../../drizzle/migrations";
+import { useReminderTaps } from "../features/installments/hooks/use-reminder-taps";
 import { useReminderSync } from "../features/installments/hooks/use-reminder-sync";
 import { usePostCharges } from "../features/installments/hooks/use-post-charges";
 import { ToastProvider } from "../components/ui/toast";
@@ -26,6 +27,12 @@ SplashScreen.preventAutoHideAsync();
 // Forms slide up over the screen; the others are pushed in from the right.
 const MODAL = { presentation: "modal", animation: "slide_from_bottom" } as const;
 const PUSHED = { animation: "slide_from_right" } as const;
+
+/** Rendered inside the toast provider, beside the screens it navigates. */
+function ReminderTaps() {
+  useReminderTaps();
+  return null;
+}
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
@@ -103,6 +110,7 @@ export default function RootLayout() {
         <Stack.Screen name="wardrobe" options={PUSHED} />
         <Stack.Screen name="settings" options={PUSHED} />
       </Stack>
+      <ReminderTaps />
       </ToastProvider>
       </NavigationTheme>
     </ThemeProvider>

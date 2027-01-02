@@ -155,15 +155,20 @@ Current ownership:
   `installment_payments` splits card payments across them; paid, partial and overdue are derived, never stored.
   Services: saving plans (`installment-service.ts`), posting billed interest and fees at launch and on return
   (`post-charges.ts`), splitting card payments oldest first (`allocate-payment.ts`), early settlement
-  (`settlement-service.ts`), undo and correction of payments, undoing a settlement, editing, cancelling and removing
+  (`settlement-service.ts`), undo and correction of payments, undoing or editing a settlement, editing, cancelling and removing
   (`plan-actions.ts`), reads for the screens (`plan-queries.ts`) and local reminder notifications
   (`reminder-scheduler.ts`, settings in `reminder-store.ts`). `utils/` holds the schedule, settlement, summary, form and
-  reminder math. A settlement or cancellation keeps the dates it replaced so it can be undone. Foreign keys aren't
+  reminder math. Reminders are synced at launch, on return to and leaving the app and after changes, touching only
+  the ones that differ (`diffReminders`); each carries its plan id, which `use-reminder-taps.ts` opens.
+  Editing a settlement reopens the plan and settles it again in one transaction. A settlement or cancellation keeps the dates it replaced so it can be undone. Foreign keys aren't
   relied on: nothing cascades, and `installment-links.ts` stops the transaction and wallet services from deleting or
   changing rows a plan uses; a card with active plans can't be archived.
+  *Refunds (not built):* they need their own additive table (plan, refund transaction, amount) and must not reuse
+  `waivedAmount`, which undoing a settlement resets. Payment allocations stay as history. Because undoing or editing
+  a settlement recreates its records, those actions and `removePlan` will have to refuse a plan with a refund.
 - **data-management** — JSON backup, CSV import, export and restore, and deleting everything. The SQLite database
   itself is never exported or imported.
-  A JSON backup (`utils/backup-json.ts`) holds every table, plus the name, theme, accent color and outfit from
+  A JSON backup (`utils/backup-json.ts`) holds every table, plus the name, theme, accent color, outfit and reminder settings from
   AsyncStorage (`hooks/use-backup-preferences.ts`); a setting the file lacks stays as it is. Tables are validated with
   zod, written to an empty in-memory database to check the database rules (`services/json-backup.ts`), then
   replaces the data in one transaction (`replaceData`). **When a table changes**, update the zod schema (the types

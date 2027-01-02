@@ -50,6 +50,10 @@ const preferencesSchema = z.object({
   theme: z.enum(["light", "dark", "system"]).optional().catch(undefined),
   accent: z.enum(accentNames).optional().catch(undefined),
   outfit: z.record(z.string(), z.string()).optional().catch(undefined),
+  reminders: z
+    .object({ enabled: z.boolean(), before: z.boolean(), onDue: z.boolean(), overdue: z.boolean() })
+    .optional()
+    .catch(undefined),
 });
 
 export type BackupPreferences = z.infer<typeof preferencesSchema>;

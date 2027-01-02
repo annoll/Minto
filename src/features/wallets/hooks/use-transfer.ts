@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { useMascotStore } from "@/features/mascot/mascot-store";
 import { reactionToTransfer } from "@/features/mascot/utils/reactions";
+import { syncReminders } from "@/features/installments/services/reminder-scheduler";
 import {
   createCardPayment,
   createTransfer,
@@ -62,6 +63,7 @@ export function useTransfer({ source, destination, onDone }: UseTransferOptions)
         description: `${source.name} → ${destination.name}`,
       });
       react(reactionToTransfer(amount, destination));
+      if (isPayment) syncReminders();
       // Stays "saving" from here on, so the closing sheet can't be used again.
       onDone();
     } catch (reason) {

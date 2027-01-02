@@ -13,8 +13,11 @@ const startOfDay = (time: number) => new Date(time).setHours(0, 0, 0, 0);
 
 type Tx = Pick<typeof db, "select" | "insert" | "update">;
 
-/** `postDueCharges` for a caller that already has a database transaction open. */
-export function postCharges(tx: Tx, now: number) {
+/**
+ * `postDueCharges` for a caller that already has a database transaction open.
+ * `asOf` leaves out what was billed from that day on, for a backdated settlement.
+ */
+export function postCharges(tx: Tx, now: number, asOf: number = now) {
   const due = tx
     .select({
       item: installmentItems,
@@ -29,7 +32,7 @@ export function postCharges(tx: Tx, now: number) {
       and(
         isNull(installmentItems.chargeTransactionId),
         // The billing day itself is still open.
-        lt(installmentItems.billingDate, startOfDay(now)),
+        lt(installmentItems.billingDate, startOfDay(asOf)),
       ),
     )
     .orderBy(asc(installmentItems.billingDate))

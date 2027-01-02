@@ -12,6 +12,7 @@ import {
   InsufficientBalanceError,
   OverpaymentError,
 } from "@/features/wallets/services/transfer-service";
+import { syncReminders } from "@/features/installments/services/reminder-scheduler";
 import { getCreditUsage } from "@/features/wallets/utils/credit-usage";
 import { parseMoneyToCentavos } from "@/features/wallets/utils/parse-money";
 import { checkTransferAmount } from "@/features/wallets/utils/transfer-amount";
@@ -152,6 +153,7 @@ export function useAddTransaction(
       note: note.trim() || null,
       date: resolveEntryDate(date),
     });
+    if (isPayment) syncReminders();
     toast.success({
       title: `${isPayment ? "Paid" : "Transferred"} ${formatCurrency(centavos)}`,
       description: `${source.name} → ${destination.name}`,

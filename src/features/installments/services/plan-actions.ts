@@ -19,7 +19,7 @@ import { InstallmentError, type ScheduleItem } from "../utils/types";
 import { allocatePayment } from "./allocate-payment";
 import { listWalletItems } from "./item-status";
 import { postCharges } from "./post-charges";
-import { closePlan, findOpenPlan } from "./settlement-service";
+import { closePlan, findOpenPlan, type SettlementInput } from "./settlement-service";
 
 type Database = typeof db;
 type Tx = Pick<Database, "select" | "insert" | "update" | "delete">;
@@ -140,57 +140,91 @@ export async function correctPayment(
   });
 }
 
+/** Takes a settlement's records back and restores the schedule. */
+function reopenPlan(tx: Tx, planId: string, now: number) {
+  const plan = tx.select().from(installmentPlans).where(eq(installmentPlans.id, planId)).get();
+
+  if (!plan || plan.settledAt === null) {
+    throw new InstallmentError("There is no settlement to undo.");
+  }
+
+  const items = tx.select().from(installmentItems).where(eq(installmentItems.planId, planId)).all();
+
+  if (plan.settlementTransactionId) {
+    tx.delete(installmentPayments)
+      .where(eq(installmentPayments.transactionId, plan.settlementTransactionId))
+      .run();
+  }
+  tx.update(installmentPlans)
+    .set({
+      settledAt: null,
+      cancelledAt: null,
+      settlementAmount: null,
+      settlementTransactionId: null,
+      settlementFeeTransactionId: null,
+      settlementAdjustmentId: null,
+      updatedAt: now,
+    })
+    .where(eq(installmentPlans.id, planId))
+    .run();
+  // The payment first: it frees the room the other two need on the card.
+  for (const id of [
+    plan.settlementTransactionId,
+    plan.settlementFeeTransactionId,
+    plan.settlementAdjustmentId,
+  ]) {
+    if (id) removeEntry(tx, id);
+  }
+  for (const item of items) {
+    if (item.originalBillingDate === null) continue;
+    tx.update(installmentItems)
+      .set({
+        waivedAmount: 0,
+        billingDate: item.originalBillingDate,
+        dueDate: item.originalDueDate,
+        originalBillingDate: null,
+        originalDueDate: null,
+        updatedAt: now,
+      })
+      .where(eq(installmentItems.id, item.id))
+      .run();
+  }
+}
+
 /** Opens a settled or cancelled plan again, as it was just before. */
 export async function undoSettlement(planId: string, database: Database = db) {
   database.transaction((tx) => {
     const now = Date.now();
-    const plan = tx.select().from(installmentPlans).where(eq(installmentPlans.id, planId)).get();
 
-    if (!plan || plan.settledAt === null) {
-      throw new InstallmentError("There is no settlement to undo.");
-    }
+    reopenPlan(tx, planId, now);
+    postCharges(tx, now);
+  });
+}
 
-    const items = tx.select().from(installmentItems).where(eq(installmentItems.planId, planId)).all();
+/**
+ * Puts right what was typed for a settlement: amount, day or funding wallet.
+ * The old records are replaced in one go, so nothing is counted twice. The
+ * purchase and earlier payments are not touched.
+ */
+export async function editSettlement(
+  input: SettlementInput & { date: number },
+  database: Database = db,
+) {
+  database.transaction((tx) => {
+    const now = Date.now();
+    const plan = tx
+      .select()
+      .from(installmentPlans)
+      .where(eq(installmentPlans.id, input.planId))
+      .get();
 
-    if (plan.settlementTransactionId) {
-      tx.delete(installmentPayments)
-        .where(eq(installmentPayments.transactionId, plan.settlementTransactionId))
-        .run();
+    if (!plan || plan.settledAt === null || plan.cancelledAt !== null) {
+      throw new InstallmentError("There is no settlement to edit.");
     }
-    tx.update(installmentPlans)
-      .set({
-        settledAt: null,
-        cancelledAt: null,
-        settlementAmount: null,
-        settlementTransactionId: null,
-        settlementFeeTransactionId: null,
-        settlementAdjustmentId: null,
-        updatedAt: now,
-      })
-      .where(eq(installmentPlans.id, planId))
-      .run();
-    // The payment first: it frees the room the other two need on the card.
-    for (const id of [
-      plan.settlementTransactionId,
-      plan.settlementFeeTransactionId,
-      plan.settlementAdjustmentId,
-    ]) {
-      if (id) removeEntry(tx, id);
-    }
-    for (const item of items) {
-      if (item.originalBillingDate === null) continue;
-      tx.update(installmentItems)
-        .set({
-          waivedAmount: 0,
-          billingDate: item.originalBillingDate,
-          dueDate: item.originalDueDate,
-          originalBillingDate: null,
-          originalDueDate: null,
-          updatedAt: now,
-        })
-        .where(eq(installmentItems.id, item.id))
-        .run();
-    }
+    reopenPlan(tx, plan.id, now);
+    // What was billed after the corrected day was never charged, so stays so.
+    closePlan(tx, input, { now, asOf: Math.min(input.date, now) });
+    // Other plans' charges that this left for later.
     postCharges(tx, now);
   });
 }

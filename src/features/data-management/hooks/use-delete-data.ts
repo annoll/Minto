@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useToast } from "@/components/ui/toast";
+import { syncReminders } from "@/features/installments/services/reminder-scheduler";
 import { deleteFinancialData, getDataSummary, type DataSummary } from "../services/data-service";
 import { clearSharedFiles } from "../services/files";
 import { useBusyTask } from "./use-busy-task";
@@ -35,6 +36,8 @@ export function useDeleteData(onDeleted: () => void) {
         setError("Deleting failed. Nothing was removed.");
         return;
       }
+
+      syncReminders();
 
       // The data is already gone. This only removes copies made for sharing.
       try {

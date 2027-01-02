@@ -33,7 +33,7 @@ type Tx = Pick<typeof db, "select" | "insert" | "update" | "delete">;
 const startOfDay = (time: number) => new Date(time).setHours(0, 0, 0, 0);
 
 /** An open plan on a card that can still be changed, with its charges posted. */
-export function findOpenPlan(tx: Tx, planId: string, now: number) {
+export function findOpenPlan(tx: Tx, planId: string, now: number, asOf: number = now) {
   const plan = tx.select().from(installmentPlans).where(eq(installmentPlans.id, planId)).get();
 
   if (!plan) throw new InstallmentError("This installment no longer exists.");
@@ -44,7 +44,7 @@ export function findOpenPlan(tx: Tx, planId: string, now: number) {
         : "This installment is already settled.",
     );
   }
-  postCharges(tx, now);
+  postCharges(tx, now, asOf);
 
   const card = tx.select().from(wallets).where(eq(wallets.id, plan.walletId)).get()!;
   if (card.isArchived) throw new InstallmentError(`${card.name} is archived.`);
@@ -59,11 +59,20 @@ export function findOpenPlan(tx: Tx, planId: string, now: number) {
 export function closePlan(
   tx: Tx,
   input: SettlementInput & { date?: number },
-  { now, cancelled = false }: { now: number; cancelled?: boolean },
+  {
+    now,
+    cancelled = false,
+    asOf = now,
+  }: {
+    now: number;
+    cancelled?: boolean;
+    /** Billed charges from this day on are not posted before closing. */
+    asOf?: number;
+  },
 ) {
   const { planId, amount, transferId, sourceWalletId } = input;
-  const plan = findOpenPlan(tx, planId, now);
   const date = input.date ?? now;
+  const plan = findOpenPlan(tx, planId, now, asOf);
   const findCard = () => tx.select().from(wallets).where(eq(wallets.id, plan.walletId)).get()!;
 
   if (date > now && startOfDay(date) > startOfDay(now)) {
@@ -81,7 +90,7 @@ export function closePlan(
     throw new InstallmentError("Interest was added after that date. Pick a later date.");
   }
   const result = calculateSettlement(items, amount, new Date(date), paid);
-  const today = startOfDay(now);
+  const day = startOfDay(date);
   const moveBalance = (by: number) => {
     const balance = findCard().balance + by;
     if (!Number.isSafeInteger(balance)) throw new InstallmentError("Amount is too large.");
@@ -156,14 +165,14 @@ export function closePlan(
     if (share > 0) insertAllocation(tx, item.id, transferId, share);
 
     // What wasn't billed yet is billed now, so no later statement asks for it.
-    const later = item.billingDate >= today;
+    const later = item.billingDate >= day;
     tx.update(installmentItems)
       .set({
         waivedAmount: settled.waivedAmount,
         originalBillingDate: item.billingDate,
         originalDueDate: item.dueDate,
-        billingDate: later ? today : item.billingDate,
-        dueDate: later ? today : item.dueDate,
+        billingDate: later ? day : item.billingDate,
+        dueDate: later ? day : item.dueDate,
         updatedAt: now,
       })
       .where(and(eq(installmentItems.id, item.id), eq(installmentItems.planId, planId)))

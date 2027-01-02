@@ -4,8 +4,9 @@ import { useReminderStore } from "../reminder-store";
 import { syncReminders } from "../services/reminder-scheduler";
 
 /**
- * Reschedules at launch, when the settings load or change, and on leaving the
- * app, which catches payments made anywhere in it.
+ * Reschedules at launch, when the settings load or change, and on returning to
+ * or leaving the app, which catches payments made anywhere in it. Charges are
+ * posted first on return, as that listener was added earlier.
  */
 export function useReminderSync(ready: boolean) {
   const { enabled, before, onDue, overdue } = useReminderStore();
@@ -18,7 +19,7 @@ export function useReminderSync(ready: boolean) {
     if (!ready) return;
 
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "background") syncReminders();
+      if (state === "active" || state === "background") syncReminders();
     });
 
     return () => subscription.remove();

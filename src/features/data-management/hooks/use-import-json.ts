@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Alert } from "react-native";
 import { useToast } from "@/components/ui/toast";
+import { useReminderStore } from "@/features/installments/reminder-store";
+import { listPlans } from "@/features/installments/services/plan-queries";
+import {
+  askReminderPermission,
+  syncReminders,
+} from "@/features/installments/services/reminder-scheduler";
 import { pickFile } from "../services/files";
 import { openJsonBackup, type OpenBackup } from "../services/json-backup";
 import { errorMessage } from "../utils/error-message";
@@ -40,6 +46,12 @@ export function useImportJson(onRestored: () => void) {
       try {
         chosen.backup.restore();
         preferences.apply(chosen.backup.preferences);
+        // The old plans' reminders go, and the restored ones are set. A new
+        // phone has not been asked about notifications yet.
+        const wantsReminders =
+          useReminderStore.getState().enabled &&
+          listPlans().some((plan) => plan.summary.state === "active");
+        (wantsReminders ? askReminderPermission() : Promise.resolve()).then(syncReminders);
         toast.success({ title: "Backup restored" });
         onRestored();
       } catch (reason) {

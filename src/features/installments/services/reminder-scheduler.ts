@@ -1,9 +1,9 @@
 /**
- * Hands the reminders to the phone as local notifications, replacing the ones
- * scheduled before. Nothing leaves the device.
+ * Hands the reminders to the phone as local notifications, changing only what
+ * differs from those already waiting. Nothing leaves the device.
  */
 import { useReminderStore } from "../reminder-store";
-import { buildReminders } from "../utils/reminders";
+import { buildReminders, diffReminders, LATE_DELIVERY } from "../utils/reminders";
 import { listPlans } from "./plan-queries";
 
 const CHANNEL = "installments";
@@ -11,7 +11,7 @@ const CHANNEL = "installments";
 type Notifications = typeof import("expo-notifications");
 
 /** Loaded when first needed, so a phone that can't use it still runs the app. */
-function load(): Notifications | null {
+export function loadNotifications(): Notifications | null {
   try {
     const notifications = require("expo-notifications") as Notifications;
     notifications.setNotificationHandler({
@@ -39,7 +39,7 @@ async function prepare(notifications: Notifications) {
 
 /** Whether notifications are allowed, asking if it hasn't been answered. */
 export async function askReminderPermission() {
-  const notifications = load();
+  const notifications = loadNotifications();
   if (!notifications) return false;
 
   try {
@@ -53,22 +53,32 @@ export async function askReminderPermission() {
 }
 
 async function run() {
-  const notifications = load();
+  const notifications = loadNotifications();
   if (!notifications) return;
 
+  // Until the saved settings are read, the defaults would be used.
+  if (!useReminderStore.persist.hasHydrated()) await useReminderStore.persist.rehydrate();
+
   const scheduled = await notifications.getAllScheduledNotificationsAsync();
-  await Promise.all(
-    scheduled
-      .filter((entry) => entry.identifier.startsWith("installment:"))
-      .map((entry) => notifications.cancelScheduledNotificationAsync(entry.identifier)),
-  );
-  if (!(await notifications.getPermissionsAsync()).granted) return;
+  const granted = (await notifications.getPermissionsAsync()).granted;
+  const now = Date.now();
+  const wanted = granted
+    ? buildReminders(listPlans(), useReminderStore.getState(), now - LATE_DELIVERY)
+    : [];
+  const { cancel, schedule } = diffReminders(scheduled, wanted, now);
+
+  for (const id of cancel) await notifications.cancelScheduledNotificationAsync(id);
+  if (schedule.length === 0) return;
 
   await prepare(notifications);
-  for (const reminder of buildReminders(listPlans(), useReminderStore.getState(), Date.now())) {
+  for (const reminder of schedule) {
     await notifications.scheduleNotificationAsync({
       identifier: reminder.id,
-      content: { title: reminder.title, body: reminder.body },
+      content: {
+        title: reminder.title,
+        body: reminder.body,
+        data: { planId: reminder.planId, at: reminder.at },
+      },
       trigger: {
         type: notifications.SchedulableTriggerInputTypes.DATE,
         date: reminder.at,

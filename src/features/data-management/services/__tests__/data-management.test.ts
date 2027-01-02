@@ -492,6 +492,7 @@ describe("settings in a JSON backup", () => {
     theme: "dark" as const,
     accent: "blue" as const,
     outfit: { head: "cap" },
+    reminders: { enabled: false, before: true, onDue: false, overdue: true },
   };
 
   it("comes back as it was saved", () => {
@@ -504,6 +505,16 @@ describe("settings in a JSON backup", () => {
     expect(parseBackupJson(buildBackupJson(empty, 0)).preferences).toEqual({});
   });
 
+  it("leaves reminders out for a file made before them, or with broken ones", () => {
+    const { reminders, ...before } = preferences;
+    const file = JSON.parse(buildBackupJson(empty, 0, before));
+
+    expect(parseBackupJson(JSON.stringify(file)).preferences).toEqual(before);
+    file.preferences.reminders = { enabled: "yes" };
+    expect(parseBackupJson(JSON.stringify(file)).preferences.reminders).toBeUndefined();
+    expect(parseBackupJson(JSON.stringify(file)).preferences.name).toBe("Nol");
+  });
+
   it("skips a value it can't read and keeps the rest", () => {
     const file = JSON.parse(buildBackupJson(empty, 0, preferences));
     file.preferences.accent = "rainbow";
@@ -512,6 +523,7 @@ describe("settings in a JSON backup", () => {
       name: "Nol",
       theme: "dark",
       outfit: { head: "cap" },
+      reminders: preferences.reminders,
     });
   });
 });
