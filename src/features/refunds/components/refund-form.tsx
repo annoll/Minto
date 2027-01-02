@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -15,11 +16,10 @@ import { useWallets } from "@/features/wallets/hooks/use-wallets";
 import { parseMoneyToCentavos } from "@/features/wallets/utils/parse-money";
 import { createId } from "@/lib/utils/create-id";
 import { formatCurrency } from "@/lib/utils/format-currency";
-import { formatDate } from "@/lib/utils/format-date";
 import { getPurchaseRefunds, getRefund, listRefundablePurchases } from "../services/refund-queries";
 import { createRefund, deleteRefund, previewRefund, updateRefund } from "../services/refund-service";
 import { refundErrorMessage } from "../utils/error-message";
-import { purchaseName } from "./refunds-view";
+import { PurchasePicker } from "./purchase-picker";
 
 /** A day picked is taken as noon, and today as now. */
 const toMoment = (day: number) =>
@@ -51,6 +51,8 @@ function load(refundId?: string) {
   const purchase = {
     entry: original.purchase,
     categoryName: original.categoryName,
+    categoryIcon: original.categoryIcon,
+    categoryColor: original.categoryColor,
     walletName: original.walletName,
     remaining: (found?.remaining ?? 0) + refund.amount,
   };
@@ -113,7 +115,12 @@ function Fields({
       (purchases.some((row) => row.entry.id === purchaseId) ? purchaseId! : null),
   );
   const [input, setInput] = useState(() => (refund ? moneyText(refund.amount) : ""));
-  const [destinationId, setDestinationId] = useState(refund?.destinationWalletId ?? null);
+  // Money usually goes back to where it was paid from.
+  const [destinationId, setDestinationId] = useState(
+    refund?.destinationWalletId ??
+      purchases.find((row) => row.entry.id === purchaseId)?.entry.walletId ??
+      null,
+  );
   const [date, setDate] = useState(() => refund?.date ?? Date.now());
   const [note, setNote] = useState(refund?.note ?? "");
   const [isSaving, setIsSaving] = useState(false);
@@ -160,30 +167,27 @@ function Fields({
   }, [noteOnly, purchase, destination, amount, date, id, refund]);
 
   const { effect, error } = preview;
-  const name = purchase ? purchaseName(purchase.entry.note, purchase.categoryName) : "";
 
-  const lines: [string, string][] = effect
-    ? [
-        ["Purchase", `${name} · ${formatCurrency(purchase!.entry.amount)}`],
-        ["Refund", formatCurrency(amount!)],
-        ["To", destination!.name],
-        ["Date", formatDate(date)],
-        ["Left to refund after", formatCurrency(effect.remaining)],
-        [
-          "Spending and budget",
-          `${purchase!.categoryName ?? "Spending"} goes down by ${formatCurrency(amount!)} in ${monthOf(date)}`,
-        ],
-        ...(effect.toDebt
-          ? ([["Comes off what you owe", `${formatCurrency(effect.toDebt)} on ${source?.name}`]] as [string, string][])
-          : []),
-        ...(effect.planLeft !== null
-          ? ([["Installment principal left", formatCurrency(effect.planLeft)]] as [string, string][])
-          : []),
-        ...(effect.toWallet
-          ? ([[`Goes into ${destination!.name}`, formatCurrency(effect.toWallet)]] as [string, string][])
-          : []),
-      ]
-    : [];
+  // Only what the form above doesn't already say.
+  const lines: [string, string][] = [];
+  if (effect) {
+    const month = monthOf(date);
+
+    // When editing, what was left before includes this refund's own amount.
+    lines.push([
+      "Left to refund",
+      `${formatCurrency(purchase!.remaining)} → ${formatCurrency(effect.remaining)}`,
+    ]);
+    lines.push([
+      `${purchase!.categoryName ?? "Spending"} in ${month}`,
+      `−${formatCurrency(amount!)}`,
+    ]);
+    if (effect.toDebt) lines.push([`Owed on ${source?.name}`, `−${formatCurrency(effect.toDebt)}`]);
+    if (effect.planLeft !== null) {
+      lines.push(["Installment principal left", formatCurrency(effect.planLeft)]);
+    }
+    if (effect.toWallet) lines.push([`Into ${destination!.name}`, `+${formatCurrency(effect.toWallet)}`]);
+  }
 
   async function save(action: () => Promise<unknown>, done: string) {
     setIsSaving(true);
@@ -226,21 +230,9 @@ function Fields({
       note,
     };
 
-    Alert.alert(
-      refund ? "Save changes?" : "Record this refund?",
-      lines.map(([label, value]) => `${label}: ${value}`).join("\n"),
-      [
-        { text: "Back", style: "cancel" },
-        {
-          text: "Save",
-          onPress: () =>
-            save(
-              () => (refund ? updateRefund(values) : createRefund(values)),
-              refund ? "Refund updated" : "Refund recorded",
-            ),
-        },
-      ],
-      { cancelable: true },
+    save(
+      () => (refund ? updateRefund(values) : createRefund(values)),
+      refund ? "Refund updated" : "Refund recorded",
     );
   }
 
@@ -262,18 +254,13 @@ function Fields({
         <EmptyState title="Nothing to refund" description="Record an expense first." />
       ) : (
         <>
-          <Select
-            label="Original purchase"
-            value={selected}
-            options={purchases.map((row) => ({
-              value: row.entry.id,
-              label: `${purchaseName(row.entry.note, row.categoryName)} · ${formatCurrency(row.entry.amount)} · ${formatDate(row.entry.date)}`,
-            }))}
-            onChange={(value) => {
-              setSelected(value);
-              setDestinationId(null);
+          <PurchasePicker
+            purchases={purchases}
+            selected={purchase}
+            onChange={(row) => {
+              setSelected(row.entry.id);
+              setDestinationId(row.entry.walletId);
             }}
-            placeholder="Choose a purchase"
             disabled={!!refund}
           />
           {purchase ? (
@@ -281,13 +268,23 @@ function Fields({
               Paid with {purchase.walletName} · {formatCurrency(purchase.remaining)} can be refunded
             </Text>
           ) : null}
-          <MoneyInput
-            label="Refund amount"
-            value={input}
-            onChangeText={setInput}
-            placeholder="0.00"
-            error={error}
-          />
+          <View className="gap-2">
+            <MoneyInput
+              label="Refund amount"
+              value={input}
+              onChangeText={setInput}
+              placeholder="0.00"
+              error={error}
+            />
+            {purchase ? (
+              <FilterChip
+                size="sm"
+                label={`Full amount ${formatCurrency(purchase.remaining)}`}
+                selected={amount === purchase.remaining}
+                onPress={() => setInput(moneyText(purchase.remaining))}
+              />
+            ) : null}
+          </View>
           <Select
             label="Destination wallet"
             value={destination?.id ?? null}
@@ -310,7 +307,7 @@ function Fields({
 
           {lines.length ? (
             <View className="rounded-3xl bg-surface px-4 py-3">
-              <Text className={LABEL_CLASS}>Summary</Text>
+              <Text className={LABEL_CLASS}>What changes</Text>
               {lines.map(([label, value]) => (
                 <Row key={label} label={label} value={value} />
               ))}
@@ -318,7 +315,15 @@ function Fields({
           ) : null}
 
           <Button
-            title={noteOnly ? "Save note" : refund ? "Review changes" : "Review refund"}
+            title={
+              noteOnly
+                ? "Save note"
+                : refund
+                  ? "Save changes"
+                  : effect
+                    ? `Record refund ${formatCurrency(amount!)}`
+                    : "Record refund"
+            }
             size="lg"
             disabled={noteOnly ? note.trim() === (refund.note ?? "") : !effect}
             loading={isSaving}

@@ -23,6 +23,8 @@ export type TransactionEntry = {
   categoryIcon: string | null;
   categoryColor: string | null;
   subcategoryName?: string | null;
+  /** What was refunded of this expense. */
+  refundedAmount?: number;
   refundId?: string | null;
   refundWalletId?: string | null;
   refundCategoryName?: string | null;

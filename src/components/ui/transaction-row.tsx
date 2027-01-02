@@ -12,6 +12,8 @@ type TransactionRowProps = {
   color?: string;
   /** Shows the amount in the income color. */
   highlight?: boolean;
+  /** A short label beside the title, such as "Refunded". */
+  tag?: string;
 };
 
 export function TransactionRow({
@@ -21,15 +23,23 @@ export function TransactionRow({
   icon,
   color,
   highlight = false,
+  tag,
 }: TransactionRowProps) {
   return (
     <View accessible className="flex-row items-center gap-3 py-2.5">
       <CategoryIcon icon={icon} color={color} />
 
       <View className="flex-1 gap-0.5">
-        <Text className="font-semibold text-text-primary" numberOfLines={1}>
-          {title}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          <Text className="shrink font-semibold text-text-primary" numberOfLines={1}>
+            {title}
+          </Text>
+          {tag ? (
+            <View className="rounded-full bg-primary-subtle px-2 py-0.5">
+              <Text className="text-[10px] font-semibold text-primary-text">{tag}</Text>
+            </View>
+          ) : null}
+        </View>
         <Text className="text-xs text-text-secondary" numberOfLines={1}>
           {subtitle}
         </Text>

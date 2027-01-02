@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
 import { categories, refunds, transactions, wallets } from "../../../db/schema";
@@ -139,6 +139,8 @@ function selectEntries(database: TransactionDatabase) {
       categoryColor: categories.color,
       subcategoryId: transactions.subcategoryId,
       subcategoryName: subcategory.name,
+      // What came back from this purchase, for its tag in lists.
+      refundedAmount: sql<number>`(select coalesce(sum(r.amount), 0) from refunds r where r.purchase_transaction_id = "transactions"."id")`,
       // Set on the transactions a refund made, from the purchase it returns.
       refundId: refunds.id,
       refundWalletId: purchase.walletId,

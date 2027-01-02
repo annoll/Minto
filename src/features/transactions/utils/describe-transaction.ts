@@ -10,6 +10,8 @@ export type TransactionDescription = {
   icon: string;
   /** The category's color. Transfers and adjustments have none. */
   color: string | null;
+  /** Set on an expense that money came back from. */
+  tag?: string;
 };
 
 /**
@@ -72,5 +74,8 @@ export function describeTransaction(
     amount: `${entry.type === "income" ? "+" : "-"}${money}`,
     icon: entry.categoryIcon ?? "grid",
     color: entry.categoryColor,
+    ...(entry.type === "expense" && entry.refundedAmount
+      ? { tag: entry.refundedAmount >= entry.amount ? "Refunded" : "Partly refunded" }
+      : {}),
   };
 }

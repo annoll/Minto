@@ -74,7 +74,13 @@ export function listRefundablePurchases(database: Reader = db) {
   }
 
   return database
-    .select({ entry: transactions, categoryName: categories.name, walletName: wallets.name })
+    .select({
+      entry: transactions,
+      categoryName: categories.name,
+      categoryIcon: categories.icon,
+      categoryColor: categories.color,
+      walletName: wallets.name,
+    })
     .from(transactions)
     .innerJoin(wallets, eq(transactions.walletId, wallets.id))
     .leftJoin(categories, eq(transactions.categoryId, categories.id))

@@ -23,6 +23,7 @@ const ListRow = memo(function ListRow({
   icon,
   color,
   date,
+  tag,
 }: Omit<Row, "kind" | "key"> & { id: string }) {
   const { colors } = useTheme();
 
@@ -42,6 +43,7 @@ const ListRow = memo(function ListRow({
         icon={icon}
         color={color ?? (type === "transfer" ? colors.info : colors.textSecondary)}
         highlight={type === "income"}
+        tag={tag}
       />
     </PressableScale>
   );
