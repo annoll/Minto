@@ -4,14 +4,22 @@
  */
 import { InstallmentError, type ScheduleItem } from "./types";
 
-/** An item's amounts after the waiver, which takes interest, then fees, then principal. */
+/**
+ * An item's amounts after refunds and then the waiver, which takes interest,
+ * then fees, then principal.
+ */
 export function getNetAmounts(item: ScheduleItem) {
-  const interest = Math.max(item.interestAmount - item.waivedAmount, 0);
-  const fromFee = Math.max(item.waivedAmount - item.interestAmount, 0);
+  const fullInterest = item.interestAmount - (item.refundedInterest ?? 0);
+  const interest = Math.max(fullInterest - item.waivedAmount, 0);
+  const fromFee = Math.max(item.waivedAmount - fullInterest, 0);
   const fee = Math.max(item.feeAmount - fromFee, 0);
   const fromPrincipal = Math.max(fromFee - item.feeAmount, 0);
 
-  return { principal: Math.max(item.principalAmount - fromPrincipal, 0), interest, fee };
+  return {
+    principal: Math.max(item.principalAmount - (item.refundedPrincipal ?? 0) - fromPrincipal, 0),
+    interest,
+    fee,
+  };
 }
 
 /** Billed from the day after the billing date, as that day is still open. */

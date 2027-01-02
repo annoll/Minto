@@ -73,6 +73,10 @@ src/app/
 │   ├── create.tsx         Modal: add a plan, `?walletId=`
 │   ├── [id].tsx           Pushed: one plan, its schedule and payments
 │   └── edit/[id].tsx      Modal: rename, change coming payments
+├── refunds/
+│   ├── index.tsx          Pushed: total refunded and history
+│   ├── create.tsx         Modal: add a refund, `?purchaseId=`
+│   └── edit/[id].tsx      Modal: edit or delete one
 ├── categories/
 │   ├── index.tsx          Pushed: built-in and own categories
 │   ├── create.tsx         Modal: new category, `?type=`
@@ -83,7 +87,7 @@ src/app/
 │   ├── export.tsx         Pushed: filtered CSV export
 │   ├── restore-csv.tsx    Pushed: add back transactions from a Minto CSV
 │   └── delete.tsx         Pushed: delete all data
-├── settings.tsx           Pushed: appearance, a Manage row (Budgets, Goals, Installments, Categories), then import, backup and delete
+├── settings.tsx           Pushed: appearance, a Manage row (Budgets, Goals, Installments, Refunds, Categories), then import, backup and delete
 └── wardrobe.tsx           Pushed: dress the mascot
 ```
 
@@ -163,9 +167,24 @@ Current ownership:
   Editing a settlement reopens the plan and settles it again in one transaction. A settlement or cancellation keeps the dates it replaced so it can be undone. Foreign keys aren't
   relied on: nothing cascades, and `installment-links.ts` stops the transaction and wallet services from deleting or
   changing rows a plan uses; a card with active plans can't be archived.
-  *Refunds (not built):* they need their own additive table (plan, refund transaction, amount) and must not reuse
-  `waivedAmount`, which undoing a settlement resets. Payment allocations stay as history. Because undoing or editing
-  a settlement recreates its records, those actions and `removePlan` will have to refuse a plan with a refund.
+- **refunds** — money given back for an expense (`services/refund-service.ts`: create, edit, delete and a preview
+  that runs the save and rolls it back). The purchase is never changed. Each refund is a `refunds` row plus up to two
+  `adjustment` transactions, so it is never income:
+  - **Obligation first.** For an installment purchase, up to the unpaid principal comes off the plan and the card; for
+    an ordinary PayLater purchase, up to what is owed outside plans. Only the rest goes to the chosen wallet. An
+    ordinary card purchase goes wholly to the chosen wallet; the original card takes no more than it owes outside plans.
+  - **Installments.** The principal is shared over the payments still to be billed, by size, then billed unpaid ones.
+    `installment_items.refunded_principal` holds the total, `refund_items` says which refund took what, and
+    `refunded_interest` is recalculated for unbilled items only (`refund-interest.ts`). Dates, payments and billed
+    interest and fees stay; refund the charge expense itself when the provider returns it. `getNetAmounts` applies
+    refunds before the waiver.
+  - **Spending.** A refund is negative spending in the purchase's category on the *refund's* date
+    (`listRefundSpending` for budgets, `toSpending` for lists of transactions).
+  - **Statements.** A refund on a card counts in the cycle of its date (`listStatementCredits`); what came off a plan
+    lowers its items instead.
+  - **Guards** (`refund-links.ts`): refund transactions can't be edited or deleted from History; a refunded expense
+    keeps its amount, wallet and date and can't be deleted; a plan with refunds can't be removed or rescheduled; a
+    refund that lowered a settled or cancelled plan changes only after that is undone.
 - **data-management** — JSON backup, CSV import, export and restore, and deleting everything. The SQLite database
   itself is never exported or imported.
   A JSON backup (`utils/backup-json.ts`) holds every table, plus the name, theme, accent color, outfit and reminder settings from
@@ -221,7 +240,7 @@ Current ownership:
 - SQLite via `expo-sqlite` (`minto.db`), accessed through Drizzle (`src/db/client.ts`).
   `createDatabase(expoDb)` is a factory; services take an optional `database` argument so tests can inject a mock.
 - Schema in `src/db/schema/`: wallets, categories, transactions, budgets, goals, goal-contributions,
-  installment-plans, installment-items, installment-payments.
+  installment-plans, installment-items, installment-payments, refunds (with refund_items).
   Every table is exported from `schema/index.ts`.
 - Migrations are generated into `drizzle/` and bundled into the app (`.sql` handled via Babel inline-import and Metro `sourceExts`).
 - Default categories are seeded by the `default_categories` migration. To add or rename one, write a new custom migration

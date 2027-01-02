@@ -71,6 +71,7 @@ export function PlanDetailsView({ planId, onBack, onEdit }: PlanDetailsViewProps
   const { summary } = plan;
   const active = summary.state === "active";
   const closed = summary.state === "settled" || summary.state === "cancelled";
+  const refunded = plan.items.reduce((sum, item) => sum + item.refundedPrincipal, 0);
   const total = summary.principal + summary.interest + summary.fees + plan.downPayment + plan.upfrontFee;
 
   /** Runs an action and says how it went. */
@@ -279,6 +280,7 @@ export function PlanDetailsView({ planId, onBack, onEdit }: PlanDetailsViewProps
           <Row label="Principal" value={formatCurrency(summary.principal)} />
           <Row label="Interest" value={formatCurrency(summary.interest)} />
           <Row label="Fees" value={formatCurrency(summary.fees + plan.upfrontFee)} />
+          {refunded ? <Row label="Refunded principal" value={formatCurrency(refunded)} /> : null}
           {summary.waived ? <Row label="Waived" value={formatCurrency(summary.waived)} /> : null}
           <Row label="Total" value={formatCurrency(total)} />
           <Row label="Paid" value={formatCurrency(summary.paid)} />

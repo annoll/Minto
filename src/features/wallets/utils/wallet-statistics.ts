@@ -5,6 +5,7 @@ import {
   type Period,
 } from "../../../lib/utils/period";
 import { byCategory, sum } from "../../home/utils/summary";
+import { toSpending } from "../../refunds/utils/spending-entries";
 import type { TransactionEntry } from "../../transactions/types";
 
 const TOP_COUNT = 3;
@@ -54,7 +55,8 @@ export function getWalletStatistics(
   const entries = transactions.filter((entry) => entry.date >= start && entry.date <= end);
 
   const own = entries.filter((entry) => entry.walletId === walletId);
-  const expenses = own.filter((entry) => entry.type === "expense");
+  // Net of refunds, on the day each was given.
+  const expenses = toSpending(entries).filter((entry) => entry.walletId === walletId);
   const transfersIn = entries.filter(
     (entry) => entry.type === "transfer" && entry.destinationWalletId === walletId,
   );
@@ -75,10 +77,13 @@ export function getWalletStatistics(
   }
 
   const spent = sum(expenses);
-  const top = byCategory(expenses).slice(0, TOP_COUNT);
+  const top = byCategory(expenses)
+    .filter((category) => category.total > 0)
+    .slice(0, TOP_COUNT);
   const daysSoFar = Math.round((getDayStart(now) - start) / DAY) + 1;
   const biggest = expenses.reduce<TransactionEntry | null>(
-    (largest, entry) => (!largest || entry.amount > largest.amount ? entry : largest),
+    (largest, entry) =>
+      entry.amount > 0 && (!largest || entry.amount > largest.amount) ? entry : largest,
     null,
   );
 

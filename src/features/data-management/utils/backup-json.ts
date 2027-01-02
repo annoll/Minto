@@ -11,6 +11,8 @@ import type {
   installmentItems,
   installmentPayments,
   installmentPlans,
+  refundItems,
+  refunds,
   transactions,
   wallets,
 } from "../../../db/schema";
@@ -18,7 +20,7 @@ import { accentNames } from "../../../theme/tokens/accents";
 import type { DataSummary } from "../services/data-service";
 
 /** Raised when the fields change, so an older app refuses a newer file. */
-const FORMAT = 3;
+const FORMAT = 4;
 
 /** Why a file can't be restored. The message can be shown to the user. */
 export class BackupError extends Error {
@@ -39,6 +41,8 @@ export type BackupData = {
   installmentPlans: (typeof installmentPlans.$inferSelect)[];
   installmentItems: (typeof installmentItems.$inferSelect)[];
   installmentPayments: (typeof installmentPayments.$inferSelect)[];
+  refunds: (typeof refunds.$inferSelect)[];
+  refundItems: (typeof refundItems.$inferSelect)[];
 };
 
 /**
@@ -195,12 +199,34 @@ const dataSchema = z.object({
         chargeTransactionId: text,
         originalBillingDate: whole.default(null),
         originalDueDate: whole.default(null),
+        // Added in format 4.
+        refundedPrincipal: int.default(0),
+        refundedInterest: int.default(0),
         ...stamps,
       }),
     )
     .default([]),
   installmentPayments: z
     .array(z.object({ id, itemId: id, transactionId: id, amount: int, ...stamps }))
+    .default([]),
+  // Files made before format 4 have no refunds.
+  refunds: z
+    .array(
+      z.object({
+        id,
+        purchaseTransactionId: id,
+        amount: int,
+        destinationWalletId: id,
+        date: int,
+        note: text,
+        debtTransactionId: text,
+        walletTransactionId: text,
+        ...stamps,
+      }),
+    )
+    .default([]),
+  refundItems: z
+    .array(z.object({ id, refundId: id, itemId: id, principalAmount: int, ...stamps }))
     .default([]),
 });
 

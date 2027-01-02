@@ -16,6 +16,8 @@ export type ScheduleItem = {
   interestAmount: number;
   feeAmount: number;
   waivedAmount: number;
+  refundedPrincipal?: number;
+  refundedInterest?: number;
 };
 
 export type Interest =

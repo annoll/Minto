@@ -22,6 +22,9 @@ export const installmentItems = sqliteTable(
     feeAmount: integer("fee_amount").notNull().default(0),
     // What the provider will not collect, as on an early settlement.
     waivedAmount: integer("waived_amount").notNull().default(0),
+    // Taken off by refunds: principal returned, and the interest it no longer earns.
+    refundedPrincipal: integer("refunded_principal").notNull().default(0),
+    refundedInterest: integer("refunded_interest").notNull().default(0),
 
     // The Fees & Interest expense, once posted.
     chargeTransactionId: text("charge_transaction_id").references(() => transactions.id, {

@@ -28,6 +28,8 @@ export type RestoreInput = {
 
 const TYPES: Record<string, ImportEntry["type"]> = {
   expense: "expense",
+  // Comes back as the balance change, without its link to the purchase.
+  refund: "adjustment",
   income: "income",
   transfer: "transfer",
   "card payment": "transfer",

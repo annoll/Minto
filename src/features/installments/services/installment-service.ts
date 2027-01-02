@@ -14,6 +14,7 @@ import {
   transactions,
   wallets,
 } from "../../../db/schema";
+import { hasRefunds } from "../../refunds/services/refund-links";
 import { insertEntry } from "../../transactions/services/transaction-service";
 import { getNetAmounts, getScheduleTotals, type Paid } from "../utils/amounts";
 import { InstallmentError, type Interest, type ScheduleItem } from "../utils/types";
@@ -242,6 +243,9 @@ export async function createNewPlan(input: NewPlanInput, database: Database = db
 
       if (!entry || entry.type !== "expense" || entry.walletId !== input.walletId) {
         throw new InstallmentError("Choose a purchase made with this wallet.");
+      }
+      if (hasRefunds(tx, [entry.id])) {
+        throw new InstallmentError("This purchase was refunded, so it can't be paid in installments.");
       }
       if (findInstallmentLink(tx, entry.id)) {
         throw new InstallmentError("This purchase already belongs to an installment.");

@@ -1,5 +1,6 @@
 /** The facts Minto tells on Home, worked out from what is on the phone. */
 import { daysBetween } from "../../../lib/utils/format-date";
+import { toSpending } from "../../refunds/utils/spending-entries";
 import type { TransactionEntry } from "../../transactions/types";
 import type { Wallet } from "../../wallets/types";
 import { getStatementDates } from "../../wallets/utils/statement-dates";
@@ -106,7 +107,7 @@ export function buildSummary(
 
   const income = thisMonth.filter((entry) => entry.type === "income");
   const incomeToday = income.filter(isToday);
-  const expenses = thisMonth.filter((entry) => entry.type === "expense");
+  const expenses = toSpending(thisMonth);
   const todays = expenses.filter(isToday);
 
   if (incomeToday.length > 0) {
@@ -118,11 +119,13 @@ export function buildSummary(
     });
   }
 
-  if (todays.length > 0) {
+  // Only what was bought: a refund doesn't take back today's shopping story.
+  const bought = todays.filter((entry) => entry.amount > 0);
+  if (bought.length > 0) {
     sentences.push({
       kind: "spent-today",
-      total: sum(todays),
-      categories: byCategory(todays),
+      total: sum(bought),
+      categories: byCategory(bought),
     });
   } else {
     sentences.push({ kind: "no-spending" });
@@ -137,8 +140,9 @@ export function buildSummary(
   }
 
   // With nothing from an earlier day, it would only repeat today.
-  if (expenses.length > todays.length) {
-    sentences.push({ kind: "top-category", category: byCategory(expenses)[0]! });
+  const top = byCategory(expenses)[0];
+  if (expenses.length > todays.length && top && top.total > 0) {
+    sentences.push({ kind: "top-category", category: top });
   }
 
   return sentences.slice(0, MAX_SENTENCES);

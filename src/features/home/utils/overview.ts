@@ -1,5 +1,6 @@
 import { getPeriodStart, type Period } from "../../../lib/utils/period";
 import type { TransactionEntry } from "../../transactions/types";
+import { toSpending } from "../../refunds/utils/spending-entries";
 import { byCategory, sum } from "./summary";
 
 const TOP_COUNT = 3;
@@ -15,9 +16,12 @@ export function getOverview(
 ) {
   const start = getPeriodStart(period, now);
   const entries = transactions.filter((entry) => entry.date >= start);
-  const expenses = entries.filter((entry) => entry.type === "expense");
+  const expenses = toSpending(entries);
   const expense = sum(expenses);
-  const top = byCategory(expenses).slice(0, TOP_COUNT);
+  // A category refunded past what was spent on it has no share to draw.
+  const top = byCategory(expenses)
+    .filter((category) => category.total > 0)
+    .slice(0, TOP_COUNT);
 
   return {
     expense,

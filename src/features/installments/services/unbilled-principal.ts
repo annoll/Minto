@@ -20,6 +20,8 @@ export function getUnbilledPrincipal(
       interest: installmentItems.interestAmount,
       fee: installmentItems.feeAmount,
       waived: installmentItems.waivedAmount,
+      refunded: installmentItems.refundedPrincipal,
+      refundedInterest: installmentItems.refundedInterest,
       paid: installmentPayments.amount,
     })
     .from(installmentItems)
@@ -32,8 +34,8 @@ export function getUnbilledPrincipal(
 
   for (const row of rows) {
     // Interest and fees that are waived were never part of the principal.
-    const forgiven = Math.max(row.waived - row.interest - row.fee, 0);
-    const owed = left.get(row.id) ?? row.principal - forgiven;
+    const forgiven = Math.max(row.waived - (row.interest - row.refundedInterest) - row.fee, 0);
+    const owed = left.get(row.id) ?? row.principal - row.refunded - forgiven;
     left.set(row.id, owed - (row.paid ?? 0));
   }
 

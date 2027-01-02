@@ -24,6 +24,13 @@ export function getTransactionDetails(entry: TransactionDetails) {
       { label: "To", value: destination },
       date,
     ];
+  } else if (entry.refundId) {
+    screenTitle = "Refund";
+    rows = [
+      { label: "Category", value: entry.refundCategoryName ?? "Uncategorized" },
+      { label: "Received in", value: wallet },
+      date,
+    ];
   } else if (entry.type === "adjustment") {
     screenTitle = "Adjustment";
     rows = [{ label: "Wallet", value: wallet }];
@@ -75,6 +82,8 @@ export function getArchivedNotice(entry: TransactionDetails) {
  * an adjustment has nothing to measure a new one from.
  */
 export function getEditNotice(entry: TransactionDetails) {
+  if (entry.refundId) return "This is a refund. Change or delete it from the refund itself.";
+
   if (entry.type === "adjustment" && entry.walletType === "credit") {
     return "This adjustment keeps a card's balance after an import. It can only be deleted.";
   }

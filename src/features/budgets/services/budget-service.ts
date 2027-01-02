@@ -1,3 +1,4 @@
+import { listRefundSpending } from "../../refunds/services/refund-queries";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "../../../db/client";
 import { budgets, categories, transactions } from "../../../db/schema";
@@ -58,7 +59,9 @@ export async function listPeriodExpenses(
   now: number = Date.now(),
   database: BudgetDatabase = db,
 ) {
-  return database
+  const start = getPeriodStart(period, now);
+  const end = getPeriodEnd(period, now);
+  const expenses = await database
     .select({
       categoryId: transactions.categoryId,
       amount: transactions.amount,
@@ -68,10 +71,13 @@ export async function listPeriodExpenses(
     .where(
       and(
         eq(transactions.type, "expense"),
-        gte(transactions.date, getPeriodStart(period, now)),
-        lte(transactions.date, getPeriodEnd(period, now)),
+        gte(transactions.date, start),
+        lte(transactions.date, end),
       ),
     );
+
+  // A refund gives back to the period it happens in, not the purchase's.
+  return [...expenses, ...listRefundSpending(start, end, database)];
 }
 
 export type BudgetInput = {

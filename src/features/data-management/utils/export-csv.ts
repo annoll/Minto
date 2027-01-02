@@ -58,7 +58,8 @@ export const CSV_HEADER = [
   "Note",
 ];
 
-function typeLabel({ type, destinationType }: TransactionEntry) {
+function typeLabel({ type, destinationType, refundId }: TransactionEntry) {
+  if (refundId) return "Refund";
   if (type === "expense") return "Expense";
   if (type === "income") return "Income";
   if (type === "adjustment") return "Adjustment";

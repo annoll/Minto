@@ -12,6 +12,8 @@ import {
   transactions,
   wallets,
 } from "../../../db/schema";
+import { hasRefunds } from "../../refunds/services/refund-links";
+import { scaleInterest } from "../../refunds/services/refund-interest";
 import { removeEntry } from "../../transactions/services/transaction-service";
 import { insertCardPayment } from "../../wallets/services/transfer-service";
 import { getNetAmounts } from "../utils/amounts";
@@ -150,6 +152,11 @@ function reopenPlan(tx: Tx, planId: string, now: number) {
 
   const items = tx.select().from(installmentItems).where(eq(installmentItems.planId, planId)).all();
 
+  // The fee goes with the settlement, so a refund of it would be left over.
+  if (plan.settlementFeeTransactionId && hasRefunds(tx, [plan.settlementFeeTransactionId])) {
+    throw new InstallmentError("The settlement fee was refunded. Delete that refund first.");
+  }
+
   if (plan.settlementTransactionId) {
     tx.delete(installmentPayments)
       .where(eq(installmentPayments.transactionId, plan.settlementTransactionId))
@@ -189,6 +196,8 @@ function reopenPlan(tx: Tx, planId: string, now: number) {
       .where(eq(installmentItems.id, item.id))
       .run();
   }
+  // Refunds made while it was closed left the interest as it was.
+  scaleInterest(tx, planId, now);
 }
 
 /** Opens a settled or cancelled plan again, as it was just before. */
@@ -267,7 +276,9 @@ export async function cancelPlan(
           originalDueDate: item.dueDate,
           billingDate: later ? today : item.billingDate,
           dueDate: later ? null : item.dueDate,
-          waivedAmount: later ? item.interestAmount + item.feeAmount : item.waivedAmount,
+          waivedAmount: later
+            ? item.interestAmount - item.refundedInterest + item.feeAmount
+            : item.waivedAmount,
           updatedAt: now,
         })
         .where(eq(installmentItems.id, item.id))
@@ -298,6 +309,16 @@ export async function removePlan(planId: string, database: Database = db) {
     const paid = listWalletItems(tx, plan.walletId).some(
       (item) => item.planId === planId && item.paid > 0,
     );
+
+    if (
+      hasRefunds(tx, [
+        plan.purchaseTransactionId,
+        plan.upfrontFeeTransactionId,
+        ...items.map((item) => item.chargeTransactionId),
+      ])
+    ) {
+      throw new InstallmentError("This installment has refunds. Delete them first.");
+    }
 
     if (paid) {
       throw new InstallmentError(
@@ -377,6 +398,10 @@ export async function updatePlan(
         .where(eq(installmentPlans.id, planId))
         .run();
       return;
+    }
+
+    if (hasRefunds(tx, [plan.purchaseTransactionId])) {
+      throw new InstallmentError("This installment has a refund. Delete it to change the schedule.");
     }
 
     if (sum(future.map((row) => row.principalAmount)) !== sum(old.map((row) => row.principalAmount))) {

@@ -1,10 +1,11 @@
 import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "../../../db/client";
-import { categories, transactions, wallets } from "../../../db/schema";
+import { categories, refunds, transactions, wallets } from "../../../db/schema";
 import { hasPlans } from "../../installments/services/allocate-payment";
 import { findInstallmentLink } from "../../installments/services/installment-links";
 import { getUnbilledPrincipal } from "../../installments/services/unbilled-principal";
+import { findRefundLink } from "../../refunds/services/refund-links";
 import type { EntryType, TransactionDetails, TransactionEntry } from "../types";
 import { balanceEffects } from "../utils/balance-effects";
 import { checkAmount } from "../utils/check-amount";
@@ -88,6 +89,8 @@ export async function listCategories(
 }
 
 // These tables are joined a second time, under other names.
+const purchase = alias(transactions, "purchase");
+const purchaseCategory = alias(categories, "purchase_category");
 const destination = alias(wallets, "destination");
 const subcategory = alias(categories, "subcategory");
 
@@ -136,12 +139,27 @@ function selectEntries(database: TransactionDatabase) {
       categoryColor: categories.color,
       subcategoryId: transactions.subcategoryId,
       subcategoryName: subcategory.name,
+      // Set on the transactions a refund made, from the purchase it returns.
+      refundId: refunds.id,
+      refundWalletId: purchase.walletId,
+      refundCategoryName: purchaseCategory.name,
+      refundCategoryIcon: purchaseCategory.icon,
+      refundCategoryColor: purchaseCategory.color,
     })
     .from(transactions)
     .innerJoin(wallets, eq(transactions.walletId, wallets.id))
     .leftJoin(destination, eq(transactions.destinationWalletId, destination.id))
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
-    .leftJoin(subcategory, eq(transactions.subcategoryId, subcategory.id));
+    .leftJoin(subcategory, eq(transactions.subcategoryId, subcategory.id))
+    .leftJoin(
+      refunds,
+      or(
+        eq(refunds.debtTransactionId, transactions.id),
+        eq(refunds.walletTransactionId, transactions.id),
+      ),
+    )
+    .leftJoin(purchase, eq(refunds.purchaseTransactionId, purchase.id))
+    .leftJoin(purchaseCategory, eq(purchase.categoryId, purchaseCategory.id));
 }
 
 /**
@@ -160,6 +178,8 @@ export async function listTransactions(
           ? or(
               eq(transactions.walletId, walletId),
               eq(transactions.destinationWalletId, walletId),
+              // A refund of this wallet's purchase, wherever the money went.
+              eq(purchase.walletId, walletId),
             )
           : undefined,
         since === undefined ? undefined : gte(transactions.date, since),
@@ -241,6 +261,15 @@ export async function deleteTransaction(
 ) {
   // Synchronous on purpose, like `createEntry`.
   return database.transaction((tx) => {
+    const refund = findRefundLink(tx, id);
+
+    if (refund === "refund") {
+      throw new TransactionRuleError("This is a refund. Delete it from Refunds.");
+    }
+    if (refund === "refunded") {
+      throw new TransactionRuleError("This has refunds. Delete them first.");
+    }
+
     const link = findInstallmentLink(tx, id);
 
     if (link === "payment") {
@@ -448,6 +477,22 @@ export async function updateTransaction(
           entry.subcategoryId,
         );
       }
+    }
+
+    const refund = findRefundLink(tx, entry.id);
+    if (refund === "refund") {
+      throw new TransactionRuleError("This is a refund. Edit it from Refunds.");
+    }
+    // The refunds were checked against these.
+    if (
+      refund === "refunded" &&
+      (updated.amount !== entry.amount ||
+        updated.walletId !== entry.walletId ||
+        updated.date !== entry.date)
+    ) {
+      throw new TransactionRuleError(
+        "This has refunds, so its amount, wallet and date can't change.",
+      );
     }
 
     // An installment was worked out from these, so only the rest can change.

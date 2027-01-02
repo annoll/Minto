@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../../db/client";
-import { goalContributions, installmentPlans, transactions, wallets } from "../../../db/schema";
+import { goalContributions, installmentPlans, refunds, transactions, wallets } from "../../../db/schema";
+import { getRefundedFromWallet } from "../../refunds/services/refund-queries";
 import { hasActivePlans } from "../../installments/services/item-status";
 import {
   validateWalletInput,
@@ -315,7 +316,15 @@ export async function deleteWallet(
       .where(eq(installmentPlans.walletId, walletId))
       .get();
 
+    // A refund taken whole by an obligation leaves no transaction on this one.
+    const refunded = tx
+      .select({ count: sql<number>`count(*)` })
+      .from(refunds)
+      .where(eq(refunds.destinationWalletId, walletId))
+      .get();
+
     if (
+      Number(refunded?.count ?? 0) > 0 ||
       Number(transactionCount?.count ?? 0) > 0 ||
       Number(contributionCount?.count ?? 0) > 0 ||
       Number(planCount?.count ?? 0) > 0
@@ -351,5 +360,7 @@ export async function getWalletFlow(walletId: string, database: WalletDatabase =
   const totalOf = (type: "income" | "expense") =>
     Number(rows.find((row) => row.type === type)?.total ?? 0);
 
-  return { income: totalOf("income"), expense: totalOf("expense") };
+  const refunded = getRefundedFromWallet(walletId, database);
+
+  return { income: totalOf("income"), expense: totalOf("expense") - refunded };
 }

@@ -41,6 +41,16 @@ export function describeTransaction(
     };
   }
 
+  if (entry.refundId) {
+    return {
+      title: note || "Refund",
+      subtitle: [entry.refundCategoryName, walletName].filter(Boolean).join(" · "),
+      amount: `+${money}`,
+      icon: "arrow-undo",
+      color: entry.refundCategoryColor ?? null,
+    };
+  }
+
   if (entry.type === "adjustment") {
     return {
       title: note || "Balance adjustment",

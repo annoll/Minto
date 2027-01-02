@@ -52,7 +52,7 @@ export function getBudgetOverview(
   );
   // A removed category is only there for what was spent on it.
   const listed = categories.filter(
-    (category) => !category.isHidden || (spending[category.id] ?? 0) > 0,
+    (category) => !category.isHidden || (spending[category.id] ?? 0) !== 0,
   );
   const items = listed.map((category) => {
     const match = budgets.find((budget) => budget.categoryId === category.id);
@@ -65,7 +65,7 @@ export function getBudgetOverview(
       repeats: match?.repeats ?? true,
       since: match?.since ?? null,
       spent,
-      progress: budget ? Math.min(spent / budget, 1) : 0,
+      progress: budget ? Math.max(Math.min(spent / budget, 1), 0) : 0,
       over: budget === null ? 0 : Math.max(spent - budget, 0),
     };
   });

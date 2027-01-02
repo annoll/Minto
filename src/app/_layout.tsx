@@ -97,6 +97,10 @@ export default function RootLayout() {
         <Stack.Screen name="installments/[id]" options={PUSHED} />
         <Stack.Screen name="installments/edit/[id]" options={MODAL} />
 
+        <Stack.Screen name="refunds/index" options={PUSHED} />
+        <Stack.Screen name="refunds/create" options={MODAL} />
+        <Stack.Screen name="refunds/edit/[id]" options={MODAL} />
+
         <Stack.Screen name="categories/index" options={PUSHED} />
         <Stack.Screen name="categories/create" options={MODAL} />
         <Stack.Screen name="categories/edit/[id]" options={MODAL} />

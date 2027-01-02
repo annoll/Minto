@@ -1,5 +1,6 @@
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CategoryIcon,
@@ -8,6 +9,7 @@ import {
   IconButton,
   Text,
 } from "@/components/ui";
+import { PurchaseRefunds } from "@/features/refunds/components/purchase-refunds";
 import { useTheme } from "@/theme/theme-provider";
 import { useDeleteTransaction } from "../hooks/use-delete-transaction";
 import { useTransaction } from "../hooks/use-transaction";
@@ -21,10 +23,18 @@ type TransactionDetailsViewProps = {
   id: string;
   onClose: () => void;
   onEdit: () => void;
+  onRecordRefund: () => void;
+  onOpenRefund: (refundId: string) => void;
 };
 
 /** One transaction of any type, with its edit and delete actions. */
-export function TransactionDetailsView({ id, onClose, onEdit }: TransactionDetailsViewProps) {
+export function TransactionDetailsView({
+  id,
+  onClose,
+  onEdit,
+  onRecordRefund,
+  onOpenRefund,
+}: TransactionDetailsViewProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { transaction, isLoading } = useTransaction(id);
@@ -63,7 +73,7 @@ export function TransactionDetailsView({ id, onClose, onEdit }: TransactionDetai
                 icon="trash"
                 label="Delete transaction"
                 tone="danger"
-                disabled={archivedNotice !== null}
+                disabled={archivedNotice !== null || !!transaction.refundId}
                 onPress={() => confirmDelete(transaction)}
               />
             </>
@@ -121,6 +131,23 @@ export function TransactionDetailsView({ id, onClose, onEdit }: TransactionDetai
                 </View>
               ))}
             </Card>
+
+            {transaction.type === "expense" ? (
+              <PurchaseRefunds
+                purchaseId={transaction.id}
+                amount={transaction.amount}
+                onRecord={onRecordRefund}
+                onOpen={onOpenRefund}
+              />
+            ) : null}
+            {transaction.refundId ? (
+              <Button
+                title="Open refund"
+                variant="secondary"
+                size="lg"
+                onPress={() => onOpenRefund(transaction.refundId!)}
+              />
+            ) : null}
 
             {notice ? (
               <Text className="text-center text-sm text-text-secondary">{notice}</Text>

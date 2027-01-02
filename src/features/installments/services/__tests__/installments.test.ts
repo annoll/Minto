@@ -246,20 +246,25 @@ describeWithSqlite("upgrading a used database", () => {
     await migrate(database, readMigrations(6));
     database.insert(wallets).values([{ ...card, balance: -2500 }, cash]).run();
     database.insert(transactions).values(history).run();
-    const read = async () => ({
+    const read = () => ({
       wallets: database.select().from(wallets).all(),
       transactions: database.select().from(transactions).all(),
-      statements: await statements(database),
     });
+    // Screens only read a migrated database, so statements are compared with
+    // the same records in a fresh one.
+    const fresh = createSqliteDatabase();
+    fresh.insert(wallets).values([{ ...card, balance: -2500 }, cash]).run();
+    fresh.insert(transactions).values(history).run();
     const applied = () => database.all(sql`SELECT * FROM __drizzle_migrations`).length;
-    const before = await read();
+    const before = read();
 
     // The bundle the app itself runs, twice, as on two launches.
     await migrate(database, appMigrations);
     await migrate(database, appMigrations);
 
-    expect(applied()).toBe(9);
-    expect(await read()).toEqual(before);
+    expect(applied()).toBe(10);
+    expect(read()).toEqual(before);
+    expect(await statements(database)).toEqual(await statements(fresh));
   });
 });
 

@@ -9,6 +9,8 @@ import {
   installmentItems,
   installmentPayments,
   installmentPlans,
+  refundItems,
+  refunds,
   transactions,
   wallets,
 } from "../../../db/schema";
@@ -49,6 +51,8 @@ const CHUNK = 100;
 
 /** In the order that never leaves a row pointing at a deleted one. */
 function clear(tx: Writer, { keepBuiltIn }: { keepBuiltIn: boolean }) {
+  tx.delete(refundItems).run();
+  tx.delete(refunds).run();
   tx.delete(installmentPayments).run();
   tx.delete(installmentItems).run();
   tx.delete(installmentPlans).run();
@@ -95,6 +99,8 @@ export function readData(database: DataDatabase = db): BackupData {
     installmentPlans: database.select().from(installmentPlans).all(),
     installmentItems: database.select().from(installmentItems).all(),
     installmentPayments: database.select().from(installmentPayments).all(),
+    refunds: database.select().from(refunds).all(),
+    refundItems: database.select().from(refundItems).all(),
   };
 }
 
@@ -120,6 +126,8 @@ export function replaceData(data: BackupData, target: DataDatabase = db) {
     insertAll(tx, installmentPlans, data.installmentPlans);
     insertAll(tx, installmentItems, data.installmentItems);
     insertAll(tx, installmentPayments, data.installmentPayments);
+    insertAll(tx, refunds, data.refunds);
+    insertAll(tx, refundItems, data.refundItems);
 
     if (tx.all(sql`PRAGMA foreign_key_check`).length) {
       throw new Error("The data points at records that aren't there.");

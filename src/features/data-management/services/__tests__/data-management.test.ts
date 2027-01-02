@@ -351,7 +351,7 @@ describeWithSqlite("JSON backup", () => {
 
     expect(() => parseBackupJson("Date,Amount")).toThrow("isn't a Minto JSON backup");
     expect(() => parseBackupJson('{"wallets": []}')).toThrow("isn't a Minto JSON backup");
-    expect(() => parseBackupJson(altered(text, (file) => (file.format = 4)))).toThrow("newer");
+    expect(() => parseBackupJson(altered(text, (file) => (file.format = 5)))).toThrow("newer");
     // Money is whole centavos.
     expect(() =>
       parseBackupJson(altered(text, (file) => (file.data.transactions[0].amount = 12.5))),
@@ -486,6 +486,8 @@ describe("settings in a JSON backup", () => {
     installmentPlans: [],
     installmentItems: [],
     installmentPayments: [],
+    refunds: [],
+    refundItems: [],
   };
   const preferences = {
     name: "Nol",

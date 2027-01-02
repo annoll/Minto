@@ -6,6 +6,7 @@ import {
   installmentPlans,
   transactions,
 } from "../../../db/schema";
+import { listStatementCredits } from "../../refunds/services/refund-queries";
 import { getNetAmounts } from "../utils/amounts";
 
 const startOfDay = (time: number) => new Date(time).setHours(0, 0, 0, 0);
@@ -69,5 +70,9 @@ export function getStatementInstallments(walletId: string, database: typeof db =
     .where(eq(installmentPlans.walletId, walletId))
     .all();
 
-  return { purchaseIds, billed, allocated: [...allocated, ...fees] };
+  return {
+    purchaseIds,
+    billed: [...billed, ...listStatementCredits(walletId, database)],
+    allocated: [...allocated, ...fees],
+  };
 }

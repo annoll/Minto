@@ -23,6 +23,11 @@ export type TransactionEntry = {
   categoryIcon: string | null;
   categoryColor: string | null;
   subcategoryName?: string | null;
+  refundId?: string | null;
+  refundWalletId?: string | null;
+  refundCategoryName?: string | null;
+  refundCategoryIcon?: string | null;
+  refundCategoryColor?: string | null;
 };
 
 /** One transaction with what its details screen needs on top of a list row. */

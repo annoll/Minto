@@ -5,6 +5,7 @@ import {
   categories,
   installmentPayments,
   installmentPlans,
+  refunds,
   transactions,
   wallets,
 } from "../../../db/schema";
@@ -141,13 +142,15 @@ export function getBilledUnpaid(walletId: string, database: Database = db, now =
 
 /** Card expenses that aren't an installment yet, newest first, for linking. */
 export function listLinkablePurchases(walletId: string, database: Database = db) {
-  const taken = new Set(
-    database
+  const refunded = database.select().from(refunds).all().map((row) => row.purchaseTransactionId);
+  const taken = new Set([
+    ...refunded,
+    ...database
       .select()
       .from(installmentPlans)
       .all()
       .flatMap((plan) => [plan.purchaseTransactionId, plan.upfrontFeeTransactionId]),
-  );
+  ]);
 
   return database
     .select()
